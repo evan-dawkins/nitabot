@@ -147,6 +147,11 @@ def main():
         E("__cta.ingest({lines:{}},['red'])")
         check("gone from the feed for 4 min: removed", E("!__pt.t('red',9017)"))
 
+        # 14b. a train that keeps reporting from off its line (a yard) isn't kept on the map by those reports
+        E(f"__pt.feed('red',9018,0,7,{S(0)})"); E("__pt.kill('red',9018)")
+        E("""()=>{const[lat,lon]=__cta.llAt('red',0,7);__cta.ingest({lines:{Red:[{run:'9018',lat:lat+.05,lon:lon-.2,predicted_at:Date.now()}]}},['red'])}""")
+        check("off its line for 4 min: removed", E("!__pt.t('red',9018)"))
+
         # 15. animation: held marker doesn't drift toward a rejected report; accepted glide has no jumps
         E(f"__pt.feed('red',9018,0,16,{now - 31000})"); pg.wait_for_timeout(1200)
         a0 = E("__pt.get('red',9018).shown"); E(f"__pt.feed('red',9018,0,31,{now - 1000})"); pg.wait_for_timeout(1500)

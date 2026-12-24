@@ -1,4 +1,5 @@
 # Rebuilds index.html from src/ whenever the source changes, so the page always matches its source.
+# The page tests run first: if one fails, nothing is saved and the live site stays as it was.
 name: Build page
 on:
   workflow_dispatch:
@@ -16,6 +17,11 @@ jobs:
           python-version: "3.12"
       - run: python tools/build.py
       - run: python tools/build_layout.py
+      - name: Test the page
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/test_page.py
       - name: Save it if the page changed
         run: |
           git add index.html data/network.json

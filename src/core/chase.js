@@ -11,7 +11,7 @@
 const ROT={a:0,cx:0,cy:0};                 // world turn (radians) around a pivot; the label layout uses it too
 function rotPt(p){if(!ROT.a)return p;const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=p[0]-ROT.cx,dy=p[1]-ROT.cy;return[ROT.cx+dx*c-dy*s,ROT.cy+dx*s+dy*c]}
 const CH={IDLE:120000,IN:3200,RIDE:50000,OUT:2800,REST:25000,EXIT:550},PHONE_IDLE=20000,isTouch=()=>matchMedia("(pointer:coarse)").matches;let wakeLock=null;function wakeOn(){if(wakeLock||!navigator.wakeLock||!isTouch())return;wakeLock="wait";navigator.wakeLock.request("screen").then(l=>{if(chase&&wakeLock==="wait")wakeLock=l;else l.release()}).catch(()=>{wakeLock=null})}function wakeOff(){const l=wakeLock;wakeLock=null;if(l&&l!=="wait")l.release().catch(()=>{})}   // phones lock themselves within a minute: start sooner, and keep the screen on while it rides
-let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="",lastPtr=null;
+let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="";
 const horizon=$("horizon");
 const canTilt=()=>!isNarrow()&&(navigator.hardwareConcurrency||8)>4;
 const easeIO=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;

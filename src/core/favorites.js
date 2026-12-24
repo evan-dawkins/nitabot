@@ -144,8 +144,8 @@ let stripIdx=0,stripT=0;
 function tickStrip(){if(!isNarrow())return;const favs=FAV.ids.map(id=>STN.get(id)).filter(Boolean);if(!favs.length)return;
   if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=upcoming(rec),nowMs=serverNow();let info="";
   if(mode==="sim")info="Arrival times show for live trains only";
-  else if(!a)info="Getting arrival times…";else if(a.err)info="Arrival times aren't answering";
-  else{const e=a.etas[0],k=e&&API_KEY[e.line];info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
+  else if(!a)info="Getting arrival times…";else if(a.err||metraOut(rec))info="Arrival times aren't answering";
+  else{const e=a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
   const html=`<span class="s">★ ${esc(rec.label)}</span><span class="i">${info}</span>${favs.length>1?`<span class="n">${stripIdx%favs.length+1}/${favs.length}</span>`:""}`;
   if(fstrip.dataset.h!==html){const first=!fstrip.dataset.h;fstrip.dataset.h=html;
     if(first||reduceMotion()){fstrip.innerHTML=html;return}

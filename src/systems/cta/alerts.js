@@ -10,7 +10,6 @@ const ROUTE_KEY=API_KEY;
 // GTFS-realtime enums, as Metra sends them (the Worker passes the numbers through)
 const EFFECT={1:"No service",2:"Reduced service",3:"Significant delays",4:"Detour",5:"Added service",6:"Modified service",
   9:"Stop moved",11:"Accessibility"};
-const SEVERITY={2:"info",3:"warning",4:"severe"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Both systems' alerts, kept apart and shown together. sys = "cta" (CTA Customer Alerts) or "metra" (Metra's alerts feed).
 const ALERT_BY={cta:null,metra:null},ALERT_ERR={cta:"",metra:""},ALERT_AT={cta:0,metra:0};
@@ -210,7 +209,7 @@ function refreshStatus(){
   const mh=metraHealth(),mDown=mh==="down"||(!mEverLoaded&&MH.fails>=2);
   if(!any){
     if(C.down&&mDown){setState("err","Offline");metraUI(mh,false);
-      notice(`Can't reach the live feeds. <span>${C.err||MH.detail}. Trying again every 30 seconds.</span>${SIM_OFFER}`)}
+      notice(`Can't reach the live feeds. <span>${esc(C.err||MH.detail)}. Trying again every 30 seconds.</span>${SIM_OFFER}`)}
     else{setState("busy first","Connecting");metraUI(mh,!C.down);notice("")}
     return}
   if(C.down&&mDown){setState("err","Offline");metraUI(mh,false);
@@ -270,7 +269,7 @@ function showStationTip(rec,e){
 function showTrainTip(t,e){
   const v=t.cta||{},nx=v.next_sta_id&&STN.get(v.next_sta_id);
   tip.innerHTML=`<div><span class="lc" style="background:${t.L.color}"></span>${t.L.code}${trainLabel(t)?" · "+trainLabel(t):""}${v.dest?" to "+esc(v.dest):""}</div>`
-   +`<div class="s">${nx?(v.approaching?"Arriving at ":"Next: ")+esc(nx.label):dirText(t)}${v.delayed?" · delayed":""}${t.stale?" · position out of date":t.held?" · checking an odd report":""}</div>`;placeTip(e)}
+   +`<div class="s">${nx?(v.approaching?"Arriving at ":"Next: ")+esc(nx.label):esc(dirText(t))}${v.delayed?" · delayed":""}${t.stale?" · position out of date":t.held?" · checking an odd report":""}</div>`;placeTip(e)}
 function trainLabel(t){return t.run.sim?"Simulated "+t.run.no:t.run.no?(t.L.sys==="metra"?"Train ":"Run ")+t.run.no:""}
 function hideTip(){tip.style.opacity=0}
 function dirText(t){const d=t.cta&&t.cta.dest;return d?"to "+d:t.dirSign===0?"Direction not known yet":"Direction known"}
@@ -310,15 +309,23 @@ function closeCard(){if(chase&&chase.cap&&!selected){hideRideCap(true);chase.sto
   if(back&&cardBack&&cardBack.isConnected&&cardBack.focus)cardBack.focus({preventScroll:true})}
 function stationAt(t,i){const r=t.L.routes[t.ri];i=Math.max(0,Math.min(r.st.length-1,i));return STN.get(r.ids[i])}
 const fmtClock=sec=>new Date(sec*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});
-function minsTo(sec,nowSec){const m=Math.round((sec-nowSec)/60);return m<=0?"Due":m+" min"}
 /* every stop this train has left, with CTA's predicted arrival at each (Train Tracker "follow this train"),
    fetched when its card opens and every 30 s while it stays open */
 const FOLLOW=new Map();let followBusy=false;                            // train id -> {at, stops} or {at, err}
 async function fetchFollow(t){const run=t.run&&t.run.no;if(!run||followBusy)return;followBusy=true;
-  try{const r=await fetch(WORKER_URL+"/cta/follow?run="+encodeURIComponent(run),{cache:"no-store"});let d=null;try{d=await r.json()}catch(_){}
+  try{const r=await fetch(WORKER_URL+"/cta/follow?run="+encodeURIComponent(run),{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
     FOLLOW.set(t.id,d&&Array.isArray(d.stops)?{at:Date.now(),stops:d.stops}:{at:Date.now(),err:true})}
   catch(_){FOLLOW.set(t.id,{at:Date.now(),err:true})}
   finally{followBusy=false;if(selected===t)renderCard()}}
+// make a's contents match b's by changing only what differs, so buttons keep their focus and clicks and lists their scroll
+function patch(a,b){while(a.childNodes.length>b.childNodes.length)a.lastChild.remove();
+  [...b.childNodes].forEach((n,i)=>{const o=a.childNodes[i];
+    if(!o)a.appendChild(n);
+    else if(o.nodeName!==n.nodeName)o.replaceWith(n);
+    else if(n.nodeType===3){if(o.data!==n.data)o.data=n.data}
+    else{for(const q of[...o.attributes])if(!n.hasAttribute(q.name))o.removeAttribute(q.name);
+      for(const q of n.attributes)if(o.getAttribute(q.name)!==q.value)o.setAttribute(q.name,q.value);
+      patch(o,n)}})}
 function renderCard(){
   const t=selected;if(!t)return;
   const r=t.L.routes[t.ri],s=t.lastObsS,n=r.st.length,v=t.cta||{};      // the latest REAL fix, never the animated position
@@ -365,14 +372,13 @@ function renderCard(){
     :t.L.sys==="metra"?(v.delayed?`<span class="wn">Running ${Math.round(v.delay/60)} min late, per Metra</span>`:`<span>GPS position from Metra, ${ago(age)}</span>`)
     :v.delayed?`<span class="wn">CTA reports a delay</span>`:`<span>Position from CTA's signals, ${ago(age)}</span>`;
   const sub=[trainLabel(t),r.branch].filter(Boolean).join(" · ");
-  const keep=card.querySelector(".ups"),scroll=keep?keep.scrollTop:0;      // the card redraws every second: keep the list where you scrolled it
-  card.innerHTML=
+  const next=document.createElement("div");next.innerHTML=
    `<div class="hd">${bullet(t.L.key)}<div><div class="ttl">${t.L.name}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>`
    +`<button class="x" aria-label="Close train details">×</button></div>`
    +`<div class="dest"><b>${headline}</b></div>`
-   +`<div class="rows">${nowRow}${upRows?"":nextRow}</div>${upRows}`
+   +`<div class="rows">${nowRow}${upRows?"":nextRow}</div><div>${upRows}</div>`
    +`<div class="ft">${foot}<button class="fl" aria-pressed="${riding(t)||(reduceMotion()&&following===t)}" title="Ride along behind this train">${riding(t)||(reduceMotion()&&following===t)?"Following":"Follow"}</button></div>`;
-  const ups=card.querySelector(".ups");if(ups&&scroll)ups.scrollTop=scroll;
+  patch(card,next);                                                      // redrawn every second
   card.querySelector(".x").onclick=closeCard;
   card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }

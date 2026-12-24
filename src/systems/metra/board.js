@@ -5,9 +5,9 @@
    prediction for that train, its time replaces the timetable one and the status says on time / late;
    otherwise it says Scheduled. A train past its time with no live news is gone from the board.
    ===================================================================== */
-let TT=null,TT_BY={};
-async function loadTimetable(){try{const r=await fetch("schedule.json",{cache:"no-cache"});if(!r.ok)return;const d=await r.json();
-  if(!d||!Array.isArray(d.deps))return;TT=d;TT_BY={};for(const x of d.deps)(TT_BY[x[0]]||=[]).push(x);boardSig="";spopSig=""}catch(_){}}
+let TT=null,TT_BY={},ttRetry=0;
+async function loadTimetable(){clearTimeout(ttRetry);try{const r=await fetch("schedule.json",{cache:"no-cache"});if(!r.ok)throw 0;const d=await r.json();
+  if(!d||!Array.isArray(d.deps))throw 0;TT=d;TT_BY={};for(const x of d.deps)(TT_BY[x[0]]||=[]).push(x);boardSig="";spopSig=""}catch(_){ttRetry=setTimeout(loadTimetable,60000)}}
 const chiDate=ms=>{const p=chiParts(ms);return p.year+p.month+p.day};
 const dayBaseM=new Map();
 // GTFS times count from "noon minus 12 h" on the service date (and can run past 24:00)

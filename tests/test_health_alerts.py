@@ -80,6 +80,9 @@ def main():
         check("banner stays up through the outage", "stopped" in u["banner"])
         mtr = E("__cta.trains.filter(t=>t.L.sys==='metra').length")
         check("Metra trains stay on the map at their last reports during the outage", mtr == T.N_METRA, f"{mtr}")
+        txt = E("""()=>{const[id,a]=[...__cta.ARR].find(([id,a])=>a.metra&&a.etas.length);__cta.ARR.set(id,{...a,etas:[]});
+            __cta.openStationPop(__cta.STN.get(id));const x=document.getElementById('spop').innerText;__cta.closeStationPop();return x}""")
+        check("Metra outage: a station out of stored times doesn't claim no trains", "aren't answering" in txt and "No trains on the way" not in txt, txt[:120])
         u = poll("ok")
         check("fresh data: banner clears by itself, mark goes away", u["banner"] == "" and u["mh"] == "" and u["health"] == "ok")
 

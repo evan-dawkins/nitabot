@@ -14,12 +14,17 @@ function setCheckins(on){ciOn=on;try{localStorage.setItem(CI_KEY,on?"1":"0")}cat
   ciTog.setAttribute("aria-checked",String(on));if(on){startAudio();applySound();ciPreload()}else ciStop()}
 ciTog.setAttribute("aria-checked",String(ciOn));
 function voManifest(sys="cta"){const V=VOS[sys];return V.manP||=fetch(`voice/${sys}/manifest.json`).then(r=>r.ok?r.json():null).then(m=>V.man=m).catch(()=>{V.manP=null;return null})}
+// clips are decoded at the 24 kHz they were recorded at (half the memory of the usual 48 kHz)
+function voDecoder(){try{return new OfflineAudioContext(1,1,24000)}catch(_){return actx}}
 function voPack(name,sys="cta"){const V=VOS[sys];if(V.bufs[name])return Promise.resolve(V.bufs[name]);if(!actx)return Promise.resolve(null);
   return V.loading[name]||=fetch(`voice/${sys}/${name}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
-    .then(b=>new Promise((res,rej)=>actx.decodeAudioData(b,res,rej))).then(b=>V.bufs[name]=b)
+    .then(b=>new Promise((res,rej)=>voDecoder().decodeAudioData(b,res,rej))).then(b=>V.bufs[name]=b)
     .catch(()=>{delete V.loading[name];return null})}
 function ciPreload(){if(ciOn&&actx)for(const sys of["cta","metra"])voManifest(sys).then(m=>{if(m)voPack("core",sys)})}
-function ciPrep(t){const sys=t.L.sys;if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(t.L.key,sys)}})}
+// decoded clips are big (all 20 packs: hundreds of MB), so only the shared ones and this train's line are kept
+function ciPrep(t){const sys=t.L.sys;
+  for(const s in VOS)for(const k of Object.keys(VOS[s].loading))if(k!=="core"&&!(s===sys&&k===t.L.key)){delete VOS[s].loading[k];delete VOS[s].bufs[k]}
+  if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(t.L.key,sys)}})}
 const ciPick=a=>a[Math.floor(Math.random()*a.length)];
 // what the check-in can honestly say about this train, from the same data as its card
 // the voice clips are named after the words they say: "Howard" -> howard, "95th/Dan Ryan" -> 95th_dan_ryan
@@ -72,7 +77,6 @@ async function ciSay(kind,t){
       src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-.03}
     at+=.32}
   duckG.gain.setTargetAtTime(1,at,.6)}
-const nmSafe=id=>{const r=STN.get(id);return r?stnName(r):""};
 // in a background tab (sound on, check-ins on) rides and check-ins carry on: the ride clock ticks once a second
 // without drawing, so you can listen while you work in another tab
 function bgVoice(){return ciOn&&!!actx&&actx.state==="running"}

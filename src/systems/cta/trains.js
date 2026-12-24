@@ -210,7 +210,7 @@ function ingest(data,keys=CTA_ORDER){
       let fix=+v.predicted_at;fix=isFinite(fix)&&fix>0?(fix<1e12?fix*1000:fix):serverNow();
       let t=live.get(id);
       const loc=locate(L,lat,lon,t?t.ri:null,v.next_sta_id,t?t.lastObsS:null);
-      if(!loc){bad++;POSDIAG.offtrack++;if(t){t.lastSeen=Date.now();pdLog(t,"off track",{lat,lon,fix})}continue}   // fix isn't on this line (yard, bad data)
+      if(!loc){bad++;POSDIAG.offtrack++;if(t)pdLog(t,"off track",{lat,lon,fix});continue}   // fix isn't on this line (yard, bad data): doesn't count as seen, so a parked train leaves the map
       seenAll.add(id);
       const obs={lat,lon,fix,ri:loc.ri,s:loc.s,next:v.next_sta_id||""};
       const hint=nextDir(L.routes[loc.ri],loc.s,v.next_sta_id);
@@ -299,7 +299,7 @@ let alertTimer=0,alertsAt=0;
 async function pollAlerts(){clearTimeout(alertTimer);
   if(document.hidden){alertTimer=setTimeout(pollAlerts,120000);return}
   alertsAt=Date.now();
-  try{const r=await fetch(WORKER_URL+"/cta/alerts",{cache:"no-store"});let d=null;try{d=await r.json()}catch(_){}
+  try{const r=await fetch(WORKER_URL+"/cta/alerts",{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
     if(d&&Array.isArray(d.alerts))takeAlerts({alerts:d.alerts});else takeAlerts({alerts_error:(d&&d.error)||"No answer"})}
   catch(e){takeAlerts({alerts_error:(e&&e.message)||"Network error"})}
   alertTimer=setTimeout(pollAlerts,120000)}
