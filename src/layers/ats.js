@@ -120,9 +120,10 @@ if(ATS){(()=>{
         s.lbl.style.fontSize=fs.toFixed(3)+"px";s.lbl.style.strokeWidth=(3.2*k).toFixed(3)+"px"}
     }
     const zf=Math.log2(Math.max(1,FIT_W/w)),ks=k*(cuteTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3)),u=clockS();
+    for(const s of S)standUp(s.g,s.xy);
     for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.rec.xy=[p.x,p.y];
-      const tf=`translate(${p.x.toFixed(2)},${p.y.toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
-      const rs=`rotate(${(p.ang*180/Math.PI).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
+      const q=seen(t.rec.xy),tf=`translate(${q[0].toFixed(2)},${q[1].toFixed(2)}) scale(${(ks*q[2]).toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
+      const rs=`rotate(${seenAng(p.ang).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
       t.g.classList.toggle("sel",spopRec===t.rec)}
   };
   function pickTrain(tgt,e,touchy){

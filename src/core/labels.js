@@ -35,8 +35,8 @@ function boxHitsSeg(b,a,c){  // Liang–Barsky: does segment a->c enter box b?
     if(p[i]<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}
   return true}
 function layoutLabels(){
-  const W=cw(),H=ch(),sx=W/vb.w,sy=H/vb.h,toS=p=>{const q=rotPt(p);return[(q[0]-vb.x)*sx,(q[1]-vb.y)*sy]};
-  const rc=Math.cos(ROT.a),rs=Math.sin(ROT.a),turned=Math.abs(ROT.a)>1e-4;
+  const W=cw(),H=ch(),sx=W/vb.w,sy=H/vb.h,toS=scr;
+  const rc=Math.cos(ROT.a),rs=Math.sin(ROT.a),spun=Math.abs(ROT.a)>1e-4;
   const trackHalf=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tw"))/2+1.5;
   // obstacles in screen space, culled to the viewport (+margin)
   const M=160,inView=(x,y)=>x>-M&&x<W+M&&y>-M&&y<H+M;
@@ -58,7 +58,7 @@ function layoutLabels(){
     for(const q of[a,c]){const dx=Math.max(b.x0-q[0],q[0]-b.x1,0),dy=Math.max(b.y0-q[1],q[1]-b.y1,0);m=Math.min(m,Math.hypot(dx,dy))}
     return m};
   const marks=[];for(const rec of STATIONS){if(focusKey&&!rec.lines.has(focusKey))continue;if(document.body.classList.contains("ctafaded")&&rec.sys!=="metra")continue;const c=toS(rec.xy);if(!inView(c[0],c[1]))continue;
-    const hm=turned?Math.max(rec.half[0],rec.half[1]):0,hx=(turned?hm:rec.half[0])*sx+1.5,hy=(turned?hm:rec.half[1])*sy+1.5;marks.push({x0:c[0]-hx,y0:c[1]-hy,x1:c[0]+hx,y1:c[1]+hy,id:rec.id,c,hx,hy})}
+    const hm=spun?Math.max(rec.half[0],rec.half[1]):0,hx=(spun?hm:rec.half[0])*sx+1.5,hy=(spun?hm:rec.half[1])*sy+1.5;marks.push({x0:c[0]-hx,y0:c[1]-hy,x1:c[0]+hx,y1:c[1]+hy,id:rec.id,c,hx,hy})}
   const UI=[{x0:0,y0:0,x1:W,y1:uiInsets().top-4}];          // don't draw labels under the top strip
   const consoleR=$("console").getBoundingClientRect(),zoomR=document.querySelector(".zoom").getBoundingClientRect(),sr=svgRect();
   for(const r of[consoleR,zoomR])UI.push({x0:r.left-sr.left-4,y0:r.top-sr.top-4,x1:r.right-sr.left+4,y1:r.bottom-sr.top+4});
@@ -83,7 +83,7 @@ function layoutLabels(){
     const combos=rec.tier===0?[0,1].flatMap(ps=>[0,1].map(v=>[ps,v])):[[0,0]];
     for(const[pass,v]of combos){
     const m=textBox(rec,v),w=m.w*FS+2,h=m.h*FS*0.92;
-    const nx=rec.n[0]*rc-rec.n[1]*rs,ny=rec.n[0]*rs+rec.n[1]*rc,hh=turned?[Math.max(...rec.half),Math.max(...rec.half)]:rec.half;
+    const nx=rec.n[0]*rc-rec.n[1]*rs,ny=rec.n[0]*rs+rec.n[1]*rc,hh=spun?[Math.max(...rec.half),Math.max(...rec.half)]:rec.half;
     const ext=v=>Math.abs(v[0])*hh[0]*sx+Math.abs(v[1])*hh[1]*sy; // marker half-size along v
     const D=.7071,diag=[[D,-D],[D,D],[-D,-D],[-D,D]].sort((a,b)=>(b[0]*nx+b[1]*ny)-(a[0]*nx+a[1]*ny));
     const dirs=rec.tier===0?[[nx,ny],[1,0],[0,1],[-1,0],[0,-1],...diag]:[[nx,ny],[-nx,-ny],...diag];
@@ -139,8 +139,7 @@ L.t.setAttribute("font-size",(LFS(d.rec.tier)*fs).toFixed(2));}
   for(const q of STATE_LBL){q.t.style.visibility="";const r=q.t.getBoundingClientRect();   // town names: never on a station name or each other
     const hide=lb.some(b=>b.left<r.right+6&&b.right+6>r.left&&b.top<r.bottom&&b.bottom>r.top);q.t.style.visibility=hide?"hidden":"";if(!hide)lb.push(r)}}
 function positionLabels(){
-  const sx=cw()/vb.w,sy=ch()/vb.h;
   for(const id of prevShown){const L=labelEls.get(id);
-    const q=rotPt(L.rec.xy);
-    L.t.setAttribute("x",((q[0]-vb.x)*sx+L.dx).toFixed(1));
-    L.t.setAttribute("y",((q[1]-vb.y)*sy+L.dy).toFixed(1));}}
+    const q=scr(L.rec.xy);
+    L.t.setAttribute("x",(q[0]+L.dx).toFixed(1));
+    L.t.setAttribute("y",(q[1]+L.dy).toFixed(1));}}

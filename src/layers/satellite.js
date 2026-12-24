@@ -12,7 +12,6 @@ const SAT_KEY="nitabot.satellite",SAT_ZMAX=16,SAT_ZMIN=9,SAT_MAXTILES=240,SAT_KE
 let satOn=(()=>{try{return localStorage.getItem(SAT_KEY)==="1"}catch(_){return false}})();
 const satG=el("g",{class:"sat","aria-hidden":"true"});world.insertBefore(satG,world.firstChild);   // under everything: the drawn lake, the sonar and the lines all sit on top
 const satLayers=new Map(),satTiles=new Map();let satKey="",satT=0,satZ=0,satW=0,satLoad=0;
-const unGeo=(x,y)=>[GP.lat0-y/(110.54*GP.k),x/(111.32*GP.cos*GP.k)+GP.lon0];   // map units -> lat, lon
 const tileLon=(x,z)=>x/2**z*360-180,tileLat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
 const lonTile=(lon,z)=>Math.floor((lon+180)/360*2**z),latTile=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
 function satLayer(z){let g=satLayers.get(z);if(!g){g=el("g",{});satLayers.set(z,g);
@@ -27,7 +26,7 @@ function satView(){const c=chase&&chase.phase;
 function satPick(z,v,a){
   const c=Math.cos(a),s=Math.sin(a),px=ROT.cx,py=ROT.cy,m=.1,X0=v.x-v.w*m,X1=v.x+v.w*(1+m),Y0=v.y-v.h*m,Y1=v.y+v.h*(1+m),
     back=(x,y)=>[px+(x-px)*c+(y-py)*s,py-(x-px)*s+(y-py)*c],q=[back(X0,Y0),back(X1,Y0),back(X0,Y1),back(X1,Y1)],
-    xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),[la1,lo0]=unGeo(Math.min(...xs),Math.min(...ys)),[la0,lo1]=unGeo(Math.max(...xs),Math.max(...ys)),out=[];
+    xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),[la1,lo0]=ungeo(Math.min(...xs),Math.min(...ys)),[la0,lo1]=ungeo(Math.max(...xs),Math.max(...ys)),out=[];
   for(let tx=lonTile(lo0,z);tx<=lonTile(lo1,z);tx++)for(let ty=latTile(la1,z);ty<=latTile(la0,z);ty++){
     const[ax,ay]=geo(tileLat(ty,z),tileLon(tx,z)),[bx,by]=geo(tileLat(ty+1,z),tileLon(tx+1,z)),w=bx-ax,h=by-ay,dx=(ax+bx)/2-px,dy=(ay+by)/2-py,
       cx=px+dx*c-dy*s,cy=py+dx*s+dy*c,rx=(w*Math.abs(c)+h*Math.abs(s))/2,ry=(w*Math.abs(s)+h*Math.abs(c))/2;
@@ -54,7 +53,7 @@ function satSettle(){
   for(const[k,t]of satTiles){
     if(!satWant.has(k)&&satTiles.size>SAT_KEEP){t.im.remove();satTiles.delete(k)}
     else if(t.z!==satZ&&!t.off){t.off=true;t.im.style.display="none"}}}
-function satFrame(){if(!satOn)return;const k=vb.x.toFixed(1)+","+vb.y.toFixed(1)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(2)+(chase?chase.phase:"")+!!camAnim;
+function satFrame(){if(!satOn||glOn)return;const k=vb.x.toFixed(1)+","+vb.y.toFixed(1)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(2)+(chase?chase.phase:"")+!!camAnim;
   if(k===satKey)return;const now=performance.now(),later=()=>{clearTimeout(satFrame.to);satFrame.to=setTimeout(()=>{satKey="";satFrame()},200)};
   satKey=k;if(now-satT<180){later();return}
   const zooming=Math.abs(vb.w/satW-1)>.03&&!(chase&&chase.phase!=="rest");satT=now;satW=vb.w;

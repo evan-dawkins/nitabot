@@ -44,6 +44,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | `systems/metra/checkins.js` | Metra's check-in sentences (clips in `voice/metra/`, from MetraBot) |
 | `layers/ats.js` | O'Hare airport train (simulated, labelled) |
 | `layers/satellite.js` | USGS satellite imagery |
+| `layers/glmap.js` | The new map (`?preview`): MapLibre and three.js, from `vendor/`, under the same stations and trains |
 | `holiday/christmas.js` | Christmas theme, December 24 and 25 in Chicago: snow, lights, hats (`?xmas=1` / `?xmas=0` to preview) |
 | `core/main.js` | Main loop and start-up |
 | `shell/end.html` | Closes the page |

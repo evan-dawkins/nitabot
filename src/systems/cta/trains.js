@@ -144,7 +144,8 @@ function drawTrail(t,r,p,now,k){
   const T=t.trail;
   let d0=h[0][1],diff=p.d-d0;const cap=TRAIL_MAX_PX*k;
   if(Math.abs(diff)>cap){d0=p.d-Math.sign(diff)*cap;diff=p.d-d0}
-  if(Math.abs(diff)<3*k||t.stale){if(T.g.style.display!=="none")T.g.style.display="none";T.key="";return}
+  if(Math.abs(diff)<3*k||t.stale){if(T.g.style.display!=="none")T.g.style.display="none";T.key="";T.d0=null;return}
+  if(glOn){T.key="gl";T.d0=d0;return}                                      // the new map draws it (glmap.js)
   if(T.g.style.display)T.g.style.display="";
   const tk=d0.toFixed(2)+"|"+p.d.toFixed(2)+"|"+t.ri;if(tk===T.key)return;T.key=tk;      // nothing moved: skip the redraw
   const pts=trackPath(r,d0,p.d),dStr="M"+pts.map(q=>q[0].toFixed(2)+","+q[1].toFixed(2)).join("L");

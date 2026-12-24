@@ -36,6 +36,7 @@ python3 tests/test_positions.py      # train-position rules: held jumps, confirm
 python3 tests/test_health_alerts.py  # Metra feed health (subtle mark, banner, recovery) and alert filters
 python3 tests/test_redesign.py       # drag never selects, crisp pings, transfers, state lines, welcome guide, favicon
 python3 tests/test_map_layers.py     # lake glints, satellite sharpness and reloading
+python3 tests/test_newmap.py         # the new map (?preview): lines up with the markers, rides, and what happens without a graphics card
 ```
 
 The tests run headless Chromium against a **mock** Worker with fake trains. They prove the page works with data shaped like the Worker's, not that the live feeds work. Screenshots land in `tests/out/`.

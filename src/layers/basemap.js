@@ -64,7 +64,7 @@ const waterG=waterCv.getContext("2d");let waterT=0,waterKey="",waterInk=null,wat
 const GL_A=[0,1,.7,1,0],GL_Y=[0,-1.6,0,1.6,0],step4=(K,u)=>{const i=Math.min(3,Math.floor(u*4)),f=u*4-i;return K[i]+(K[i+1]-K[i])*f};   // a glint's life in four parts: it fades in and out as it drifts
 function waterFrame(now){
   const still=reduceMotion(),W=cw(),H=ch(),dpr=Math.min(2,window.devicePixelRatio||1),theme=document.documentElement.dataset.theme;
-  const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,W,H,dpr,theme,still].join();
+  const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,PITCH,W,H,dpr,theme,still].join();
   if(key===waterKey&&(still||now-waterT<80))return;                          // the map moved: keep up with it; otherwise the drift is slow
   waterKey=key;waterT=now;
   if(!waterInk||waterInk.theme!==theme){const s=getComputedStyle(document.documentElement);waterInk={theme,wave:s.getPropertyValue("--wave").trim(),mul:+s.getPropertyValue("--wmul")}}
@@ -72,7 +72,7 @@ function waterFrame(now){
   if(waterCv.width!==pw||waterCv.height!==ph){waterCv.width=pw;waterCv.height=ph}else if(waterDrawn){waterG.setTransform(1,0,0,1,0,0);waterG.clearRect(0,0,pw,ph)}
   waterG.setTransform(dpr,0,0,dpr,0,0);waterG.fillStyle=waterG.strokeStyle=waterInk.wave;waterDrawn=false;
   const k=W/vb.w,sec=now/1000;
-  const mark=(x,y,r,a,line)=>{const p=rotPt([x,y]),sx=(p[0]-vb.x)*k,sy=(p[1]-vb.y)*k,sr=r*k;
+  const mark=(x,y,r,a,line)=>{const[sx,sy,s]=scr([x,y]),sr=r*k*s;
     if(a<.004||sx<-sr-2||sy<-sr-2||sx>W+sr+2||sy>H+sr+2)return;
     waterDrawn=true;waterG.globalAlpha=a;waterG.beginPath();waterG.arc(sx,sy,sr,0,6.2832);if(line){waterG.lineWidth=line;waterG.stroke()}else waterG.fill()};
   for(const g of GLINTS){const u=still?0:(sec+g.at)/g.dur%1;mark(g.x+36*u,g.y+step4(GL_Y,u),g.r,(still?.3:g.a*step4(GL_A,u))*waterInk.mul,g.ring?1:0)}

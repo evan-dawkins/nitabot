@@ -10,6 +10,15 @@
    ===================================================================== */
 const ROT={a:0,cx:0,cy:0};                 // world turn (radians) around a pivot; the label layout uses it too
 function rotPt(p){if(!ROT.a)return p;const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=p[0]-ROT.cx,dy=p[1]-ROT.cy;return[ROT.cx+dx*c-dy*s,ROT.cy+dx*s+dy*c]}
+/* Where a map point is on screen: [x, y, size], size being how much the tilt enlarges things there. PITCH is the new map's
+   real tilt (the old map tilts the whole stage with CSS instead). The same camera as MapLibre's: 1.5 screen heights away. */
+let PITCH=0;
+function scr(p){const q=rotPt(p),W=cw(),H=ch(),k=W/vb.w,x=(q[0]-vb.x)*k,y=(q[1]-vb.y)*k;if(!PITCH)return[x,y,1];
+  const D=1.5*H,z=D-(y-H/2)*Math.sin(PITCH);if(z<D*.1)return[-1e4,-1e4,1];const s=D/z;                    // behind the camera
+  return[W/2+(x-W/2)*s,H/2+(y-H/2)*Math.cos(PITCH)*s,s]}
+const turned=()=>glOn&&!!(ROT.a||PITCH);
+// the same in the map's own units, for things drawn inside #map: while the new map turns, they're placed one by one and stand upright
+function seen(p){if(!turned())return[p[0],p[1],1];const q=scr(p),k=vb.w/cw();return[vb.x+q[0]*k,vb.y+q[1]*k,q[2]]}
 const CH={IDLE:120000,IN:3200,RIDE:50000,OUT:2800,REST:25000,EXIT:550},PHONE_IDLE=20000,isTouch=()=>matchMedia("(pointer:coarse)").matches;let wakeLock=null;function wakeOn(){if(wakeLock||!navigator.wakeLock||!isTouch())return;wakeLock="wait";navigator.wakeLock.request("screen").then(l=>{if(chase&&wakeLock==="wait")wakeLock=l;else l.release()}).catch(()=>{wakeLock=null})}function wakeOff(){const l=wakeLock;wakeLock=null;if(l&&l!=="wait")l.release().catch(()=>{})}   // phones lock themselves within a minute: start sooner, and keep the screen on while it rides
 let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="";
 const horizon=$("horizon");
@@ -22,6 +31,17 @@ function pickChaseTrain(){const c=trains.filter(chaseOk);if(!c.length)return nul
   const moving=c.filter(t=>Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
   return pool[Math.floor(Math.random()*pool.length)]}
 const headingOf=t=>-Math.PI/2-t.rot*Math.PI/180;                     // the world turn that points this train up the screen
+// a heading along the map (radians) -> how it points on screen (degrees), with the ride's turn and tilt
+const seenAng=a=>{if(turned())a=Math.atan2(Math.sin(a+ROT.a)*Math.cos(PITCH),Math.cos(a+ROT.a));return a*180/Math.PI};
+// a station stands where its spot on the turned map is; on the flat map it's drawn in place
+function standUp(g,p,turn){let tf="";if(turned()){const q=seen(p);
+    if(q[0]<vb.x-vb.w*.1||q[0]>vb.x+vb.w*1.1||q[1]<vb.y-vb.h*.1||q[1]>vb.y+vb.h*1.1){if(g.st!=="off"){g.st="off";g.style.display="none"}return}
+    tf=`translate(${q[0].toFixed(2)} ${q[1].toFixed(2)})${turn?` rotate(${(ROT.a*180/Math.PI).toFixed(1)})`:""} scale(${q[2].toFixed(3)}) translate(${(-p[0]).toFixed(2)} ${(-p[1]).toFixed(2)})`}
+  if(g.st===tf)return;if(g.st==="off")g.style.display="";g.st=tf;tf?g.setAttribute("transform",tf):g.removeAttribute("transform")}
+let stood=false;
+function placeStations(){const on=turned();if(!on&&!stood)return;stood=on;
+  for(const rec of STATIONS)standUp(rec.g,rec.xy,true);
+  for(const x of XLINKS){const a=seen(x.a.xy),b=seen(x.b.xy),d=`M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;x.c.setAttribute("d",d);x.i.setAttribute("d",d)}}
 // the same, but from where the track goes over the next stretch (about a quarter of the screen ahead), so the
 // camera starts round a bend smoothly and ignores small kinks
 function chaseHeading(t,now){const r=t.L.routes[t.ri],p=poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
@@ -72,7 +92,7 @@ ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard()
 function rideCard(){return!!(chase&&(chase.manual||chase.card)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride"))}
 function hideChaseCard(){if(!chase)return;hideRideCap(true);if(!chase.card)return;chase.card=false;if(selected===chase.t)closeCard()}
 function finishChase(){hideChaseCard();ciStop();wakeOff();chase=null;ROT.a=0;setTilt(0);worldRotKey="";world.removeAttribute("transform");document.body.classList.remove("chasing");labelsDirty=true}
-function setTilt(k){chaseTilt=k;
+function setTilt(k){chaseTilt=k;if(glOn){PITCH=k*34*Math.PI/180;horizon.style.opacity=k.toFixed(3);return}
   if(k<=.001){if(stage.classList.contains("tilt")){stage.classList.remove("tilt","moving");stage.style.transform="";horizon.style.opacity=0}return}
   stage.classList.add("tilt");stage.classList.toggle("moving",k<.999);stage.style.transform=`perspective(1000px) rotateX(${(34*k).toFixed(2)}deg) scale(${(1+.55*k).toFixed(3)})`;horizon.style.opacity=k.toFixed(3)}
 function chaseFrame(now,dt){
@@ -102,7 +122,7 @@ function chaseFrame(now,dt){
     if(k>=1){if(chase.phase==="exit"||chase.manual||chase.stop){const m=chase.manual;finishChase();if(m&&selected)renderCard()}else{ROT.a=0;setTilt(0);document.body.classList.remove("chasing");chase={phase:"rest",t0:now,home:chase.home};labelsDirty=true}}
   }
   const rk=ROT.a?`rotate(${(ROT.a*180/Math.PI).toFixed(3)} ${ROT.cx.toFixed(2)} ${ROT.cy.toFixed(2)})`:"";
-  if(rk!==worldRotKey){worldRotKey=rk;rk?world.setAttribute("transform",rk):world.removeAttribute("transform")}
+  if(!glOn&&rk!==worldRotKey){worldRotKey=rk;rk?world.setAttribute("transform",rk):world.removeAttribute("transform")}
   return true}
 // mouse moves, clicks, scrolls and keys never end a ride: only closing the train's card (×) does
 document.addEventListener("visibilitychange",()=>{if(!document.hidden||!chase||bgVoice())return;const home=chase.phase!=="rest"&&chase.home;finishChase();if(home){Object.assign(vb,home);applyVB();updateMarkers()}});   // leaving mid-ride: straighten the map and zoom back out

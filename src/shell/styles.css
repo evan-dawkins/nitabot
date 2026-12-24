@@ -791,6 +791,11 @@ button{touch-action:manipulation}
 #intro .sib{font-size:14.5px;color:var(--muted);margin:0 0 14px}
 #intro .sib a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--faint)}
 #intro .sib a:hover{border-bottom-color:var(--ink)}
+/* the new map (layers/glmap.js) draws the land, water and tracks underneath; #map keeps the stations, trains and names */
+#gl{position:absolute;inset:0;pointer-events:none} #gl canvas{position:absolute;left:0;top:0}
+.maplibregl-canary{background-color:salmon}   /* tells MapLibre its styles are here */
+body.gl #map>rect,body.gl .town,body.gl .city,body.gl .grid,body.gl .stateline,body.gl .lake,body.gl .shore,body.gl .track,body.gl .trail,body.gl .sat,
+body.gl .atscase,body.gl .atstrk,body.gl.chasing .stname,body.gl.chasing .radar{display:none!important}
 .sat{display:none;filter:brightness(.72) saturate(.85)}
 body.satmode .sat{display:inline}
 :root[data-theme="light"] .sat{filter:brightness(.97) saturate(.9)}
