@@ -379,7 +379,7 @@ body.idle .console,body.idle .zoom,body.idle #helpBtn,body.idle .ibtn{opacity:.3
 /* ambient mode: the controls leave; the map, the name, Live and the data-as-of stamp stay */
 .mark .tools,.abtn,#board,#fstrip{transition:opacity 1.2s ease}
 body.ambient .console,body.ambient .zoom,body.ambient .mark .tools,body.ambient .abtn,body.ambient #board,body.ambient #fstrip,
-body.ambient #satcred,body.ambient #tip{opacity:0!important;pointer-events:none}
+body.ambient:not(.streetmode) #satcred,body.ambient #tip{opacity:0!important;pointer-events:none}
 body.ambient .top{border-bottom-color:transparent}
 .top{transition:border-color 1.2s ease,background-color 1.2s ease}
 @media (max-width:760px){body.ambient .top{background:transparent}
@@ -791,6 +791,12 @@ button{touch-action:manipulation}
 #intro .sib{font-size:14.5px;color:var(--muted);margin:0 0 14px}
 #intro .sib a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--faint)}
 #intro .sib a:hover{border-bottom-color:var(--ink)}
+/* the new trains: a sign in the line's colour; stale and being-checked ones get the same grey and dashes as every marker */
+.train .badge{display:none} body.signs .train .badge{display:inline}
+body.signs .train>.body,body.signs .train>.case,body.signs .train>.halo,body.signs .train>.glow,body.signs .train .arrow,body.signs .train .case.a{display:none!important}
+.badge .code{font-family:var(--sans);font-weight:700;pointer-events:none} .train.stale .badge .code{fill:var(--stalec)}
+.train:not(.known) .nose{display:none} .badge .case{stroke-width:4}
+body.streetmode .stlbl,body.streetmode .stateline{display:none} body.streetmode #satcred{opacity:1!important} #satcred a{color:inherit;pointer-events:auto}
 /* the new map (layers/glmap.js) draws the land, water and tracks underneath; #map keeps the stations, trains and names */
 #gl{position:absolute;inset:0;pointer-events:none} #gl canvas{position:absolute;left:0;top:0}
 .maplibregl-canary{background-color:salmon}   /* tells MapLibre its styles are here */

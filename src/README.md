@@ -45,6 +45,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | `layers/ats.js` | O'Hare airport train (simulated, labelled) |
 | `layers/satellite.js` | USGS satellite imagery |
 | `layers/glmap.js` | The new map (`?preview`): MapLibre and three.js, from `vendor/`, under the same stations and trains |
+| `layers/trains3d.js` | The new trains' 3D cars, built from boxes: an 'L' train and a Metra train |
 | `holiday/christmas.js` | Christmas theme, December 24 and 25 in Chicago: snow, lights, hats (`?xmas=1` / `?xmas=0` to preview) |
 | `core/main.js` | Main loop and start-up |
 | `shell/end.html` | Closes the page |

@@ -20,6 +20,7 @@ src/core/checkins.js
 src/systems/metra/checkins.js
 src/layers/ats.js
 src/layers/satellite.js
+src/layers/trains3d.js
 src/layers/glmap.js
 src/core/dashboard.js
 src/holiday/christmas.js

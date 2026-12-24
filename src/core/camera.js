@@ -123,10 +123,14 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
 /* ---- arrows or cute trains (remembered in this browser) ---- */
 const styleBtn=$("styleBtn"),STYLE_KEY="nitabot.cuteTrains";
 let cuteTrains=(()=>{try{return localStorage.getItem(STYLE_KEY)==="1"}catch(_){return false}})();
-function applyStyle(){document.body.classList.toggle("cute",cuteTrains);styleBtn.setAttribute("aria-pressed",String(cuteTrains));
+// the new trains (signs and 3D cars) are the new map's first choice, arrows its second; the choice is kept in this browser
+const ARROWS_KEY="nitabot.arrows";let newTrains=GLMAP&&(()=>{try{return localStorage.getItem(ARROWS_KEY)!=="1"}catch(_){return true}})();if(GLMAP)cuteTrains=false;
+function applyNewStyle(){document.body.classList.toggle("signs",newTrains);styleBtn.setAttribute("aria-pressed",String(newTrains));
+  styleBtn.title=newTrains?"Show arrows (C)":"Show 3D trains (C)";styleBtn.setAttribute("aria-label",newTrains?"Show trains as arrows":"Show trains with line signs and 3D cars")}
+function applyStyle(){if(GLMAP){applyNewStyle();return}document.body.classList.toggle("cute",cuteTrains);styleBtn.setAttribute("aria-pressed",String(cuteTrains));
   styleBtn.title=cuteTrains?"Back to arrows (C)":"Cute trains (C)";styleBtn.setAttribute("aria-label",cuteTrains?"Show trains as arrows":"Show trains as cute little trains");
   if(!cuteTrains)for(const t of trains){t.roll=false;t.g.classList.remove("roll")}}
-styleBtn.onclick=e=>{e.stopPropagation();cuteTrains=!cuteTrains;try{cuteTrains?localStorage.setItem(STYLE_KEY,"1"):localStorage.removeItem(STYLE_KEY)}catch(_){}applyStyle()};
+styleBtn.onclick=e=>{e.stopPropagation();if(GLMAP){newTrains=!newTrains;try{newTrains?localStorage.removeItem(ARROWS_KEY):localStorage.setItem(ARROWS_KEY,"1")}catch(_){}applyStyle();return}cuteTrains=!cuteTrains;try{cuteTrains?localStorage.setItem(STYLE_KEY,"1"):localStorage.removeItem(STYLE_KEY)}catch(_){}applyStyle()};
 /* ---- dark / light ---- */
 const themeBtn=$("theme");
 function setTheme(t){
@@ -232,8 +236,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={cute:cuteTrains,sat:document.body.classList.contains("satmode"),dark:document.documentElement.dataset.theme==="dark"};
-  for(const q of sndMenu.querySelectorAll("[data-v]"))q.setAttribute("aria-checked",String(!!on[q.dataset.v]))}
+function syncViewMenu(){const on={cute:GLMAP?newTrains:cuteTrains,sat:document.body.classList.contains("satmode"),dark:document.documentElement.dataset.theme==="dark"};if(GLMAP)delete on.sat;
+  for(const q of sndMenu.querySelectorAll("[data-v]"))q.dataset.v in on&&q.setAttribute("aria-checked",String(on[q.dataset.v]))}
+if(GLMAP){sndMenu.querySelector('[data-v="cute"] span+span').textContent="3D trains";                       // the background has three settings, so its row names the one showing
+  const q=sndMenu.querySelector('[data-v="sat"]');q.setAttribute("role","menuitem");q.removeAttribute("aria-checked")}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
   const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({cute:styleBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
@@ -364,7 +370,7 @@ function showAha(tries){if(ahaDone||introOpen||document.body.classList.contains(
   if(!best){if(tries<20)setTimeout(()=>showAha(tries+1),500);return}
   ahaDone=true;const t=best,dest=(t.cta||{}).dest||"";t.g.classList.add("aha");
   showHint(`That&rsquo;s a ${esc(t.L.name)} train, live${dest?`, headed to ${esc(dest)}`:""}. Tap it.`,
-    ()=>{if(t.hidden||!t.g.isConnected)return null;const r=t.arrow.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top-4,yb:r.bottom+4}:null},
+    ()=>{if(t.hidden||!t.g.isConnected)return null;const r=(newTrains?t.badge:t.arrow).getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top-4,yb:r.bottom+4}:null},
     {ms:10000,force:true,onHide:()=>t.g.classList.remove("aha"),onClick:()=>selectTrain(t),tag:"aha"})}
 /* one-time hints: a dark note pointing at the thing it's about; each shows once per browser, never in ambient
    mode or during a ride, and only for visitors who started with the welcome card */

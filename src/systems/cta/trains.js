@@ -126,14 +126,23 @@ function makeTrainVisual(L){
   el("circle",{class:"case d",r:6.2},g);
   const dot=el("circle",{class:"body",r:6.2,fill:L.color},g);
   el("circle",{class:"hit",r:18},g);
+  /* the new trains (badges): a round sign for the 'L', a plate for Metra, in the line's colour with a point that shows the way.
+     Close in, the 3D train rides on the track (glmap.js) and its sign floats above it. */
+  let badge=null,nose=null,plate=null;
+  if(GLMAP){badge=el("g",{class:"badge"},g);const w=METRA?L.code.length*5.7+9:20,h=METRA?16:20;plate=[w/2,h/2];
+    el("circle",{class:"hit",r:18},badge);el("circle",{class:"halo",r:Math.max(16,w/2+5)},badge);
+    nose=el("path",{class:"body nose",d:"M8.5,0L.5,5.2L.5,-5.2Z",fill:L.color},badge);
+    for(const c of["case","body"])el("rect",{class:c,x:-w/2,y:-h/2,width:w,height:h,rx:METRA?4:10,fill:L.color},badge);
+    el("text",{class:"code",y:.5,"text-anchor":"middle","dominant-baseline":"central",fill:inkOn(L.color),"font-size":METRA?10:12.5},badge).textContent=METRA?L.code:SIGN[L.key]}
   // trail: a soft band in the line's colour with a bright core, both fading out behind the train
   const tg=el("g",{class:"trail"},trailParent(L)),uid="tr"+(++trailUid);
   const mkGrad=(id,col,a)=>{const gr=el("linearGradient",{id,gradientUnits:"userSpaceOnUse"},tg);
     el("stop",{offset:0,style:`stop-color:${col};stop-opacity:0`},gr);el("stop",{offset:1,style:`stop-color:${col};stop-opacity:${a}`},gr);return gr};
   const gh=mkGrad(uid+"h",L.color,.8),gc=mkGrad(uid+"c","#FFFFFF",.95);
   const band=el("path",{class:"tband",stroke:`url(#${uid}h)`},tg),core=el("path",{class:"tcore",stroke:`url(#${uid}c)`},tg);
-  return{g,inner,arrow,dot,carFlip,cb,tcars,phase:Math.random()*6.3,trail:{g:tg,band,core,grads:[gh,gc]},hist:[],histRi:-1}}
+  return{g,inner,arrow,dot,badge,nose,plate,carFlip,cb,tcars,phase:Math.random()*6.3,trail:{g:tg,band,core,grads:[gh,gc]},hist:[],histRi:-1}}
 let trailUid=0;
+const SIGN={red:"R",blue:"Bl",brn:"Br",g:"G",org:"O",pink:"Pk",p:"Pu",y:"Y"};   // so no two lines rely on colour alone
 const TRAIL_MS=90000,TRAIL_MAX_PX=150;
 function drawTrail(t,r,p,now,k){
   // the trail is where the marker has actually been drawn over the last ~24 s, capped in length;

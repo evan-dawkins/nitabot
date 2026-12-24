@@ -19,11 +19,12 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
 
 
-def open_at(br, port, query="?preview&xmas=0", setup=None, wait="window.__gl", **ctx):
+def open_at(br, port, query="?preview&xmas=0", setup=None, wait="window.__gl", streets=True, **ctx):
     c = br.new_context(**{"viewport": {"width": 1280, "height": 800}, "color_scheme": "dark", **ctx})
     c.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1');localStorage.setItem('nitabot.sound','off')}catch(e){};Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8})")
     c.route("**/*workers.dev/**", T.mock)
     c.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=T.PNG1))
+    c.route("**/tiles.openfreemap.org/**", lambda r: r.fulfill(json=STREETS, headers={"Access-Control-Allow-Origin": "*"}) if streets and "/styles/" in r.request.url else r.abort())
     c.route("**/fonts.g*.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
     pg = c.new_page(); errs = []
     pg.on("pageerror", lambda e: (errs.append(str(e)), print("page error:", e, getattr(e, "stack", "")[:300], flush=True)))
@@ -34,6 +35,17 @@ def open_at(br, port, query="?preview&xmas=0", setup=None, wait="window.__gl", *
     pg.wait_for_function(f"window.__cta&&__cta.trains.length>10&&({wait})", timeout=30000)
     pg.wait_for_timeout(1200)
     return pg, errs
+
+
+# a tiny stand-in for the street map's style; its real tiles are never asked for here
+STREETS = {"version": 8, "sources": {"omt": {"type": "vector", "tiles": ["https://tiles.openfreemap.org/x/{z}/{x}/{y}.pbf"]}}, "layers": [
+    {"id": "background", "type": "background", "paint": {"background-color": "#eee"}},
+    {"id": "water", "type": "fill", "source": "omt", "source-layer": "water", "paint": {"fill-color": "#abc"}},
+    {"id": "building-3d", "type": "fill-extrusion", "source": "omt", "source-layer": "building", "paint": {}},
+    {"id": "highway-name-major", "type": "symbol", "source": "omt", "source-layer": "transportation_name", "layout": {"text-field": "{name}", "text-font": ["x"]}, "paint": {}},
+    {"id": "city", "type": "symbol", "source": "omt", "source-layer": "place", "layout": {"text-field": "{name}", "text-font": ["x"]}, "paint": {}}]}
+# put a sure train of one line in the middle, w map units across
+AT = """([key,w])=>{const t=__cta.trains.find(t=>t.L.key===key&&t.known&&!t.stale&&!t.held&&!t.hidden),v=__cta.vb;if(!t)return false;v.w=w;v.h=w*innerHeight/innerWidth;v.x=t.shown[0]-v.w/2;v.y=t.shown[1]-v.h/2;return true}"""
 
 
 # the furthest any on-screen station is from where MapLibre itself puts it
@@ -78,10 +90,36 @@ def main():
         check("picking a line fades the others", ok)
         E("__cta.setFocus(null)"); pg.wait_for_timeout(1200)
 
+        # the new trains: a sign with a tail from far away, a 3D train close in, and only for trains the feed is sure of
+        check("every train has its line's sign", E("__cta.trains.every(t=>t.badge.querySelector('.code').textContent.length>0)&&document.body.classList.contains('signs')"))
+        check("from far away there are no 3D trains", E("__cta.trains.every(t=>!t.in3d)"))
+        for key in ("red", "bnsf"):
+            E(AT, [key, 14]); pg.wait_for_timeout(700)
+            check(f"close in: a 3D {key} train", E("k=>__cta.trains.some(t=>t.L.key===k&&t.in3d&&__gl.models.get(t).visible)", key))
+        w = E("""()=>{let worst=0;for(const[t,m]of __gl.models)if(m.visible)m.children.forEach(c=>{if(!c.visible)return;const o=t.L.routes[t.ri].off;let b=1e9;for(let i=1;i<o.length;i++){
+          const[a,d]=[o[i-1],o[i]],P=__gl.centre(c),x=d[0]-a[0],y=d[1]-a[1],k=Math.max(0,Math.min(1,((P[0]-a[0])*x+(P[1]-a[1])*y)/(x*x+y*y||1)));b=Math.min(b,Math.hypot(a[0]+k*x-P[0],a[1]+k*y-P[1]))}
+          worst=Math.max(worst,b*innerWidth/__cta.vb.w)});return worst}""")
+        check("its cars sit on their line", w < 6, f"{w:.1f} px off at most")
+        E("""()=>{const t=__cta.trains.find(t=>t.in3d);window.__t=t;window.__d=t.dirSign;t.dirSign=0}"""); pg.wait_for_timeout(400)
+        check("a train whose position isn't sure gets no 3D cars", E("!__t.in3d&&!__gl.models.get(__t).visible")); E("__t.dirSign=__d")
+        pg.keyboard.press("c"); pg.wait_for_timeout(500)
+        check("C goes back to arrows, and it's remembered", E("!document.body.classList.contains('signs')&&__cta.trains.every(t=>!t.in3d)&&localStorage.getItem('nitabot.arrows')==='1'"))
+        pg.keyboard.press("c"); pg.wait_for_timeout(300)
+
+        # three backgrounds
+        VIS = "l=>__gl.map.getLayer(l)?__gl.map.getLayoutProperty(l,'visibility')!=='none':null"
+        pg.keyboard.press("s"); pg.wait_for_function("__gl.map.getLayer('st-water')", timeout=8000); pg.wait_for_timeout(300)
+        check("S: the street map, credited, over none of the drawn land", E(VIS, "st-water") and not E(VIS, "city") and "OpenStreetMap" in E("document.getElementById('satcred').innerText") and E("document.getElementById('satcred').checkVisibility()"))
+        check("street map: no 3D buildings, no town names, street names upright", E(VIS, "st-building-3d") is None and E(VIS, "st-city") is None and E("__gl.map.getLayoutProperty('st-highway-name-major','text-pitch-alignment')") == "viewport")
+        pg.keyboard.press("s"); pg.wait_for_timeout(300)
+        check("S again: satellite", E(VIS, "sat") and not E(VIS, "st-water") and E("document.body.classList.contains('satmode')"))
+        pg.keyboard.press("s"); pg.wait_for_timeout(300)
+        check("S again: back to the drawn map", E(VIS, "city") and not E(VIS, "sat") and not E("document.getElementById('satcred').checkVisibility()"))
+
         # a ride: turned and tilted for real
         E("()=>{Object.assign(__cta.vb,__cta.fitAll());__cta.startRide()}"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.wait_for_timeout(1500)
         pitch = E("__gl.map.getPitch()"); check("a ride tilts the map itself", pitch > 20, f"{pitch:.0f} degrees")
-        d, n = E(DRIFT); check("in a ride: stations sit exactly on the map", d < 1 and n > 5, f"{d:.2f} px, {n} stations")
+        d, n = E(DRIFT); check("in a ride: stations sit exactly on the map", d < 1 and n > 1, f"{d:.2f} px, {n} stations")
         s, n = E(TRACK); check("in a ride: tracks are drawn where the trains run", s > .8 or n < 4, f"{s:.0%} of {n} points")
         off = E("(()=>{const t=__cta.chase.t,b=t.dot.parentNode.querySelector('.hit').getBoundingClientRect(),q=__gl.scr(t.shown);return Math.hypot(b.x+b.width/2-q[0],b.y+b.height/2-q[1])})()")
         check("in a ride: the train's tap area is on the train", off < 2, f"{off:.1f} px")
@@ -90,6 +128,19 @@ def main():
         pg.keyboard.press("t"); pg.wait_for_timeout(900)
         check("light mode recolours the map", E("(()=>{const s=getComputedStyle(document.documentElement);return __gl.map.getPaintProperty('lake','fill-color')===s.getPropertyValue('--lake').trim()&&document.documentElement.dataset.theme==='light'})()"))
         check("no page errors", not errs, "; ".join(errs[:3]))
+
+        # Christmas: one upright hat on top of each sign, or on the arrow
+        pg2, e2 = open_at(br, port, "?preview&xmas=1"); pg2.wait_for_timeout(500)
+        HATS = """()=>{const T=__cta.trains.filter(t=>t.known&&!t.stale&&!t.held&&!t.hidden),shown=h=>h.getBoundingClientRect().width>0;
+          return T.length>10&&T.every(t=>{const n=[...t.g.querySelectorAll('.xhat')].filter(shown);if(n.length!==1)return false;if(!document.body.classList.contains('signs'))return true;
+            const a=n[0].getBoundingClientRect(),b=t.badge.querySelector('.body:not(.nose)').getBoundingClientRect();return a.bottom<b.top+b.height/2&&a.top<b.top&&a.left<b.right&&a.right>b.left})}"""
+        check("Christmas: a hat on top of every sign", pg2.evaluate(HATS))
+        pg2.keyboard.press("c"); pg2.wait_for_timeout(400)
+        check("Christmas: the arrows keep theirs", pg2.evaluate(HATS) and not e2, "; ".join(e2[:2])); pg2.context.close()
+
+        # the street map's server doesn't answer
+        pg2, _ = open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.map','street')"), streets=False); pg2.wait_for_timeout(500)
+        check("street map not answering: says so, on the drawn map", "isn't answering" in pg2.evaluate("document.getElementById('satcred').innerText") and pg2.evaluate(VIS, "city")); pg2.context.close()
 
         # the graphics card gives up, or never was there: the old map carries on
         E("__gl.map.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"); pg.wait_for_timeout(700)

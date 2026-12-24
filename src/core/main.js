@@ -38,7 +38,7 @@ function frame(now){
   // trains shrink when you zoom out (so the whole map isn't buried under them) and reach full size ~3 zoom steps in
   const ambT=document.body.classList.contains("ambient")?1.4:1;   // ambient: the trains are what you watch from across the room
   if(ambK!==ambT){ambK=reduceMotion()?ambT:ambK+(ambT-ambK)*Math.min(1,dt*2.2);if(Math.abs(ambT-ambK)<.004)ambK=ambT}
-  const zf=Math.log2(Math.max(1,FIT_W/vb.w)),tszB=cuteTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3),tsz=tszB*ambK,solo=tszB<.8;   // zoomed far out a cute train is one car: the rest would only smear
+  const zf=Math.log2(Math.max(1,FIT_W/vb.w)),tszB=newTrains?Math.min(1,.72+.28*zf/2.5):cuteTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3),tsz=tszB*ambK,solo=tszB<.8;   // zoomed far out a cute train is one car: the rest would only smear
   for(const t of trains){
     const r=t.L.routes[t.ri],s=curS(t,now),p=poseAt(r,s);t.shown=[p.x,p.y];
     const stale=sNow-t.updated>STALE_AFTER;
@@ -75,7 +75,10 @@ function frame(now){
     drawTrail(t,r,p,now,k);const at=seen(t.shown),ks=k*tsz*at[2],tf=`translate(${at[0].toFixed(2)},${at[1].toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
     if(t.known){const want=(t.dirSign<0?p.ang+Math.PI:p.ang)*180/Math.PI;
       if(t.rot==null||reduceMotion())t.rot=want;else{let d=((want-t.rot)%360+540)%360-180;t.rot+=Math.abs(d)<.3?d:d*(1-Math.exp(-dt/.09))}  // turn at bends over ~0.15 s
-      const rs=`rotate(${seenAng(t.rot*Math.PI/180).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}}
+      const rs=`rotate(${seenAng(t.rot*Math.PI/180).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs);
+        if(t.nose){const a=seenAng(t.rot*Math.PI/180)*Math.PI/180,[w,h]=t.plate,far=t.L.sys==="metra"?Math.min(w/Math.max(.01,Math.abs(Math.cos(a))),h/Math.max(.01,Math.abs(Math.sin(a)))):w;
+          t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
+    if(t.badge){const up=t.in3d?-34*near3d()/tsz:0,b=up?`translate(0 ${up.toFixed(1)})`:"";if(b!==t.lift){t.lift=b;b?t.badge.setAttribute("transform",b):t.badge.removeAttribute("transform")}}
     if(cuteTrains&&t.known&&!solo&&t.tcars){const sg=t.dirSign,tot=r.ac[r.ac.length-1];   // the cars behind follow the track, so the train bends round curves
       for(let i=0;i<t.tcars.length;i++){const tc=t.tcars[i],dB=p.d-sg*tc.off*ks,on=dB>=0&&dB<=tot;
         if(on!==tc.on){tc.on=on;tc.g.style.display=on?"":"none"}
