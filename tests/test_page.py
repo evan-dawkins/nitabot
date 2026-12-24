@@ -143,7 +143,7 @@ def serve():
     return srv
 
 
-def open_page(browser, port, phone=False, intro_hidden=True):
+def open_page(browser, port, phone=False, intro_hidden=True, gl=True):
     if phone:
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
     else:
@@ -152,6 +152,9 @@ def open_page(browser, port, phone=False, intro_hidden=True):
         ctx.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1')}catch(e){}")
     ctx.route("**/*workers.dev/**", mock)
     ctx.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG1))
+    ctx.route("**/tiles.openfreemap.org/**", lambda r: r.abort())
+    if not gl:                                  # the simple map, as when the graphics libraries don't load
+        ctx.route("**/vendor/**", lambda r: r.abort())
     # web fonts: the test machine may be offline, so they're stubbed (the page falls back to system fonts)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
     ctx.route("**/fonts.gstatic.com/**", lambda r: r.fulfill(status=404, body=""))
@@ -221,9 +224,9 @@ def main():
             return b.isConnected&&document.activeElement===b}""")
         check("card redraw keeps the Follow button and its focus", kept)
         pg.evaluate("__cta.closeCard()")
-        cute = "document.body.classList.contains('cute')"
-        pg.keyboard.press("Control+c"); a = pg.evaluate(cute); pg.keyboard.press("c"); b = pg.evaluate(cute); pg.keyboard.press("c")
-        check("C toggles cute trains, Ctrl+C doesn't", not a and b, f"{a} {b}")
+        signs = "document.body.classList.contains('signs')"
+        pg.keyboard.press("Control+c"); a = pg.evaluate(signs); pg.keyboard.press("c"); b = pg.evaluate(signs); pg.keyboard.press("c")
+        check("C switches to arrows and back, Ctrl+C doesn't", a and not b and pg.evaluate(signs), f"{a} {b}")
         # a Metra station's sheet: Metra's predicted times, and no CTA request for it
         stop = METRA["trips"][0]["stops"][1]["id"]                 # a station that fake train still has ahead
         pg.evaluate(f"__cta.openStationPop(__cta.STN.get('{stop}'))"); pg.wait_for_timeout(1200)
@@ -290,11 +293,11 @@ def main():
         pg.screenshot(path=os.path.join(OUT, "desktop-ride.png"))
         pg.evaluate("__cta.closeCard()"); pg.wait_for_timeout(3500)
 
-        # satellite mode (tiles are mocked as blank images)
-        pg.keyboard.press("s"); pg.wait_for_timeout(800)
+        # satellite mode, two steps on from the drawn map (tiles are mocked as blank images)
+        pg.keyboard.press("s"); pg.keyboard.press("s"); pg.wait_for_timeout(800)
         check("S turns on satellite mode", pg.evaluate("document.body.classList.contains('satmode')"))
-        stored = pg.evaluate("localStorage.getItem('nitabot.satellite')")
-        check("settings are saved under nitabot.* keys", stored is not None, f"nitabot.satellite={stored}")
+        stored = pg.evaluate("localStorage.getItem('nitabot.map')")
+        check("settings are saved under nitabot.* keys", stored == "satellite", f"nitabot.map={stored}")
         pg.keyboard.press("s"); pg.wait_for_timeout(500)
 
         # O'Hare airport train: built, simulated, kept out of the train list

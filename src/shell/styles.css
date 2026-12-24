@@ -631,26 +631,6 @@ body.ambient .lbl{fill:var(--muted)} body.ambient .lbl.t2{display:none}
 .train .case{fill:none;stroke:var(--bg);stroke-width:4.6;stroke-linejoin:round}
 .train:not(.known) .case.a,.train.known .case.d{display:none}
 .train .body{stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}   /* ink rim: the train reads as a thing on the line, not part of it */
-/* cute trains: a small train seen from above, in the line's colour with a shiny roof and headlight; it sways gently only while really moving */
-.train .car{display:none}
-body.cute .train.known .car{display:inline} body.cute .train .body.arrow,body.cute .train .case.a{display:none!important}
-/* the rest of a cute train (the pair's second car, Metra's coaches): shown only close in, and only while the direction is known */
-.train .tcar{display:none}
-body.cute .train.known:not(.solo) .tcar{display:inline}
-/* a small puff as a train pulls into a station, and a soft glow on the one you picked. cx, cy, r and fill-opacity animate in the
-   normal paint (no transform or opacity animation, see the ping note below) */
-.train .pf{fill:#fff;fill-opacity:0;stroke:none;display:none}
-body.cute .train.known.puffing .pf{display:inline;animation:puff 1s ease-out both}
-.train .pfb{animation-delay:.12s!important}.train .pfc{animation-delay:.24s!important}
-@keyframes puff{0%{cx:-4px;cy:-3px;r:1.4px;fill-opacity:0}18%{fill-opacity:.8}100%{cx:-9px;cy:-15px;r:5px;fill-opacity:0}}
-body.cute .train.sel .glow{opacity:.3}
-.car .shell{fill:#D7DDE3;stroke:var(--bg);stroke-width:1.3;stroke-linejoin:round}
-:root[data-theme="light"] .car .shell{fill:#C9D1D9}
-.car .win{fill:#26384A} .car .lamp{fill:#FFE7A3} .car .door{fill:#B9C2CB}
-.car .wh{fill:#3A4652;stroke:var(--bg);stroke-width:.8;transform-box:fill-box;transform-origin:center}
-.car .wh line{stroke:#C9D1D9;stroke-width:.9}
-.train.roll .car .wh{animation:wheel .55s linear infinite}
-@keyframes wheel{to{transform:rotate(360deg)}}
 #styleBtn svg{width:16px;height:16px} #styleBtn svg path,#styleBtn svg circle{stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #styleBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 /* the ping grows its radius, not a CSS transform: a transform or opacity animation on an SVG element makes Chrome
@@ -775,7 +755,7 @@ button{touch-action:manipulation}
 .atsl{font-family:var(--sans);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-linejoin:round;pointer-events:none}
 .atsnum{font-family:var(--sans);font-weight:700;pointer-events:none}.atsbadge{pointer-events:none}
 .atsarrow{fill:var(--bg);stroke-width:1.8;stroke-linejoin:round}.atst.sel .atsarrow{fill:#FFD9D6}
-.atscar{display:none}body.cute .atscar{display:inline}body.cute .atsarrow{display:none}
+.atscar{display:none}body.signs .atscar{display:inline}body.signs .atsarrow{display:none}
 #spop .atsb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;font-size:13px;font-weight:700;margin-right:7px;vertical-align:-2px}
 #spop .atssub{font-size:12.5px;color:var(--muted);align-self:center;margin-left:4px}
 #spop .atsnote{margin-top:10px}
@@ -812,8 +792,3 @@ body.satmode .town,body.satmode .city,body.satmode .grid{display:none}
 #satcred[hidden]{display:none}
 @media (max-width:760px){#satcred{left:10px;transform:none;bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:360px){#satBtn{display:none}}
-/* dashboard mode (?dashboard, see core/dashboard.js): the map alone; Desk Glance draws its own card */
-body.dash .top,body.dash .console,body.dash .zoom,body.dash #board,body.dash #fstrip,body.dash #ridecap,body.dash #card,
-body.dash #spop,body.dash #notice,body.dash #sndnote,body.dash #tip,body.dash #mbanner,body.dash #apanel,body.dash #sndmenu,
-body.dash #search,body.dash #intro,body.dash #introVeil,body.dash #welcome,body.dash #hint,body.dash #satcred{display:none!important}
-body.dash{cursor:none}

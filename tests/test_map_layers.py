@@ -1,4 +1,4 @@
-"""NITABot map layers: the lake's glints cost almost nothing, and satellite photos stay sharp in a ride and aren't
+"""NITABot map layers: the lake's glints cost almost nothing, and satellite photos on the simple map stay sharp in a ride and aren't
 downloaded again when you zoom back. Headless Chromium against the MOCK Worker and stand-in photos (tests/test_page.py).
 
 Run from the repo root:   python3 tests/test_map_layers.py
@@ -28,7 +28,7 @@ def main():
     srv = T.serve(); port = srv.server_address[1]
     with sync_playwright() as p:
         br = p.chromium.launch()
-        pg, errs = T.open_page(br, port); E = pg.evaluate
+        pg, errs = T.open_page(br, port, gl=False); E = pg.evaluate
         pg.wait_for_function("__cta.trains.length > 0", timeout=20000); pg.wait_for_timeout(2000)
         a = E(INK); pg.wait_for_timeout(1500); b = E(INK)
         check("the lake's glints are drawn, and drift", a[0] > 100 and a[1] != b[1], f"{a[0]} pixels")

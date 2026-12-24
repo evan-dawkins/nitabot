@@ -10,13 +10,13 @@
      slot  where the line sits in a shared-track bundle on each piece of anc (0 = centre, ±0.5, ±1, ...)
    ===================================================================== */
 /*NET:BEGIN*/const NET=null;/*NET:END*/
-/* The map's own projection. geo() was plain (evenly spaced latitudes); the new map's tiles are Web Mercator, so there the
-   whole network is moved onto Web Mercator as it loads: same width, north-south stretched by under 1%. */
+/* The map's own projection. network.json is plain (evenly spaced latitudes) and map tiles are Web Mercator, so the whole
+   network is moved onto Web Mercator as it loads: same width, north-south stretched by under 1%. */
 const PJ=NET.proj,MS=111.32*180/Math.PI*PJ.cos*PJ.k,mercLat=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
-const latY=lat=>GLMAP?MS*(mercLat(PJ.lat0)-mercLat(lat)):(PJ.lat0-lat)*110.54*PJ.k;
-const yLat=y=>GLMAP?Math.atan(Math.sinh(mercLat(PJ.lat0)-y/MS))*180/Math.PI:PJ.lat0-y/(110.54*PJ.k);
+const latY=lat=>MS*(mercLat(PJ.lat0)-mercLat(lat));
+const yLat=y=>Math.atan(Math.sinh(mercLat(PJ.lat0)-y/MS))*180/Math.PI;
 const plainY=y=>latY(PJ.lat0-y/(110.54*PJ.k));                             // a y from network.json -> this page's y
-if(GLMAP){
+{
   const pts=a=>{for(const p of a)p[1]=plainY(p[1])},box=b=>{b.y0=plainY(b.y0);b.y1=plainY(b.y1)};
   const track=(p,ds)=>{const len=()=>{let c=0;return p.map((q,i)=>c+=i?Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):0)},a=len();pts(p);const b=len();
     return ds.map(d=>{let i=1;while(i<a.length-1&&a[i]<d)i++;return b[i-1]+(b[i]-b[i-1])*(d-a[i-1])/((a[i]-a[i-1])||1)})};   // each stop keeps its spot on the track

@@ -36,7 +36,7 @@ When ambience and quick information pull in different directions, the balance is
 
 ## Capabilities and Constraints
 
-- Live CTA and Metra trains; train cards (destination, next stops, predictions); station sheets with arrivals; Metra downtown departure boards; up to 5 saved stations; CTA and Metra service alerts with system and category filters; line bar showing one line at a time; verified transfers; state lines; light and dark themes; satellite imagery; sound modes (brown noise, water, sonar); cute trains; train of the moment with chase camera and voice check-ins; simulated O'Hare airport train (labelled simulated); welcome guide.
+- Live CTA and Metra trains; train cards (destination, next stops, predictions); station sheets with arrivals; Metra downtown departure boards; up to 5 saved stations; CTA and Metra service alerts with system and category filters; line bar showing one line at a time; verified transfers; state lines; light and dark themes; street map and satellite imagery; sound modes (brown noise, water, sonar); new trains (line signs, 3D up close) or arrows; train of the moment with a low, tilted ride camera and voice check-ins; simulated O'Hare airport train (labelled simulated); welcome guide.
 - **Never fabricate train positions.** No extrapolation past the newest real report; unconfirmed trains go grey, then leave the map.
 - **Transfers only when verified** by agency data or a CTA station page. Proximity or a line crossing is not a transfer.
 - **Metra report card:** deliberately not included.
@@ -50,7 +50,7 @@ When ambience and quick information pull in different directions, the balance is
 - Name: **NITABot**.
 - Disclaimer, verbatim, kept wherever the project explains itself: "NITABot is an unofficial personal project made for fun and is not affiliated with NITA." Also not affiliated with the CTA, Metra or the RTA.
 - No CTA or Metra logos or trademarks as branding. Route colors are used to identify lines.
-- Personality: playful details (sounds, cute trains, voice check-ins) stay part of the product.
+- Personality: playful details (sounds, 3D trains, voice check-ins) stay part of the product.
 
 ## Evidence on Hand
 

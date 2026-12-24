@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* Desk Glance (?dashboard), and browsers without WebGL 2, get classic.html: the older, simpler map */
+(()=>{let gl=null;if(!new URLSearchParams(location.search).has("dashboard"))try{gl=document.createElement("canvas").getContext("webgl2")}catch(_){}
+if(gl){const x=gl.getExtension("WEBGL_lose_context");if(x)x.loseContext();return}
+window.__leaving=true;document.documentElement.style.visibility="hidden";location.replace("classic.html"+location.search+location.hash)})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

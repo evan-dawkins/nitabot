@@ -1,13 +1,16 @@
 /* =====================================================================
-   THE NEW MAP (?preview): MapLibre GL draws the land, water, streets and photos, and three.js the tracks, trails and 3D
+   THE MAP: MapLibre GL draws the land, water, streets and photos, and three.js the tracks, trails and 3D
    trains, both on the graphics card in one canvas under #map. Nothing here moves the camera or takes a tap: it follows vb, ROT and
    PITCH (core/camera.js, core/chase.js), and the stations, names and trains in #map sit on top as before.
-   Colours come from styles.css. If the graphics card or a library isn't there, the page simply keeps the old map.
+   Colours come from styles.css. While it loads, or if the graphics card gives up or a library doesn't
+   load, #map draws the lines and land itself. A browser with no WebGL 2 gets classic.html (see head.html).
    ===================================================================== */
 let glFrame=()=>{};
 const MU=1/(360*111.32*GP.cos*GP.k),mapZoom=()=>Math.log2(cw()/vb.w/(512*MU));   // a map unit in MapLibre's 0-1 world, and its zoom level
 const near3d=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.4)/.7));return k*k*(3-2*k)};   // 0: signs with a tail, 1: 3D trains
-if(GLMAP)(async()=>{
+function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");console.warn("The new map isn't running, so this is the simple one:",why);
+  mapChanged=()=>{};MAPS.splice(MAPS.indexOf("street"),1);if(mapBg==="street")mapBg="drawn";applySat();updateMarkers();labelsDirty=true}   // it has no streets
+(async()=>{
   const wait=(o,ev)=>new Promise((ok,no)=>{o[ev]=ok;o.onerror=()=>no(new Error("couldn't load "+o.src))});
   const lib=document.createElement("script");lib.src="vendor/maplibre-gl.js";document.head.append(lib);
   const[THREE]=await Promise.all([import("./vendor/three.module.min.js"),wait(lib,"onload")]);
@@ -142,9 +145,9 @@ if(GLMAP)(async()=>{
     if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==(focusKey&&focusKey!==t.key?.07:1))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
     if(key!==drawn)map.jumpTo({center:ll(ground()),zoom:mapZoom(),bearing:-ROT.a*180/Math.PI,pitch:PITCH*180/Math.PI});
     drawn=key;drawnAt=now;map.redraw()};
-  map.getCanvas().addEventListener("webglcontextlost",()=>{glOn=false;PITCH=0;document.body.classList.remove("gl");updateMarkers()});   // the graphics card gave up: back to the old map
+  map.getCanvas().addEventListener("webglcontextlost",()=>oldMap("the graphics card stopped"),{once:true});
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
   window.__gl={map,tracks,models,scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
-})().catch(e=>console.warn("The new map couldn't start, so this is the old one:",e.message));
+})().catch(e=>oldMap(e.message));

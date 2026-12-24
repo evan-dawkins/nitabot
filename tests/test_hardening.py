@@ -47,13 +47,13 @@ def main():
         check("visible tab: about 4-5 requests a minute (2 positions, 2 Metra, alerts every 2 min)", 3 <= tot <= 6, json.dumps(per))
         check("no errors in a long-running tab", not errs, "; ".join(errs[:3]))
 
-        # ---- memory: 120 polls of each feed, trains and DOM don't grow
-        m0 = pg.evaluate("[performance.memory?performance.memory.usedJSHeapSize:0, document.getElementsByTagName('*').length, __cta.trains.length]")
+        # ---- memory: 120 polls of each feed, trains and DOM don't grow (names and the ride's caption aside: they follow the view, and a ride may start meanwhile)
+        m0 = pg.evaluate("[performance.memory?performance.memory.usedJSHeapSize:0, document.querySelectorAll('*:not(#labels *):not(#ridecap *)').length, __cta.trains.length]")
         for _ in range(120):
             pg.evaluate("()=>Promise.all([__cta.poll(),__cta.pollMetra()])")
         pg.wait_for_timeout(1500)
         pg.evaluate("()=>{if(window.gc)gc()}")
-        m1 = pg.evaluate("[performance.memory?performance.memory.usedJSHeapSize:0, document.getElementsByTagName('*').length, __cta.trains.length]")
+        m1 = pg.evaluate("[performance.memory?performance.memory.usedJSHeapSize:0, document.querySelectorAll('*:not(#labels *):not(#ridecap *)').length, __cta.trains.length]")
         check("120 polls of both feeds: same trains, page elements don't pile up", m1[2] == m0[2] and m1[1] - m0[1] < 50,
               f"trains {m0[2]}->{m1[2]}, elements {m0[1]}->{m1[1]}, heap {m0[0]//1e6:.0f}->{m1[0]//1e6:.0f} MB")
 

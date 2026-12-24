@@ -1,5 +1,4 @@
-"""The new map (?preview): drawn by the graphics card under the same stations, names and trains. Checks that the default page
-never loads it, that map, markers and tracks line up flat and in a tilted ride, that taps still land, and that the page keeps
+"""The map, drawn by the graphics card under the stations, names and trains. Checks that it looks like the old one, that map, markers and tracks line up flat and in a tilted ride, that taps still land, and that the page keeps
 working without a graphics card. Headless Chromium (software graphics) against the MOCK Worker; real speed isn't measured.
 
 Run from the repo root:   python3 tests/test_newmap.py
@@ -19,7 +18,7 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
 
 
-def open_at(br, port, query="?preview&xmas=0", setup=None, wait="window.__gl", streets=True, **ctx):
+def open_at(br, port, query="?xmas=0", setup=None, wait="window.__gl", streets=True, page="index.html", **ctx):
     c = br.new_context(**{"viewport": {"width": 1280, "height": 800}, "color_scheme": "dark", **ctx})
     c.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1');localStorage.setItem('nitabot.sound','off')}catch(e){};Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8})")
     c.route("**/*workers.dev/**", T.mock)
@@ -31,7 +30,7 @@ def open_at(br, port, query="?preview&xmas=0", setup=None, wait="window.__gl", s
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
     if setup:
         setup(pg)
-    pg.goto(f"http://127.0.0.1:{port}/index.html{query}")
+    pg.goto(f"http://127.0.0.1:{port}/{page}{query}")
     pg.wait_for_function(f"window.__cta&&__cta.trains.length>10&&({wait})", timeout=30000)
     pg.wait_for_timeout(1200)
     return pg, errs
@@ -65,9 +64,7 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(args=GPU)
 
-        asked = []
-        pg, errs = open_at(br, port, "?xmas=0", lambda pg: pg.on("request", lambda r: asked.append(r.url)), "true")
-        check("the default page doesn't load the new map", not any("/vendor/" in u for u in asked) and not pg.evaluate("!!window.__gl"))
+        pg, errs = open_at(br, port, wait="true", page="classic.html")
         old = Image.open(io.BytesIO(pg.screenshot())).convert("RGB"); pg.context.close()
 
         pg, errs = open_at(br, port); E = pg.evaluate
@@ -111,7 +108,9 @@ def main():
         pg.keyboard.press("s"); pg.wait_for_function("__gl.map.getLayer('st-water')", timeout=8000); pg.wait_for_timeout(300)
         check("S: the street map, credited, over none of the drawn land", E(VIS, "st-water") and not E(VIS, "city") and "OpenStreetMap" in E("document.getElementById('satcred').innerText") and E("document.getElementById('satcred').checkVisibility()"))
         check("street map: no 3D buildings, no town names, street names upright", E(VIS, "st-building-3d") is None and E(VIS, "st-city") is None and E("__gl.map.getLayoutProperty('st-highway-name-major','text-pitch-alignment')") == "viewport")
-        pg.keyboard.press("s"); pg.wait_for_timeout(300)
+        photos = []; pg.on("request", lambda r: photos.append(r.url) if "nationalmap" in r.url else None)
+        pg.keyboard.press("s"); pg.wait_for_timeout(800)
+        check("satellite asks for the photos in view, each once", 0 < len(photos) < 150 and len(set(photos)) == len(photos), f"{len(photos)} photos")
         check("S again: satellite", E(VIS, "sat") and not E(VIS, "st-water") and E("document.body.classList.contains('satmode')"))
         pg.keyboard.press("s"); pg.wait_for_timeout(300)
         check("S again: back to the drawn map", E(VIS, "city") and not E(VIS, "sat") and not E("document.getElementById('satcred').checkVisibility()"))
@@ -142,7 +141,7 @@ def main():
         check("phone: a ride stays flat, close enough for the 3D train", pg2.evaluate("__gl.map.getPitch()===0&&__cta.chase.t.in3d") and not e2, "; ".join(e2[:2])); pg2.context.close()
 
         # Christmas: one upright hat on top of each sign, or on the arrow
-        pg2, e2 = open_at(br, port, "?preview&xmas=1"); pg2.wait_for_timeout(500)
+        pg2, e2 = open_at(br, port, "?xmas=1"); pg2.wait_for_timeout(500)
         HATS = """()=>{const T=__cta.trains.filter(t=>t.known&&!t.stale&&!t.held&&!t.hidden),shown=h=>h.getBoundingClientRect().width>0;
           return T.length>10&&T.every(t=>{const n=[...t.g.querySelectorAll('.xhat')].filter(shown);if(n.length!==1)return false;if(!document.body.classList.contains('signs'))return true;
             const a=n[0].getBoundingClientRect(),b=t.badge.querySelector('.body:not(.nose)').getBoundingClientRect();return a.bottom<b.top+b.height/2&&a.top<b.top&&a.left<b.right&&a.right>b.left})}"""
@@ -154,12 +153,21 @@ def main():
         pg2, _ = open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.map','street')"), streets=False); pg2.wait_for_timeout(500)
         check("street map not answering: says so, on the drawn map", "isn't answering" in pg2.evaluate("document.getElementById('satcred').innerText") and pg2.evaluate(VIS, "city")); pg2.context.close()
 
+        # who gets what: no WebGL 2 and Desk Glance's ?dashboard get the frozen page, a saved Cute trains choice becomes the new trains
+        NOGL = "const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k){return/webgl/.test(k)?null:g.apply(this,arguments)}"
+        for name, q, js in (("no WebGL", "?xmas=0", NOGL), ("?dashboard", "?dashboard&xmas=1", "")):
+            pg2, e2 = open_at(br, port, q, setup=lambda pg: pg.add_init_script(js), wait="true")
+            check(f"{name}: goes to classic.html, address options kept", pg2.url.endswith("/classic.html" + q) and not pg2.evaluate("!!document.querySelector('.badge,.xhat')") and not e2, pg2.url + "; ".join(e2[:2])); pg2.context.close()
+        pg2, e2 = open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.cuteTrains','1');localStorage.setItem('nitabot.satellite','1')"))
+        check("a saved Cute trains choice becomes the new trains, saved satellite stays", pg2.evaluate("document.body.classList.contains('signs')&&document.body.classList.contains('satmode')&&__gl.map.getLayoutProperty('sat','visibility')==='visible'")); pg2.context.close()
+
         # the graphics card gives up, or never was there: the old map carries on
         E("__gl.map.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"); pg.wait_for_timeout(700)
         check("graphics lost: the old map takes over", E("!document.body.classList.contains('gl')&&getComputedStyle(document.querySelector('.track')).display!=='none'"))
         pg.context.close()
         pg, errs = open_at(br, port, setup=lambda pg: pg.context.route("**/vendor/**", lambda r: r.abort()), wait="true")
         check("map library missing: the old map stays", pg.evaluate("!document.body.classList.contains('gl')&&__cta.trains.length>10") and not errs, "; ".join(errs[:2]))
+        pg.keyboard.press("s"); check("and S goes straight to satellite, there are no streets on it", pg.evaluate("document.body.classList.contains('satmode')"))
         br.close()
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)} of {len(results)} new-map checks passed (mock Worker, software graphics; real speed not measured)")

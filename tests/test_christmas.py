@@ -27,6 +27,7 @@ def open_at(br, port, query="", at=None, **ctx_args):
     ctx = br.new_context(**{"viewport": {"width": 1440, "height": 900}, "timezone_id": "Asia/Tokyo", **ctx_args})
     ctx.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1')}catch(e){}")
     ctx.route("**/*workers.dev/**", T.mock)
+    ctx.route("**/vendor/**", lambda r: r.abort())       # the simple map: a faked clock would have to paint every skipped minute (hats on the real one: test_newmap.py)
     ctx.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=T.PNG1))
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
     pg = ctx.new_page(); errs = []
@@ -75,7 +76,7 @@ def main():
                     ctx.close()
             check(f"{size['width']} px: every control stays where it was", lay[0] == lay[1])
             check(f"{size['width']} px: no decoration takes a click", pg.evaluate("['#xsnow','.xlights','.mark .xhat'].every(q=>getComputedStyle(document.querySelector(q)).pointerEvents==='none')"))
-            hats = pg.evaluate("""()=>{const t=__cta.trains.find(t=>t.known&&!t.stale&&!t.held),h=t.g.querySelector('.xhat'),d=()=>getComputedStyle(h).display,o=[d()];
+            hats = pg.evaluate("""()=>{const t=__cta.trains.find(t=>t.known&&!t.stale&&!t.held),h=t.g.querySelector('.badge .xhat'),d=()=>getComputedStyle(h).display,o=[d()];
               t.g.classList.add('stale');o.push(d());t.g.classList.remove('stale');t.g.classList.add('held');o.push(d());t.g.classList.remove('held');return o}""")
             check(f"{size['width']} px: hats on good reports only", hats[0] != "none" and hats[1:] == ["none", "none"], str(hats))
             check(f"{size['width']} px: no errors", not errs, "; ".join(errs[:3]))

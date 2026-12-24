@@ -6,7 +6,7 @@ Checks, against the same mock Worker as test_page.py:
   - a "nitabot:ride" message starts a Metra ride (never an 'L' train), and the next one picks a different train
   - once a second it reports what it shows ("nitabot:state"), with the train's line, destination and freshness
   - inside a real frame on another page, messages reach the parent
-Runs on classic.html (the frozen page Desk Glance shows) and on index.html.
+Runs on classic.html (the frozen page Desk Glance shows) and on index.html, which sends ?dashboard there.
 Run: python3 tests/test_dashboard.py
 """
 import os, sys, json, time
@@ -59,6 +59,7 @@ def run(page):
         ctx, pg, errs = open_at(br, port, page + "?dashboard", intro_hidden=False)
         pg.evaluate("window.__msgs=[];addEventListener('message',e=>{if(e.data&&e.data.source==='nitabot')__msgs.push(e.data)})")
         pg.wait_for_timeout(3000)
+        check("dashboard: this is classic.html", "/classic.html?dashboard" in pg.url, pg.url)
         check("dashboard: body has the dash class", pg.evaluate("document.body.classList.contains('dash')"))
         hidden = pg.evaluate("""['.top','.console','.zoom','#ridecap','#card','#board'].every(q=>{const e=document.querySelector(q);return !e||getComputedStyle(e).display==='none'})""")
         check("dashboard: header, line bar, zoom, cards and board hidden", hidden)
@@ -96,6 +97,7 @@ def run(page):
         pg.wait_for_timeout(4500)
         st = pg.evaluate("__msgs.filter(m=>m.type==='nitabot:state').slice(-1)[0]||null")
         check("framed: the parent receives state with a train", bool(st and st["train"]), str(st)[:160])
+        check("framed: the frame shows classic.html", "/classic.html?dashboard" in pg.frames[1].url, pg.frames[1].url)
         check("framed: no errors", not errs, "; ".join(errs[:3]))
         ctx.close(); br.close()
     os.remove(frame_page)

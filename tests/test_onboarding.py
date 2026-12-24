@@ -75,7 +75,7 @@ def main():
         E("document.querySelector('#welcome .tour').click()"); pg.wait_for_timeout(900)
         txt = E("document.getElementById('intro').innerText")
         check("Show me around opens the full guide", E("__cta.introOpen") and not E("__cta.welcomeOpen"))
-        check("the guide lists keyboard shortcuts", all(k in txt for k in ("Find a station", "Light or dark", "Satellite", "Whole map")))
+        check("the guide lists keyboard shortcuts", all(k in txt for k in ("Find a station", "Light or dark", "satellite map", "Whole map")))
         check("the guide's key includes the 'being checked' marker", "being checked" in txt)
         check("the guide keeps the exact disclaimer", DISCLAIMER in txt)
         E("document.querySelector('#intro .go').click()"); pg.wait_for_timeout(1300)
