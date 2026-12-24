@@ -1,8 +1,8 @@
-"""Builds the CTABot map from CTA's own data, and bakes it into index.html.
+"""Builds the CTABot map from CTA's own data, and bakes it into index.html and classic.html.
 
 Inputs:  data/stations.json (tools/build_stations.py: CTA stations, stop patterns, real track shapes)
          data/geo.json      (tools/build_geo.py: Lake Michigan shoreline, city and town boundaries)
-Output:  data/network.json, and the same data written into index.html between /*NET:BEGIN*/ and /*NET:END*/
+Output:  data/network.json, and the same data written into index.html and classic.html between /*NET:BEGIN*/ and /*NET:END*/
          (so the page works on its own, like MetraBot).
 
 How the map is drawn, so it can be checked:
@@ -643,12 +643,14 @@ def main():
            "base": {"lake": lake, "towns": towns, "grid": grid, "states": states, "state_names": state_names}, "ats": ats}
     js = json.dumps(net, separators=(",", ":"))
     open("data/network.json", "w").write(js)
-    if os.path.exists("index.html"):
-        html = open("index.html").read()
+    for page in ("index.html", "classic.html"):
+        if not os.path.exists(page):
+            continue
+        html = open(page).read()
         new, n = re.subn(r"/\*NET:BEGIN\*/.*?/\*NET:END\*/", lambda m: "/*NET:BEGIN*/const NET=" + js + ";/*NET:END*/", html, flags=re.S)
         if n == 1 and new != html:
-            open("index.html", "w").write(new)
-            print("index.html updated")
+            open(page, "w").write(new)
+            print(page + " updated")
     shared = sum(1 for e in E.values() if len(e["lines"]) > 1)
     print(f"{len(stations)} stations, {len(E)} pieces of track ({shared} shared), {jn[0]} junctions, {len(js) // 1024} KB")
     for k, L in lines_out.items():

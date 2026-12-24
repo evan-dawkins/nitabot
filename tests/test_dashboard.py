@@ -6,6 +6,7 @@ Checks, against the same mock Worker as test_page.py:
   - a "nitabot:ride" message starts a Metra ride (never an 'L' train), and the next one picks a different train
   - once a second it reports what it shows ("nitabot:state"), with the train's line, destination and freshness
   - inside a real frame on another page, messages reach the parent
+Runs on classic.html (the frozen page Desk Glance shows) and on index.html.
 Run: python3 tests/test_dashboard.py
 """
 import os, sys, json, time
@@ -32,13 +33,21 @@ def open_at(br, port, path, intro_hidden):
     return ctx, pg, errs
 
 def main():
+    for page in ("classic.html", "index.html"):
+        print("--", page)
+        run(page)
+    failed = [n for n, ok in results if not ok]
+    print(f"\n{len(results) - len(failed)} of {len(results)} checks passed (mock Worker; live feeds not tested)")
+    sys.exit(1 if failed else 0)
+
+def run(page):
     srv = T.serve(); port = srv.server_address[1]
     out = os.path.join(T.ROOT, "tests", "out"); os.makedirs(out, exist_ok=True)
     with sync_playwright() as p:
         br = p.chromium.launch()
 
         # 1. the normal site: first visit still gets the welcome guide; controls are there
-        ctx, pg, errs = open_at(br, port, "index.html", intro_hidden=False)
+        ctx, pg, errs = open_at(br, port, page, intro_hidden=False)
         pg.wait_for_timeout(2500)
         check("normal page has no dashboard class", not pg.evaluate("document.body.classList.contains('dash')"))
         check("normal page shows its header", pg.is_visible(".top"))
@@ -47,7 +56,7 @@ def main():
         ctx.close()
 
         # 2. ?dashboard on a first visit
-        ctx, pg, errs = open_at(br, port, "index.html?dashboard", intro_hidden=False)
+        ctx, pg, errs = open_at(br, port, page + "?dashboard", intro_hidden=False)
         pg.evaluate("window.__msgs=[];addEventListener('message',e=>{if(e.data&&e.data.source==='nitabot')__msgs.push(e.data)})")
         pg.wait_for_timeout(3000)
         check("dashboard: body has the dash class", pg.evaluate("document.body.classList.contains('dash')"))
@@ -79,7 +88,7 @@ def main():
 
         # 4. inside a real frame: the parent hears it
         frame_page = os.path.join(T.ROOT, "tests", "out", "frame.html")
-        open(frame_page, "w").write(f"""<!doctype html><body style="margin:0"><iframe id=f src="http://127.0.0.1:{port}/index.html?dashboard" style="border:0;width:1600px;height:900px"></iframe>
+        open(frame_page, "w").write(f"""<!doctype html><body style="margin:0"><iframe id=f src="http://127.0.0.1:{port}/{page}?dashboard" style="border:0;width:1600px;height:900px"></iframe>
 <script>window.__msgs=[];addEventListener('message',e=>{{if(e.data&&e.data.source==='nitabot')__msgs.push(e.data)}});</script>""")
         ctx, pg, errs = open_at(br, port, "tests/out/frame.html", intro_hidden=True)
         pg.wait_for_timeout(3500)
@@ -90,9 +99,6 @@ def main():
         check("framed: no errors", not errs, "; ".join(errs[:3]))
         ctx.close(); br.close()
     os.remove(frame_page)
-    failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)} of {len(results)} checks passed (mock Worker; live feeds not tested)")
-    sys.exit(1 if failed else 0)
 
 if __name__ == "__main__":
     main()

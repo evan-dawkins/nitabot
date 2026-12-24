@@ -22,7 +22,7 @@ jobs:
       - run: python tools/build_layout.py
       - name: Save it if it changed
         run: |
-          git add data/ats.json data/network.json index.html
+          git add data/ats.json data/network.json index.html classic.html
           if git diff --cached --quiet; then echo "Airport train unchanged."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -2,6 +2,8 @@
 
 `index.html` at the top of the repo is **generated**. Don't edit it by hand: the next build overwrites it. Edit the files here instead.
 
+`classic.html` is generated too: it is `classic/page.html`, the whole page as it was on December 24, 2026 (flat SVG map and arrows), with fresh map data. Desk Glance shows it. It is frozen on purpose, so changes to the main page can't reach Desk Glance; don't change it unless Desk Glance needs it.
+
 ## Build
 
 From the repo root:
@@ -10,7 +12,7 @@ From the repo root:
 python3 tools/build.py && python3 tools/build_layout.py
 ```
 
-`tools/build.py` joins the files listed in `PARTS`, in that order, into `index.html` with an empty map. `tools/build_layout.py` then bakes the map in (`data/network.json`, between `/*NET:BEGIN*/` and `/*NET:END*/`).
+`tools/build.py` joins the files listed in `PARTS`, in that order, into `index.html` with an empty map, and copies `classic/page.html` to `classic.html`. `tools/build_layout.py` then bakes the map into both (`data/network.json`, between `/*NET:BEGIN*/` and `/*NET:END*/`).
 
 ## Where this came from
 
