@@ -83,7 +83,7 @@ function frame(now){
   }
   if(camAnim)camAnim(now);
   const chasing=chaseFrame(now,dt);
-  applyVB();atsFrame();satFrame();
+  applyVB();waterFrame(now);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     document.documentElement.style.setProperty("--tw",twPx().toFixed(2)+"px");

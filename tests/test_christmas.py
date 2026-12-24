@@ -81,7 +81,7 @@ def main():
             check(f"{size['width']} px: no errors", not errs, "; ".join(errs[:3]))
             if size["width"] == 1440:
                 # hidden tab: the snow stops drawing; back again: it carries on
-                pg.evaluate("""()=>{window.__n=0;const f=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(){__n++;return f.apply(this,arguments)};
+                pg.evaluate("""()=>{window.__n=0;const f=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(){if(this.canvas.id==='xsnow')__n++;return f.apply(this,arguments)};
                   window.__hide=v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))};__hide(true);__n=0}""")
                 pg.wait_for_timeout(600); n0 = pg.evaluate("__n"); pg.evaluate("__hide(false)"); pg.wait_for_timeout(1000); n1 = pg.evaluate("__n")
                 check("snow pauses in a hidden tab and resumes", n0 == 0 and n1 > 0, f"{n0} {n1}")

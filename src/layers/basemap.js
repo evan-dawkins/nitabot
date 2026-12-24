@@ -37,8 +37,10 @@ el("path",{class:"lake",d:LAKE},world);
      d+=(open?"":`M${a[0]},${a[1]}`)+`L${b[0]},${b[1]}`;open=true}}
  el("path",{class:"shore",d},world)}
 /* ---- lake water ----
-   Small glints on a jittered grid + a few ripples, generated once from a fixed seed (same water every load),
-   clipped to the lake. Covers everything you can reach when zoomed all the way out. */
+   Small glints on a jittered grid + a few ripples, generated once from a fixed seed (same water every load), all well
+   offshore. Covers everything you can reach when zoomed all the way out. Drawn on one canvas just over the map, about 12
+   times a second: as 365 CSS animations they made the browser restyle on every frame, half of all the page's work. */
+const GLINTS=[],RIPPLES=[];
 (function lakeWater(){
   let seed=20261009;
   const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -47,22 +49,34 @@ el("path",{class:"lake",d:LAKE},world);
     if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
   const edge=(x,y)=>{let m=1e9;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[j],b=poly[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1;
     let t=((x-a[0])*dx+(y-a[1])*dy)/l2;t=Math.max(0,Math.min(1,t));m=Math.min(m,Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y))}return m};
-  const cp=el("clipPath",{id:"lakeclip"},defs);el("path",{d:LAKE},cp);
-  const g=el("g",{class:"water","clip-path":"url(#lakeclip)","aria-hidden":"true"},world);
   const CW=240,CH=176,X0=Math.min(...poly.map(p=>p[0]));
   for(let cy=BOX.y0-1100;cy<BOX.y1+1100;cy+=CH)for(let cx=X0;cx<BOX.x1+1600;cx+=CW){
     const x=cx+rnd()*CW,y=cy+rnd()*CH;
     if(!inside(x,y)||!inside(x+50,y)||edge(x,y)<18||edge(x+50,y)<18)continue;
-    const dur=13+rnd()*9,a=.35+rnd()*.55,dl=-rnd()*dur,ring=rnd()<.28,r=ring?3.2+rnd()*2.4:1.7+rnd()*1.9;
-    const w=el("g",{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`},g);
-    el("circle",{class:"wv "+(ring?"ring":"dot"),r:r.toFixed(2),style:`--a:${a.toFixed(2)};--dur:${dur.toFixed(1)}s;--dl:${dl.toFixed(1)}s`},w);
-  }
+    const dur=13+rnd()*9,a=.35+rnd()*.55,at=rnd()*dur,ring=rnd()<.28,r=ring?3.2+rnd()*2.4:1.7+rnd()*1.9;
+    GLINTS.push({x,y,dur,a,at,ring,r})}
   for(let k=0,tries=0;k<12&&tries<600;tries++){
     const x=X0+rnd()*1800,y=BOX.y0-900+rnd()*(BOX.y1-BOX.y0+1800);if(!inside(x,y)||edge(x,y)<70)continue;k++;
-    const dur=11+rnd()*7;
-    el("circle",{class:"rp",cx:x.toFixed(1),cy:y.toFixed(1),r:6,style:`--dur:${dur.toFixed(1)}s;--dl:${(-rnd()*dur).toFixed(1)}s`},g);
-  }
+    const dur=11+rnd()*7;RIPPLES.push({x,y,dur,at:rnd()*dur})}
 })();
+const waterCv=document.createElement("canvas");waterCv.id="water";waterCv.setAttribute("aria-hidden","true");svg.after(waterCv);
+const waterG=waterCv.getContext("2d");let waterT=0,waterKey="",waterInk=null,waterDrawn=true;
+const GL_A=[0,1,.7,1,0],GL_Y=[0,-1.6,0,1.6,0],step4=(K,u)=>{const i=Math.min(3,Math.floor(u*4)),f=u*4-i;return K[i]+(K[i+1]-K[i])*f};   // a glint's life in four parts: it fades in and out as it drifts
+function waterFrame(now){
+  const still=reduceMotion(),W=cw(),H=ch(),dpr=Math.min(2,window.devicePixelRatio||1),theme=document.documentElement.dataset.theme;
+  const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,W,H,dpr,theme,still].join();
+  if(key===waterKey&&(still||now-waterT<80))return;                          // the map moved: keep up with it; otherwise the drift is slow
+  waterKey=key;waterT=now;
+  if(!waterInk||waterInk.theme!==theme){const s=getComputedStyle(document.documentElement);waterInk={theme,wave:s.getPropertyValue("--wave").trim(),mul:+s.getPropertyValue("--wmul")}}
+  const pw=Math.round(W*dpr),ph=Math.round(H*dpr);
+  if(waterCv.width!==pw||waterCv.height!==ph){waterCv.width=pw;waterCv.height=ph}else if(waterDrawn){waterG.setTransform(1,0,0,1,0,0);waterG.clearRect(0,0,pw,ph)}
+  waterG.setTransform(dpr,0,0,dpr,0,0);waterG.fillStyle=waterG.strokeStyle=waterInk.wave;waterDrawn=false;
+  const k=W/vb.w,sec=now/1000;
+  const mark=(x,y,r,a,line)=>{const p=rotPt([x,y]),sx=(p[0]-vb.x)*k,sy=(p[1]-vb.y)*k,sr=r*k;
+    if(a<.004||sx<-sr-2||sy<-sr-2||sx>W+sr+2||sy>H+sr+2)return;
+    waterDrawn=true;waterG.globalAlpha=a;waterG.beginPath();waterG.arc(sx,sy,sr,0,6.2832);if(line){waterG.lineWidth=line;waterG.stroke()}else waterG.fill()};
+  for(const g of GLINTS){const u=still?0:(sec+g.at)/g.dur%1;mark(g.x+36*u,g.y+step4(GL_Y,u),g.r,(still?.3:g.a*step4(GL_A,u))*waterInk.mul,g.ring?1:0)}
+  if(!still)for(const q of RIPPLES){const u=(sec+q.at)/q.dur%1;mark(q.x,q.y,1.5+14.1*u,.55*waterInk.mul*(u<.18?u/.18:(1-u)/.82),1.1)}}
 // the lake's name, big and spaced out, running offshore alongside the coast (as on CTA's map)
 {const a=geo(42.04,-87.572),b=geo(41.845,-87.497),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
  el("text",{class:"lakelbl",x:cx.toFixed(1),y:cy.toFixed(1),transform:`rotate(${ang.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`,"text-anchor":"middle","dominant-baseline":"middle"},world).textContent="LAKE MICHIGAN"}

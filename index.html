@@ -599,24 +599,8 @@ body.satmode .stateline{stroke:#fff;opacity:.75} body.satmode .stname{fill:#fff;
 :root[data-theme="light"] .stlbl{fill:#4E5F72}
 .shore{fill:none;stroke:var(--shore);stroke-width:1.8;vector-effect:non-scaling-stroke}
 .lakelbl{font-family:var(--sans);font-size:30px;font-weight:600;fill:var(--lakelbl);letter-spacing:.42em}
-/* lake water: slow drifting glints + a few soft ripples. They fade in and out as they drift, so nothing pops.
-   Glints update ~12x a second (steps) because the motion is slow; that keeps the long-running cost low. */
-.water{pointer-events:none}
-/* (geometry and fill/stroke opacity, not transform/opacity: see the ping note below; 360 glints used to sit in
-   360 compositor layers all the time) */
-.wv{fill:none;stroke:var(--wave);stroke-width:1.4px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
-  fill-opacity:0;stroke-opacity:0;animation:wv var(--dur,16s) steps(24) var(--dl,0s) infinite both}
-.wv.dot{fill:var(--wave);stroke:none}
-.wv.ring{fill:none;stroke-width:1px}
-@keyframes wv{
-  0%{fill-opacity:0;stroke-opacity:0;cx:0;cy:0}
-  25%{fill-opacity:calc(var(--a) * var(--wmul));stroke-opacity:calc(var(--a) * var(--wmul));cx:9px;cy:-1.6px}
-  50%{fill-opacity:calc(var(--a) * var(--wmul) * .7);stroke-opacity:calc(var(--a) * var(--wmul) * .7);cx:18px;cy:0}
-  75%{fill-opacity:calc(var(--a) * var(--wmul));stroke-opacity:calc(var(--a) * var(--wmul));cx:27px;cy:1.6px}
-  100%{fill-opacity:0;stroke-opacity:0;cx:36px;cy:0}}
-.rp{fill:none;stroke:var(--wave);stroke-width:1.1px;vector-effect:non-scaling-stroke;stroke-opacity:0;
-  animation:rp var(--dur,14s) linear var(--dl,0s) infinite both}
-@keyframes rp{0%{stroke-opacity:0;r:1.5px}18%{stroke-opacity:calc(.55 * var(--wmul))}100%{stroke-opacity:0;r:15.6px}}
+/* lake water: glints and ripples, drawn by waterFrame in layers/basemap.js */
+#water{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .track{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:var(--tw);
   transition:opacity .35s}
 /* stations: ordinary = ring in the line's colour; transfer = white pill/disc with a dark outline (wayfinding style);
@@ -792,7 +776,6 @@ button{touch-action:manipulation}
 @media (hover:none){ #tip{display:none} }
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease}
 @media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
-@media (prefers-reduced-motion:reduce){.wv{fill-opacity:calc(.3 * var(--wmul));stroke-opacity:calc(.3 * var(--wmul))}}
 @media (pointer:coarse){#helpBtn,.ibtn,#card .x,.fl,#intro .x,.ctog,#sndnote .sn-x,#hint .hx{position:relative}
   #helpBtn::after,.ibtn::after{content:"";position:absolute;inset:-8px -3px}
   #card .x::after,#spop .x::after,#intro .x::after{content:"";position:absolute;inset:-11px}
@@ -1111,8 +1094,10 @@ el("path",{class:"lake",d:LAKE},world);
      d+=(open?"":`M${a[0]},${a[1]}`)+`L${b[0]},${b[1]}`;open=true}}
  el("path",{class:"shore",d},world)}
 /* ---- lake water ----
-   Small glints on a jittered grid + a few ripples, generated once from a fixed seed (same water every load),
-   clipped to the lake. Covers everything you can reach when zoomed all the way out. */
+   Small glints on a jittered grid + a few ripples, generated once from a fixed seed (same water every load), all well
+   offshore. Covers everything you can reach when zoomed all the way out. Drawn on one canvas just over the map, about 12
+   times a second: as 365 CSS animations they made the browser restyle on every frame, half of all the page's work. */
+const GLINTS=[],RIPPLES=[];
 (function lakeWater(){
   let seed=20261009;
   const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1121,22 +1106,34 @@ el("path",{class:"lake",d:LAKE},world);
     if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
   const edge=(x,y)=>{let m=1e9;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[j],b=poly[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1;
     let t=((x-a[0])*dx+(y-a[1])*dy)/l2;t=Math.max(0,Math.min(1,t));m=Math.min(m,Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y))}return m};
-  const cp=el("clipPath",{id:"lakeclip"},defs);el("path",{d:LAKE},cp);
-  const g=el("g",{class:"water","clip-path":"url(#lakeclip)","aria-hidden":"true"},world);
   const CW=240,CH=176,X0=Math.min(...poly.map(p=>p[0]));
   for(let cy=BOX.y0-1100;cy<BOX.y1+1100;cy+=CH)for(let cx=X0;cx<BOX.x1+1600;cx+=CW){
     const x=cx+rnd()*CW,y=cy+rnd()*CH;
     if(!inside(x,y)||!inside(x+50,y)||edge(x,y)<18||edge(x+50,y)<18)continue;
-    const dur=13+rnd()*9,a=.35+rnd()*.55,dl=-rnd()*dur,ring=rnd()<.28,r=ring?3.2+rnd()*2.4:1.7+rnd()*1.9;
-    const w=el("g",{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`},g);
-    el("circle",{class:"wv "+(ring?"ring":"dot"),r:r.toFixed(2),style:`--a:${a.toFixed(2)};--dur:${dur.toFixed(1)}s;--dl:${dl.toFixed(1)}s`},w);
-  }
+    const dur=13+rnd()*9,a=.35+rnd()*.55,at=rnd()*dur,ring=rnd()<.28,r=ring?3.2+rnd()*2.4:1.7+rnd()*1.9;
+    GLINTS.push({x,y,dur,a,at,ring,r})}
   for(let k=0,tries=0;k<12&&tries<600;tries++){
     const x=X0+rnd()*1800,y=BOX.y0-900+rnd()*(BOX.y1-BOX.y0+1800);if(!inside(x,y)||edge(x,y)<70)continue;k++;
-    const dur=11+rnd()*7;
-    el("circle",{class:"rp",cx:x.toFixed(1),cy:y.toFixed(1),r:6,style:`--dur:${dur.toFixed(1)}s;--dl:${(-rnd()*dur).toFixed(1)}s`},g);
-  }
+    const dur=11+rnd()*7;RIPPLES.push({x,y,dur,at:rnd()*dur})}
 })();
+const waterCv=document.createElement("canvas");waterCv.id="water";waterCv.setAttribute("aria-hidden","true");svg.after(waterCv);
+const waterG=waterCv.getContext("2d");let waterT=0,waterKey="",waterInk=null,waterDrawn=true;
+const GL_A=[0,1,.7,1,0],GL_Y=[0,-1.6,0,1.6,0],step4=(K,u)=>{const i=Math.min(3,Math.floor(u*4)),f=u*4-i;return K[i]+(K[i+1]-K[i])*f};   // a glint's life in four parts: it fades in and out as it drifts
+function waterFrame(now){
+  const still=reduceMotion(),W=cw(),H=ch(),dpr=Math.min(2,window.devicePixelRatio||1),theme=document.documentElement.dataset.theme;
+  const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,W,H,dpr,theme,still].join();
+  if(key===waterKey&&(still||now-waterT<80))return;                          // the map moved: keep up with it; otherwise the drift is slow
+  waterKey=key;waterT=now;
+  if(!waterInk||waterInk.theme!==theme){const s=getComputedStyle(document.documentElement);waterInk={theme,wave:s.getPropertyValue("--wave").trim(),mul:+s.getPropertyValue("--wmul")}}
+  const pw=Math.round(W*dpr),ph=Math.round(H*dpr);
+  if(waterCv.width!==pw||waterCv.height!==ph){waterCv.width=pw;waterCv.height=ph}else if(waterDrawn){waterG.setTransform(1,0,0,1,0,0);waterG.clearRect(0,0,pw,ph)}
+  waterG.setTransform(dpr,0,0,dpr,0,0);waterG.fillStyle=waterG.strokeStyle=waterInk.wave;waterDrawn=false;
+  const k=W/vb.w,sec=now/1000;
+  const mark=(x,y,r,a,line)=>{const p=rotPt([x,y]),sx=(p[0]-vb.x)*k,sy=(p[1]-vb.y)*k,sr=r*k;
+    if(a<.004||sx<-sr-2||sy<-sr-2||sx>W+sr+2||sy>H+sr+2)return;
+    waterDrawn=true;waterG.globalAlpha=a;waterG.beginPath();waterG.arc(sx,sy,sr,0,6.2832);if(line){waterG.lineWidth=line;waterG.stroke()}else waterG.fill()};
+  for(const g of GLINTS){const u=still?0:(sec+g.at)/g.dur%1;mark(g.x+36*u,g.y+step4(GL_Y,u),g.r,(still?.3:g.a*step4(GL_A,u))*waterInk.mul,g.ring?1:0)}
+  if(!still)for(const q of RIPPLES){const u=(sec+q.at)/q.dur%1;mark(q.x,q.y,1.5+14.1*u,.55*waterInk.mul*(u<.18?u/.18:(1-u)/.82),1.1)}}
 // the lake's name, big and spaced out, running offshore alongside the coast (as on CTA's map)
 {const a=geo(42.04,-87.572),b=geo(41.845,-87.497),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
  el("text",{class:"lakelbl",x:cx.toFixed(1),y:cy.toFixed(1),transform:`rotate(${ang.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`,"text-anchor":"middle","dominant-baseline":"middle"},world).textContent="LAKE MICHIGAN"}
@@ -3431,46 +3428,63 @@ if(ATS){(()=>{
    SATELLITE MAP (optional, button by the title, S)
    Aerial photos from the USGS National Map (USDA NAIP orthoimagery, public domain), loaded straight from
    USGS as the map's background. Each 256 px Web Mercator tile is placed by its own latitude/longitude, so it
-   lines up with the real track; only tiles for what's on screen load, at a detail level matched to the zoom.
+   lines up with the real track; only tiles for what's on screen load, at a detail level matched to the zoom (and to the ride's tilt).
    The drawn city and street grid step aside while it's on; Lake Michigan stays drawn (USGS has no photos far
    out on the lake). Remembered in this browser.
    ===================================================================== */
 const SAT_URL=(z,x,y)=>`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`;
-const SAT_KEY="nitabot.satellite",SAT_ZMAX=16,SAT_ZMIN=9,SAT_MAXTILES=120;
+const SAT_KEY="nitabot.satellite",SAT_ZMAX=16,SAT_ZMIN=9,SAT_MAXTILES=240,SAT_KEEP=400;   // USGS has no photos past zoom 16 (checked Dec 2026)
 let satOn=(()=>{try{return localStorage.getItem(SAT_KEY)==="1"}catch(_){return false}})();
 const satG=el("g",{class:"sat","aria-hidden":"true"});world.insertBefore(satG,world.firstChild);   // under everything: the drawn lake, the sonar and the lines all sit on top
-const satLayers=new Map(),satTiles=new Map();let satKey="",satT=0,satZ=0;
+const satLayers=new Map(),satTiles=new Map();let satKey="",satT=0,satZ=0,satW=0,satLoad=0;
 const unGeo=(x,y)=>[GP.lat0-y/(110.54*GP.k),x/(111.32*GP.cos*GP.k)+GP.lon0];   // map units -> lat, lon
 const tileLon=(x,z)=>x/2**z*360-180,tileLat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
 const lonTile=(lon,z)=>Math.floor((lon+180)/360*2**z),latTile=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
 function satLayer(z){let g=satLayers.get(z);if(!g){g=el("g",{});satLayers.set(z,g);
     const after=[...satLayers.keys()].filter(k=>k>z).sort((a,b)=>a-b)[0];satG.insertBefore(g,after!=null?satLayers.get(after):null)}return g}
+// where the photos are needed: what's on screen, or, while a ride swings in or pulls back, where it's headed
+// (so it loads those once, not every level on the way)
+function satView(){const c=chase&&chase.phase;
+  if(c==="out"||c==="exit")return{v:chase.home,a:0,mag:1,moving:true};
+  const mag=(c==="in"||c==="ride")&&chase.goTilt?1.55:1;                     // the tilt enlarges the map this much (setTilt)
+  return c==="in"?{v:rideVB(chase.t),a:chase.a,mag,moving:true}:{v:vb,a:ROT.a,mag,moving:!!camAnim}}
+// the tiles at zoom z that touch the view, with a little to spare; the view is turned during a ride, so each is checked against the turned view
+function satPick(z,v,a){
+  const c=Math.cos(a),s=Math.sin(a),px=ROT.cx,py=ROT.cy,m=.1,X0=v.x-v.w*m,X1=v.x+v.w*(1+m),Y0=v.y-v.h*m,Y1=v.y+v.h*(1+m),
+    back=(x,y)=>[px+(x-px)*c+(y-py)*s,py-(x-px)*s+(y-py)*c],q=[back(X0,Y0),back(X1,Y0),back(X0,Y1),back(X1,Y1)],
+    xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),[la1,lo0]=unGeo(Math.min(...xs),Math.min(...ys)),[la0,lo1]=unGeo(Math.max(...xs),Math.max(...ys)),out=[];
+  for(let tx=lonTile(lo0,z);tx<=lonTile(lo1,z);tx++)for(let ty=latTile(la1,z);ty<=latTile(la0,z);ty++){
+    const[ax,ay]=geo(tileLat(ty,z),tileLon(tx,z)),[bx,by]=geo(tileLat(ty+1,z),tileLon(tx+1,z)),w=bx-ax,h=by-ay,dx=(ax+bx)/2-px,dy=(ay+by)/2-py,
+      cx=px+dx*c-dy*s,cy=py+dx*s+dy*c,rx=(w*Math.abs(c)+h*Math.abs(s))/2,ry=(w*Math.abs(s)+h*Math.abs(c))/2;
+    if(cx+rx>X0&&cx-rx<X1&&cy+ry>Y0&&cy-ry<Y1)out.push({k:z+"/"+tx+"/"+ty,tx,ty,ax,ay,w,h})}
+  return out}
 function satUpdate(){
-  // the view (wider while riding: the map turns and tilts), in tiles at a zoom where one tile is ~300 px on screen
-  const ride=document.body.classList.contains("chasing"),m=ride?.9:.25,
-    x0=vb.x-vb.w*m,x1=vb.x+vb.w*(1+m),y0=vb.y-vb.h*m,y1=vb.y+vb.h*(1+m);
-  const [la1,lo0]=unGeo(x0,y0),[la0,lo1]=unGeo(x1,y1),pxPerKm=cw()/vb.w*GP.k*Math.min(2,window.devicePixelRatio||1);
-  let z=Math.round(Math.log2(40075*Math.cos(41.88*Math.PI/180)*pxPerKm/300));z=Math.max(SAT_ZMIN,Math.min(SAT_ZMAX,z));
-  let tx0,tx1,ty0,ty1;
-  for(;;){tx0=lonTile(lo0,z);tx1=lonTile(lo1,z);ty0=latTile(la1,z);ty1=latTile(la0,z);
-    if((tx1-tx0+1)*(ty1-ty0+1)<=SAT_MAXTILES||z<=SAT_ZMIN)break;z--}
-  satZ=z;const want=new Set(),g=satLayer(z);let pending=0;
-  for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){const k=z+"/"+tx+"/"+ty;want.add(k);let t=satTiles.get(k);
-    if(!t){const[ax,ay]=geo(tileLat(ty,z),tileLon(tx,z)),[bx,by]=geo(tileLat(ty+1,z),tileLon(tx+1,z));
-      const im=el("image",{x:ax.toFixed(3),y:ay.toFixed(3),width:(bx-ax).toFixed(3),height:(by-ay).toFixed(3),preserveAspectRatio:"none"},g);
-      t={im,z,ok:false};satTiles.set(k,t);
-      im.addEventListener("load",()=>{t.ok=true;satPrune()});im.addEventListener("error",()=>{t.ok=true;satPrune()});
-      im.setAttribute("href",SAT_URL(z,tx,ty))}
-    if(!t.ok)pending++}
-  satWant=want;if(!pending)satPrune()}
+  const{v,a,mag}=satView(),pxPerKm=cw()/v.w*GP.k*mag*Math.min(2,window.devicePixelRatio||1);
+  let z=Math.round(Math.log2(40075*Math.cos(41.88*Math.PI/180)*pxPerKm/256));z=Math.max(SAT_ZMIN,Math.min(SAT_ZMAX,z));   // the level whose 256 px tiles come closest to real size
+  let pick;while((pick=satPick(z,v,a)).length>SAT_MAXTILES&&z>SAT_ZMIN)z--;
+  satZ=z;satWant=new Set();const g=satLayer(z);
+  for(const{k,tx,ty,ax,ay,w,h}of pick){satWant.add(k);let t=satTiles.get(k);
+    if(t){satTiles.delete(k);satTiles.set(k,t);if(t.off){t.off=false;t.im.style.display=""}continue}   // most recently used goes last
+    const im=el("image",{x:ax.toFixed(3),y:ay.toFixed(3),width:w.toFixed(3),height:h.toFixed(3),preserveAspectRatio:"none"},g);
+    t={im,z,ok:false};satTiles.set(k,t);
+    im.addEventListener("load",()=>{t.ok=true;satSettle()});
+    im.addEventListener("error",()=>{t.ok=true;satSettle();setTimeout(()=>{if(satTiles.get(k)===t){im.remove();satTiles.delete(k);satKey=""}},15000)});   // a failed photo is asked for again
+    im.setAttribute("href",SAT_URL(z,tx,ty))}
+  satSettle()}
 let satWant=new Set();
-// tiles of other zooms stay as a backdrop until the new ones have loaded, then go
-function satPrune(){for(const k of satWant){const t=satTiles.get(k);if(t&&!t.ok)return}
-  for(const[k,t]of satTiles)if(!satWant.has(k)){t.im.remove();satTiles.delete(k)}
-  if(satTiles.size>600){satTiles.clear();satLayers.clear();satG.textContent=""}}
-function satFrame(){if(!satOn)return;const k=vb.x.toFixed(1)+","+vb.y.toFixed(1)+","+vb.w.toFixed(2)+(document.body.classList.contains("chasing")?"r":"");
-  if(k===satKey)return;satKey=k;const now=performance.now();if(now-satT<180){clearTimeout(satFrame.to);satFrame.to=setTimeout(()=>{satKey="";satFrame()},200);return}
-  satT=now;satUpdate()}
+// once every tile in view has loaded, the other zooms (the backdrop until then) are hidden. They're kept, not thrown
+// away, so going back to them is instant; past SAT_KEEP the ones unused longest go
+function satSettle(){
+  if(satView().moving)return;for(const k of satWant){const t=satTiles.get(k);if(t&&!t.ok)return}
+  for(const[k,t]of satTiles){
+    if(!satWant.has(k)&&satTiles.size>SAT_KEEP){t.im.remove();satTiles.delete(k)}
+    else if(t.z!==satZ&&!t.off){t.off=true;t.im.style.display="none"}}}
+function satFrame(){if(!satOn)return;const k=vb.x.toFixed(1)+","+vb.y.toFixed(1)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(2)+(chase?chase.phase:"")+!!camAnim;
+  if(k===satKey)return;const now=performance.now(),later=()=>{clearTimeout(satFrame.to);satFrame.to=setTimeout(()=>{satKey="";satFrame()},200)};
+  satKey=k;if(now-satT<180){later();return}
+  const zooming=Math.abs(vb.w/satW-1)>.03&&!(chase&&chase.phase!=="rest");satT=now;satW=vb.w;
+  if(zooming&&now-satLoad<600){later();return}                               // mid-zoom: don't load every level on the way
+  satLoad=now;satUpdate()}
 const satBtn=$("satBtn"),satCred=$("satcred");
 function applySat(){document.body.classList.toggle("satmode",satOn);satBtn.setAttribute("aria-pressed",String(satOn));
   satBtn.title=satOn?"Back to the drawn map (S)":"Satellite map (S)";satBtn.setAttribute("aria-label",satOn?"Switch to the drawn map":"Switch to the satellite map");
@@ -3662,7 +3676,7 @@ function frame(now){
   }
   if(camAnim)camAnim(now);
   const chasing=chaseFrame(now,dt);
-  applyVB();atsFrame();satFrame();
+  applyVB();waterFrame(now);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     document.documentElement.style.setProperty("--tw",twPx().toFixed(2)+"px");
