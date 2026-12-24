@@ -383,8 +383,8 @@ function renderCard(){
 function placeCard(){
   if(!selected)return;
   if(chase&&(chase.card||chase.manual)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride")&&!isNarrow()){            // riding along: the train sits at the middle, 62% down
-    const W=cw(),H=ch(),h=card.offsetHeight,I=uiInsets();
-    card.style.transform=`translate(${Math.round(W/2+70)}px,${Math.round(Math.max(I.top,Math.min(H-I.bot-h-6,H*.62-h/2)))}px)`;return}
+    const W=cw(),H=ch(),h=card.offsetHeight,I=uiInsets(),low=lowRide();   // on the new map it runs off to the upper right: the card goes under its track
+    card.style.transform=`translate(${Math.round(W/2+70)}px,${Math.round(Math.max(I.top,Math.min(H-I.bot-h-6,low?scr(selected.shown)[1]+34:H*.62-h/2)))}px)`;return}
   const sx=cw()/vb.w,sy=ch()/vb.h;
   const px=(selected.shown[0]-vb.x)*sx,py=(selected.shown[1]-vb.y)*sy;
   const w=card.offsetWidth,h=card.offsetHeight,W=cw(),H=ch();

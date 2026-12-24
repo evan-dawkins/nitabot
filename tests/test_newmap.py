@@ -117,10 +117,15 @@ def main():
         check("S again: back to the drawn map", E(VIS, "city") and not E(VIS, "sat") and not E("document.getElementById('satcred').checkVisibility()"))
 
         # a ride: turned and tilted for real
-        E("()=>{Object.assign(__cta.vb,__cta.fitAll());__cta.startRide()}"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.wait_for_timeout(1500)
-        pitch = E("__gl.map.getPitch()"); check("a ride tilts the map itself", pitch > 20, f"{pitch:.0f} degrees")
+        E("()=>{Object.assign(__cta.vb,__cta.fitAll());const r=Math.random;Math.random=()=>0;__cta.startRide();Math.random=r}"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.wait_for_timeout(1500)
+        pitch = E("__gl.map.getPitch()"); check("a ride tilts the map itself", 55 < pitch < 62, f"{pitch:.0f} degrees")
+        side, down = E("(()=>{const c=__cta.chase,d=c.a*180/Math.PI+90+c.t.rot;return[((d%360)+540)%360-180,__gl.scr(c.t.shown)[1]/innerHeight]})()")
+        check("a ride looks from behind and to one side, the train just below the middle", 10 < side < 65 and .5 < down < .62, f"{side:.0f} degrees to the side, {down:.0%} down")
+        fast = E("""()=>new Promise(ok=>{const b=()=>__gl.map.getBearing();let l=performance.now(),p=b(),m=0;const end=l+3000;(function f(){requestAnimationFrame(now=>{const q=b(),t=performance.now(),d=Math.abs(((q-p)%360+540)%360-180);
+          m=Math.max(m,d/Math.max(.016,(t-l)/1000));l=t;p=q;t<end?f():ok(m)})})()})""")
+        check("a ride never swings round fast", fast < 40, f"{fast:.0f} degrees a second at most")
         d, n = E(DRIFT); check("in a ride: stations sit exactly on the map", d < 1 and n > 1, f"{d:.2f} px, {n} stations")
-        s, n = E(TRACK); check("in a ride: tracks are drawn where the trains run", s > .8 or n < 4, f"{s:.0%} of {n} points")
+        s, n = E(TRACK); check("the ride is on an 'L' train, where stations are close", E("__cta.chase.t.L.sys") == "cta", E("__cta.chase.t.L.key")); check("in a ride: tracks are drawn where the trains run", s > .8 or n < 4, f"{s:.0%} of {n} points")
         off = E("(()=>{const t=__cta.chase.t,b=t.dot.parentNode.querySelector('.hit').getBoundingClientRect(),q=__gl.scr(t.shown);return Math.hypot(b.x+b.width/2-q[0],b.y+b.height/2-q[1])})()")
         check("in a ride: the train's tap area is on the train", off < 2, f"{off:.1f} px")
         E("document.querySelector('.rc-x').click()"); pg.wait_for_function("__cta.chase.phase==='rest'", timeout=15000); pg.wait_for_timeout(400)
@@ -128,6 +133,13 @@ def main():
         pg.keyboard.press("t"); pg.wait_for_timeout(900)
         check("light mode recolours the map", E("(()=>{const s=getComputedStyle(document.documentElement);return __gl.map.getPaintProperty('lake','fill-color')===s.getPropertyValue('--lake').trim()&&document.documentElement.dataset.theme==='light'})()"))
         check("no page errors", not errs, "; ".join(errs[:3]))
+
+        # reduced motion: Follow keeps the train centred on a flat, unturned map. A phone rides flat too
+        RIDE = "(q)=>{const t=__cta.trains.find(t=>t.known&&!t.stale&&!t.held&&!t.hidden&&t.rot!=null);if(q)__cta.selectTrain(t);else __cta.startRide()}"
+        pg2, e2 = open_at(br, port, reduced_motion="reduce"); pg2.evaluate(RIDE, True); pg2.wait_for_timeout(400); pg2.evaluate("document.querySelector('#card .fl').click()"); pg2.wait_for_timeout(1500)
+        check("reduced motion: Follow stays flat and still", pg2.evaluate("__gl.map.getPitch()===0&&__gl.map.getBearing()===0&&!__cta.chase") and not e2, "; ".join(e2[:2])); pg2.context.close()
+        pg2, e2 = open_at(br, port, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg2.evaluate(RIDE, False); pg2.wait_for_function("__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(500)
+        check("phone: a ride stays flat, close enough for the 3D train", pg2.evaluate("__gl.map.getPitch()===0&&__cta.chase.t.in3d") and not e2, "; ".join(e2[:2])); pg2.context.close()
 
         # Christmas: one upright hat on top of each sign, or on the arrow
         pg2, e2 = open_at(br, port, "?preview&xmas=1"); pg2.wait_for_timeout(500)
