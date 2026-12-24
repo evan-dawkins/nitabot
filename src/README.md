@@ -22,6 +22,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | --- | --- |
 | `shell/head.html` | Page head: title, meta tags, icons, fonts |
 | `shell/styles.css` | All styles (still inside the page's `<style>` tag) |
+| `holiday/christmas.css` | Christmas theme styles |
 | `shell/body.html` | Page markup: header, panels, welcome guide, cards |
 | `core/prologue.js` | Opens the main script: helpers, Worker address |
 | `systems/cta/network.js` | CTA network data and line list |
@@ -41,6 +42,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | `systems/metra/checkins.js` | Metra's check-in sentences (clips in `voice/metra/`, from MetraBot) |
 | `layers/ats.js` | O'Hare airport train (simulated, labelled) |
 | `layers/satellite.js` | USGS satellite imagery |
+| `holiday/christmas.js` | Christmas theme, December 24 and 25 in Chicago: snow, lights, hats (`?xmas=1` / `?xmas=0` to preview) |
 | `core/main.js` | Main loop and start-up |
 | `shell/end.html` | Closes the page |
 

@@ -1,5 +1,6 @@
 src/shell/head.html
 src/shell/styles.css
+src/holiday/christmas.css
 src/shell/body.html
 src/core/prologue.js
 src/systems/cta/network.js
@@ -20,5 +21,6 @@ src/systems/metra/checkins.js
 src/layers/ats.js
 src/layers/satellite.js
 src/core/dashboard.js
+src/holiday/christmas.js
 src/core/main.js
 src/shell/end.html
