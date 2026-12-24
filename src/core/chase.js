@@ -35,7 +35,7 @@ function rideVB(t){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),Math.max
   return{x:t.shown[0]-sx*k,y:t.shown[1]-sy*k,w,h}}
 function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||spopRec||document.body.classList.contains("boardsheet")}
 function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:now};return}wakeOn();
-  chaseLast=t;camAnim=null;following=null;ciPrep(t);
+  chaseLast=t;camAnim=null;following=null;ciPrep(t);if(!DASH)nextStops(t,3);          // asks for its stops now, so they're there when the caption appears
   chase={phase:"in",t0:now,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
   document.body.classList.add("chasing")}
 // Follow on a train's card: the same ride-along view, for that train, until you close its card
@@ -57,8 +57,11 @@ const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
   chase.cap=true;t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
 function renderRideCap(t){const v=t.cta||{},no=trainLabel(t);
-  ridecap.innerHTML=`<span class="rc-k">Train of the moment</span>${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}</span>`
-    +`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`}
+  const stops=nextStops(t,isNarrow()?2:3).filter(x=>x.away),next=document.createElement("div");
+  next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">Train of the moment</span>${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}</span></div>`
+    +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">Next stops</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
+    +`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`;
+  patch(ridecap,next)}                                                    // redrawn every second: the buttons keep their focus
 function openRideCard(){if(!chase||!chase.t)return;const t=chase.t;hideRideCap(false);
   selected=t;t.g.classList.add("sel");card.classList.add("on");if(isNarrow())document.body.classList.add("sheet");
   chase.card=true;renderCard();placeCard();labelsDirty=true}

@@ -392,6 +392,11 @@ body.ambient .top{border-bottom-color:transparent}
 #ridecap .rc-k{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
 #ridecap .rc-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ridecap .rc-t b{font-weight:700}
+#ridecap .rc-m{flex:1;min-width:0;display:grid;gap:4px}
+#ridecap .rc-l{display:flex;align-items:center;gap:9px;min-width:0}
+#ridecap .rc-n{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}   /* the next stops, with minutes away */
+#ridecap .rc-s{display:flex;gap:6px;min-width:0} #ridecap .rc-s span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ridecap .rc-s b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #ridecap button{height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--edge);background:var(--panel2);font-size:13px;font-weight:600;cursor:pointer;flex:none}
 #ridecap button:hover{background:var(--pressed)}
 #ridecap .rc-x{width:28px;padding:0;font-size:17px;color:var(--muted)}

@@ -310,13 +310,23 @@ function closeCard(){if(chase&&chase.cap&&!selected){hideRideCap(true);chase.sto
 function stationAt(t,i){const r=t.L.routes[t.ri];i=Math.max(0,Math.min(r.st.length-1,i));return STN.get(r.ids[i])}
 const fmtClock=sec=>new Date(sec*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});
 /* every stop this train has left, with CTA's predicted arrival at each (Train Tracker "follow this train"),
-   fetched when its card opens and every 30 s while it stays open */
+   fetched when its card opens, or when it becomes the train of the moment, and every 30 s while that lasts */
 const FOLLOW=new Map();let followBusy=false;                            // train id -> {at, stops} or {at, err}
 async function fetchFollow(t){const run=t.run&&t.run.no;if(!run||followBusy)return;followBusy=true;
   try{const r=await fetch(WORKER_URL+"/cta/follow?run="+encodeURIComponent(run),{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
     FOLLOW.set(t.id,d&&Array.isArray(d.stops)?{at:Date.now(),stops:d.stops}:{at:Date.now(),err:true})}
   catch(_){FOLLOW.set(t.id,{at:Date.now(),err:true})}
-  finally{followBusy=false;if(selected===t)renderCard()}}
+  finally{followBusy=false;if(selected===t)renderCard();if(chase&&chase.cap&&chase.t===t)renderRideCap(t)}}
+// the next n stops with their predicted times, for the train card and the train of the moment's caption; empty when there are no predictions
+function nextStops(t,n){if(mode==="sim")return[];const nowMs=serverNow();
+  const away=(tm,due)=>{const m=tm?Math.round((tm-nowMs)/60000):null;return due||m!=null&&m<=1?"Due":m!=null?m+" min":""};
+  if(t.L.sys==="metra"){const tr=mTripById.get((t.cta||{}).trip_id);                    // Metra's trip predictions
+    return(tr&&Array.isArray(tr.stops)?tr.stops:[]).map(x=>({x,tm:(x.arr||x.dep||0)*1000})).filter(q=>q.tm>nowMs-45000).slice(0,n)
+      .map(({x,tm})=>{const rec=STN.get(x.id);return{name:rec?stnName(rec):x.id,tm,away:away(tm),delay:x.delay||0}})}
+  if(!t.run||!t.run.no)return[];
+  const f=FOLLOW.get(t.id);if(!f||Date.now()-f.at>(f.err?20000:30000))fetchFollow(t);
+  return(f&&f.stops||[]).filter(e=>!e.arrives_at||e.arrives_at>nowMs-45000).slice(0,n)
+    .map(e=>{const rec=STN.get(e.next_sta_id),tm=+e.arrives_at||0;return{name:rec?stnName(rec):shortName(e.station),tm,away:away(tm,e.approaching),delay:0,approaching:e.approaching,scheduled:e.scheduled}})}
 // make a's contents match b's by changing only what differs, so buttons keep their focus and clicks and lists their scroll
 function patch(a,b){while(a.childNodes.length>b.childNodes.length)a.lastChild.remove();
   [...b.childNodes].forEach((n,i)=>{const o=a.childNodes[i];
@@ -346,24 +356,12 @@ function renderCard(){
       +(tm?`<span class="t"><b>${v.approaching||m<=1?"Due":m+" min"}</b> ${fmtClock(tm/1000)}</span>`:"<span></span>")+`</div>`}
   else if(gpsNext)nextRow=`<div class="row"><span class="kick2">Next</span><span class="v">${esc(stnName(gpsNext))}</span><span></span></div>`;
   // the next few stops with their predicted times
-  let upRows="";
-  if(mode!=="sim"&&t.L.sys==="metra"){const tr=mTripById.get(v.trip_id),nowSec=nowMs/1000;
-    const list=tr&&Array.isArray(tr.stops)?tr.stops.filter(x=>(x.arr||x.dep)&&(x.arr||x.dep)>nowSec-45).slice(0,4):[];   // Metra's trip predictions: the next 4
-    let lastLate=null;
-    if(list.length)upRows=`<div class="ups"><span class="kick2 uh">Next stops</span>`+list.map((x,i)=>{
-      const rec=STN.get(x.id),nm=rec?stnName(rec):x.id,tm=x.arr||x.dep,m=Math.round((tm-nowSec)/60);
-      const dm=Math.round(x.delay/60),show=x.delay>=60&&(lastLate==null||Math.abs(dm-lastLate)>=2);if(show)lastLate=dm;
-      const late=show?` <span class="st${x.delay>=360?" late":""}" title="${dm} minutes late, per Metra">+${dm} min</span>`:"";   // once, then only where it changes
-      return`<div class="row"><span class="kick2">${i===0?"Next":""}</span><span class="v">${esc(nm)}</span>`
-        +`<span class="t"><b>${m<=1?"Due":m+" min"}</b> ${fmtClock(tm)}${late}</span></div>`}).join("")+`</div>`}
-  else if(mode!=="sim"&&t.run&&t.run.no){const f=FOLLOW.get(t.id);
-    if(!f||Date.now()-f.at>(f.err?20000:30000))fetchFollow(t);
-    const list=f&&f.stops?f.stops.filter(e=>!e.arrives_at||e.arrives_at>nowMs-45000).slice(0,4):[];      // just the next 4
-    if(list.length)upRows=`<div class="ups"><span class="kick2 uh">Next stops</span>`+list.map((e,i)=>{
-      const rec=STN.get(e.next_sta_id),nm=rec?stnName(rec):shortName(e.station),tm=+e.arrives_at||0,m=tm?Math.round((tm-nowMs)/60000):null;
-      const w=e.approaching||(m!=null&&m<=1)?"Due":m!=null?m+" min":"";
-      return`<div class="row${e.scheduled?" pred":""}"><span class="kick2">${i===0?(e.approaching?"Arriving":"Next"):""}</span><span class="v">${esc(nm)}</span>`
-        +`<span class="t"><b>${w}</b> ${tm?fmtClock(tm/1000):""}</span></div>`}).join("")+`</div>`}
+  let upRows="",lastLate=null;const list=nextStops(t,4);
+  if(list.length)upRows=`<div class="ups"><span class="kick2 uh">Next stops</span>`+list.map((x,i)=>{
+    const dm=Math.round(x.delay/60),show=x.delay>=60&&(lastLate==null||Math.abs(dm-lastLate)>=2);if(show)lastLate=dm;
+    const late=show?` <span class="st${x.delay>=360?" late":""}" title="${dm} minutes late, per Metra">+${dm} min</span>`:"";   // once, then only where it changes
+    return`<div class="row${x.scheduled?" pred":""}"><span class="kick2">${i===0?(x.approaching?"Arriving":"Next"):""}</span><span class="v">${esc(x.name)}</span>`
+      +`<span class="t"><b>${x.away}</b> ${x.tm?fmtClock(x.tm/1000):""}${late}</span></div>`}).join("")+`</div>`;
   const headline=v.dest?`to ${esc(v.dest)}`:"Destination not known";
   const age=serverNow()-t.updated;
   const foot=mode==="sim"?`<span>Simulated train, not live data</span>`

@@ -81,7 +81,7 @@ def fake_metra():
 METRA, N_METRA = fake_metra()
 METRA_DOWN = {"on": False}                     # set True to make the mock Metra feed fail
 # MOCK["metra"]: ok | fail502 | metra_error | empty | stale | garbage | abort   (tests/test_health_alerts.py)
-MOCK = {"metra": "ok", "cta_alerts": None, "metra_alerts": None}
+MOCK = {"metra": "ok", "cta_alerts": None, "metra_alerts": None, "follow": []}   # follow: stops for every /cta/follow
 arrival_ids = []
 hits = {}
 
@@ -122,7 +122,7 @@ def mock(route):
         arrival_ids.extend(url.split("mapid=", 1)[1].split("&")[0].split(","))
         body = {"stations": {}, "fetched_at": now}
     elif path == "/cta/follow":
-        body = {"stops": [], "fetched_at": now}
+        body = {"stops": MOCK["follow"], "fetched_at": now}
     else:
         body = {"error": "not mocked"}
     route.fulfill(status=200, content_type="application/json", body=json.dumps(body),

@@ -91,7 +91,7 @@ function frame(now){
     positionLabels()}
   labelT-=dt;if(labelT<=0&&labelsDirty&&!camAnim){labelT=chasing?.4:.12;labelsDirty=false;renderLabels()}   // during a camera glide labels just ride along; re-placed when it lands
   placeCard();placeStationPop();
-  cardT-=dt;if(cardT<=0){cardT=1;if(selected)renderCard();if(spopRec)renderStationPop();renderBoard()}
+  cardT-=dt;if(cardT<=0){cardT=1;if(selected)renderCard();if(chase&&chase.cap&&!DASH)renderRideCap(chase.t);if(spopRec)renderStationPop();renderBoard()}
   statusT-=dt;if(statusT<=0){statusT=1;refreshStatus();tickHeader();tickIdle();tickStrip();tickMood();arrivalsTick()}
   requestAnimationFrame(frame);
 }
