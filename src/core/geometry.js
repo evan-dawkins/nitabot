@@ -52,7 +52,6 @@ for(const key of ORDER){const L=LINES[key];
       rec.lines.add(key);
       if(i===0||(i===last&&r.st.indexOf(id)===last))rec.terminus=true;   // a loop route's last stop is where it started round the Loop
     })})}
-const TERMINALS={};                                                         // MetraBot's big downtown-terminal style: the L has none
 for(const rec of STN.values()){rec.multi=rec.inst.length>1;rec.tier=(rec.terminus||rec.lines.size>1)?1:2;
   rec.box={x0:0,y0:0,x1:0,y1:0};rec.xy=[0,0];rec.n=[1,0];rec.half=[1,1]}
 // spatially even priority: midpoints between already-important stations come first

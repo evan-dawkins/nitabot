@@ -216,7 +216,14 @@ def main():
         txt = pg.evaluate("document.getElementById('card').innerText")
         check("Metra card: train number, next stops, running late", "Train 2200" in txt and "next stops" in txt.lower() and "+7" in txt and "7 min late" in txt, txt.replace("\n", " | ")[:160])
         pg.screenshot(path=os.path.join(OUT, "desktop-metra-card.png"))
+        # the card redraws every second: its buttons must survive that, or clicks and keyboard focus get lost
+        kept = pg.evaluate("""async()=>{const b=document.querySelector('#card .fl');b.focus();await new Promise(r=>setTimeout(r,2300));
+            return b.isConnected&&document.activeElement===b}""")
+        check("card redraw keeps the Follow button and its focus", kept)
         pg.evaluate("__cta.closeCard()")
+        cute = "document.body.classList.contains('cute')"
+        pg.keyboard.press("Control+c"); a = pg.evaluate(cute); pg.keyboard.press("c"); b = pg.evaluate(cute); pg.keyboard.press("c")
+        check("C toggles cute trains, Ctrl+C doesn't", not a and b, f"{a} {b}")
         # a Metra station's sheet: Metra's predicted times, and no CTA request for it
         stop = METRA["trips"][0]["stops"][1]["id"]                 # a station that fake train still has ahead
         pg.evaluate(f"__cta.openStationPop(__cta.STN.get('{stop}'))"); pg.wait_for_timeout(1200)
@@ -326,6 +333,11 @@ def main():
         pg.wait_for_function(f"__cta.trains.length >= {N_TRAINS + N_METRA}", timeout=20000)
         check("phone: trains placed", pg.evaluate("__cta.trains.length") == N_TRAINS + N_METRA)
         pg.screenshot(path=os.path.join(OUT, "phone-map.png"))
+        stop = METRA["trips"][0]["stops"][1]["id"]
+        pg.evaluate(f"__cta.FAV.ids=['{stop}']"); pg.wait_for_timeout(1600)
+        txt = pg.evaluate("document.getElementById('fstrip').textContent")
+        check("phone: a saved Metra station shows its next train", "min" in txt and "No trains" not in txt, txt)
+        pg.evaluate("__cta.FAV.ids=[];__cta.renderBoard()")
         box = pg.evaluate("""()=>{const t=__cta.trains.find(t=>{const r=t.g.getBoundingClientRect();
             return r.width&&r.x>40&&r.y>140&&r.x<innerWidth-40&&r.y<innerHeight-220});
             if(!t)return null;const r=t.g.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}""")

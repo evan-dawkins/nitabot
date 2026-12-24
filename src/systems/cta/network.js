@@ -18,7 +18,6 @@ const METRA_ORDER=NET.metra_order||[];                                      // M
 const ORDER=[...CTA_ORDER,...METRA_ORDER];
 const LINES={};for(const k of ORDER){const L=NET.lines[k];LINES[k]={key:k,code:L.code,name:L.name,color:L.color,api:L.api,sys:L.sys||"cta",routes:L.routes}}
 const STOPS=NET.stations;                                                  // CTA station id -> {name, lat, lon, ada}
-const PLATFORM=NET.platforms;                                              // CTA platform (stop) id -> station id
 const API_KEY={};for(const k of CTA_ORDER)API_KEY[LINES[k].api]=k;       // "Red" -> "red"
 const METRA_KEY={};for(const k of METRA_ORDER)METRA_KEY[LINES[k].api]=k;   // "UP-N" -> "upn"
 const isMetra=k=>LINES[k]&&LINES[k].sys==="metra";

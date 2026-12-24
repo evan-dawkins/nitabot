@@ -113,6 +113,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="Escape"&&chase&&chase.cap&&!selected){closeCard();return}
   if(e.key==="Escape"){if(sndMenu.classList.contains("on")){closeSndMenu();sndBtn.focus({preventScroll:true})}else if($("apanel").classList.contains("on"))closeAlerts();else if(spopRec)closeStationPop();else if(document.body.classList.contains("boardsheet"))closeBoardSheet();
     else if(selected){if(!rideCard())closeCard()}else if(focusKey)setFocus(null)}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;                               // copy, browser zoom and the like aren't ours
   if(e.key==="+"||e.key==="=")zoomBy(1/1.35);
   if(e.key==="-"||e.key==="_")zoomBy(1.35);
   if(e.key==="0")resetView();
@@ -247,7 +248,8 @@ const SND_NOTE_KEY="nitabot.soundNoted",sndNote=$("sndnote");let sndNoteT=0;
 function hideSoundNote(){clearTimeout(sndNoteT);sndNote.classList.remove("on")}
 function soundNote(){let seen=false;try{seen=localStorage.getItem(SND_NOTE_KEY)==="1"}catch(_){}
   if(seen||!(sndOn||ciOn))return;
-  if(welcomeOpen||hintNow){setTimeout(soundNote,1200);return}   // one message at a time: after the welcome and the first traintry{localStorage.setItem(SND_NOTE_KEY,"1")}catch(_){}
+  if(welcomeOpen||hintNow){setTimeout(soundNote,1200);return}   // one message at a time: after the welcome and the first train
+  try{localStorage.setItem(SND_NOTE_KEY,"1")}catch(_){}
   const what=[sndOn&&SND_NAME[sndMode],ciOn&&"spoken train check-ins"].filter(Boolean).join(" and "),touch=matchMedia("(pointer:coarse)").matches;
   sndNote.innerHTML=`<span>Sound is on: ${what}.${touch?" Change it any time in the View menu by the title.":" Press M to mute, or use the View menu."}</span>`
     +`<button class="sn-m">Mute</button><button class="sn-x" aria-label="Close">×</button>`;
@@ -380,7 +382,8 @@ function showHint(html,at,o={}){
     if(at&&!p){hideHint();return}
     if(!p){hintEl.classList.add("free");hintEl.classList.remove("below");hintEl.style.left=Math.round((innerWidth-w)/2)+"px";hintEl.style.top=Math.round(tb+12)+"px";return}
     hintEl.classList.remove("free");const left=Math.max(8,Math.min(innerWidth-w-8,p.x-26));let top=p.y-h-10;
-    const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panelhintEl.classList.toggle("below",below);
+    const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panel
+    hintEl.classList.toggle("below",below);
     hintEl.style.left=Math.round(left)+"px";hintEl.style.top=Math.round(top)+"px";hintEl.style.setProperty("--hx",Math.max(12,Math.min(w-22,p.x-left-5))+"px")};
   hintNow={onHide:o.onHide,onClick:o.onClick,tag:o.tag||o.key};place();hintEl.classList.add("on");
   hintNow.iv=setInterval(place,250);hintNow.t=setTimeout(hideHint,o.ms||8000)}

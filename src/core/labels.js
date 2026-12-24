@@ -14,8 +14,7 @@ const LFS=t=>t===0?14:12.5;
 // where the short name repeats elsewhere on the network ("75th St"), show its alternate name too
 const primCount={};for(const r of STATIONS)primCount[r.label]=(primCount[r.label]||0)+1;
 for(const r of STATIONS)r.alt="";   // same-named stations (Western, Damen, ...) are told apart by their line colours, as on CTA's map
-const SHORT={};   // used only when the full name can't fit cleanly between neighbouring lines
-function fillLabel(t,rec,v=0){t.textContent=v===2?SHORT[rec.id]:rec.label;if(rec.alt){const sp=el("tspan",{class:"alt",dx:"4"},t);sp.textContent=rec.alt}
+function fillLabel(t,rec,v=0){t.textContent=rec.label;if(rec.alt){const sp=el("tspan",{class:"alt",dx:"4"},t);sp.textContent=rec.alt}
   if(rec.tier===0&&v===0){let first=true;for(const k of ORDER)if(rec.lines.has(k)){          // which lines use this terminal
     const sp=el("tspan",{class:"tl",dx:first?"5":"1",fill:LINES[k].color,"data-k":k},t);sp.textContent="●";first=false}}}
 const meas=el("text",{style:"visibility:hidden"},lsvg);
@@ -80,8 +79,8 @@ function layoutLabels(){
     (prevShown.has(b.rec.id)-prevShown.has(a.rec.id))||a.c[1]-b.c[1]||a.c[0]-b.c[0]);
   for(const{rec,c}of cands){
     // terminals: name + line dots if there's room, otherwise just the name
-    // terminals try, in order: name + line dots, name only, short name; first without crossing track, then (last resort) allowing it
-    const combos=rec.tier===0?[0,1].flatMap(ps=>(SHORT[rec.id]?[0,1,2]:[0,1]).map(v=>[ps,v])):[[0,0]];
+    // terminals try, in order: name + line dots, name only; first without crossing track, then (last resort) allowing it
+    const combos=rec.tier===0?[0,1].flatMap(ps=>[0,1].map(v=>[ps,v])):[[0,0]];
     for(const[pass,v]of combos){
     const m=textBox(rec,v),w=m.w*FS+2,h=m.h*FS*0.92;
     const nx=rec.n[0]*rc-rec.n[1]*rs,ny=rec.n[0]*rs+rec.n[1]*rc,hh=turned?[Math.max(...rec.half),Math.max(...rec.half)]:rec.half;

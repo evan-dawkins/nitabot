@@ -1002,7 +1002,6 @@ const METRA_ORDER=NET.metra_order||[];                                      // M
 const ORDER=[...CTA_ORDER,...METRA_ORDER];
 const LINES={};for(const k of ORDER){const L=NET.lines[k];LINES[k]={key:k,code:L.code,name:L.name,color:L.color,api:L.api,sys:L.sys||"cta",routes:L.routes}}
 const STOPS=NET.stations;                                                  // CTA station id -> {name, lat, lon, ada}
-const PLATFORM=NET.platforms;                                              // CTA platform (stop) id -> station id
 const API_KEY={};for(const k of CTA_ORDER)API_KEY[LINES[k].api]=k;       // "Red" -> "red"
 const METRA_KEY={};for(const k of METRA_ORDER)METRA_KEY[LINES[k].api]=k;   // "UP-N" -> "upn"
 const isMetra=k=>LINES[k]&&LINES[k].sys==="metra";
@@ -1063,7 +1062,6 @@ for(const key of ORDER){const L=LINES[key];
       rec.lines.add(key);
       if(i===0||(i===last&&r.st.indexOf(id)===last))rec.terminus=true;   // a loop route's last stop is where it started round the Loop
     })})}
-const TERMINALS={};                                                         // MetraBot's big downtown-terminal style: the L has none
 for(const rec of STN.values()){rec.multi=rec.inst.length>1;rec.tier=(rec.terminus||rec.lines.size>1)?1:2;
   rec.box={x0:0,y0:0,x1:0,y1:0};rec.xy=[0,0];rec.n=[1,0];rec.half=[1,1]}
 // spatially even priority: midpoints between already-important stations come first
@@ -1333,6 +1331,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="Escape"&&chase&&chase.cap&&!selected){closeCard();return}
   if(e.key==="Escape"){if(sndMenu.classList.contains("on")){closeSndMenu();sndBtn.focus({preventScroll:true})}else if($("apanel").classList.contains("on"))closeAlerts();else if(spopRec)closeStationPop();else if(document.body.classList.contains("boardsheet"))closeBoardSheet();
     else if(selected){if(!rideCard())closeCard()}else if(focusKey)setFocus(null)}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;                               // copy, browser zoom and the like aren't ours
   if(e.key==="+"||e.key==="=")zoomBy(1/1.35);
   if(e.key==="-"||e.key==="_")zoomBy(1.35);
   if(e.key==="0")resetView();
@@ -1467,7 +1466,8 @@ const SND_NOTE_KEY="nitabot.soundNoted",sndNote=$("sndnote");let sndNoteT=0;
 function hideSoundNote(){clearTimeout(sndNoteT);sndNote.classList.remove("on")}
 function soundNote(){let seen=false;try{seen=localStorage.getItem(SND_NOTE_KEY)==="1"}catch(_){}
   if(seen||!(sndOn||ciOn))return;
-  if(welcomeOpen||hintNow){setTimeout(soundNote,1200);return}   // one message at a time: after the welcome and the first traintry{localStorage.setItem(SND_NOTE_KEY,"1")}catch(_){}
+  if(welcomeOpen||hintNow){setTimeout(soundNote,1200);return}   // one message at a time: after the welcome and the first train
+  try{localStorage.setItem(SND_NOTE_KEY,"1")}catch(_){}
   const what=[sndOn&&SND_NAME[sndMode],ciOn&&"spoken train check-ins"].filter(Boolean).join(" and "),touch=matchMedia("(pointer:coarse)").matches;
   sndNote.innerHTML=`<span>Sound is on: ${what}.${touch?" Change it any time in the View menu by the title.":" Press M to mute, or use the View menu."}</span>`
     +`<button class="sn-m">Mute</button><button class="sn-x" aria-label="Close">×</button>`;
@@ -1600,7 +1600,8 @@ function showHint(html,at,o={}){
     if(at&&!p){hideHint();return}
     if(!p){hintEl.classList.add("free");hintEl.classList.remove("below");hintEl.style.left=Math.round((innerWidth-w)/2)+"px";hintEl.style.top=Math.round(tb+12)+"px";return}
     hintEl.classList.remove("free");const left=Math.max(8,Math.min(innerWidth-w-8,p.x-26));let top=p.y-h-10;
-    const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panelhintEl.classList.toggle("below",below);
+    const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panel
+    hintEl.classList.toggle("below",below);
     hintEl.style.left=Math.round(left)+"px";hintEl.style.top=Math.round(top)+"px";hintEl.style.setProperty("--hx",Math.max(12,Math.min(w-22,p.x-left-5))+"px")};
   hintNow={onHide:o.onHide,onClick:o.onClick,tag:o.tag||o.key};place();hintEl.classList.add("on");
   hintNow.iv=setInterval(place,250);hintNow.t=setTimeout(hideHint,o.ms||8000)}
@@ -1630,8 +1631,7 @@ const LFS=t=>t===0?14:12.5;
 // where the short name repeats elsewhere on the network ("75th St"), show its alternate name too
 const primCount={};for(const r of STATIONS)primCount[r.label]=(primCount[r.label]||0)+1;
 for(const r of STATIONS)r.alt="";   // same-named stations (Western, Damen, ...) are told apart by their line colours, as on CTA's map
-const SHORT={};   // used only when the full name can't fit cleanly between neighbouring lines
-function fillLabel(t,rec,v=0){t.textContent=v===2?SHORT[rec.id]:rec.label;if(rec.alt){const sp=el("tspan",{class:"alt",dx:"4"},t);sp.textContent=rec.alt}
+function fillLabel(t,rec,v=0){t.textContent=rec.label;if(rec.alt){const sp=el("tspan",{class:"alt",dx:"4"},t);sp.textContent=rec.alt}
   if(rec.tier===0&&v===0){let first=true;for(const k of ORDER)if(rec.lines.has(k)){          // which lines use this terminal
     const sp=el("tspan",{class:"tl",dx:first?"5":"1",fill:LINES[k].color,"data-k":k},t);sp.textContent="●";first=false}}}
 const meas=el("text",{style:"visibility:hidden"},lsvg);
@@ -1696,8 +1696,8 @@ function layoutLabels(){
     (prevShown.has(b.rec.id)-prevShown.has(a.rec.id))||a.c[1]-b.c[1]||a.c[0]-b.c[0]);
   for(const{rec,c}of cands){
     // terminals: name + line dots if there's room, otherwise just the name
-    // terminals try, in order: name + line dots, name only, short name; first without crossing track, then (last resort) allowing it
-    const combos=rec.tier===0?[0,1].flatMap(ps=>(SHORT[rec.id]?[0,1,2]:[0,1]).map(v=>[ps,v])):[[0,0]];
+    // terminals try, in order: name + line dots, name only; first without crossing track, then (last resort) allowing it
+    const combos=rec.tier===0?[0,1].flatMap(ps=>[0,1].map(v=>[ps,v])):[[0,0]];
     for(const[pass,v]of combos){
     const m=textBox(rec,v),w=m.w*FS+2,h=m.h*FS*0.92;
     const nx=rec.n[0]*rc-rec.n[1]*rs,ny=rec.n[0]*rs+rec.n[1]*rc,hh=turned?[Math.max(...rec.half),Math.max(...rec.half)]:rec.half;
@@ -2040,7 +2040,7 @@ function ingest(data,keys=CTA_ORDER){
       let fix=+v.predicted_at;fix=isFinite(fix)&&fix>0?(fix<1e12?fix*1000:fix):serverNow();
       let t=live.get(id);
       const loc=locate(L,lat,lon,t?t.ri:null,v.next_sta_id,t?t.lastObsS:null);
-      if(!loc){bad++;POSDIAG.offtrack++;if(t){t.lastSeen=Date.now();pdLog(t,"off track",{lat,lon,fix})}continue}   // fix isn't on this line (yard, bad data)
+      if(!loc){bad++;POSDIAG.offtrack++;if(t)pdLog(t,"off track",{lat,lon,fix});continue}   // fix isn't on this line (yard, bad data): doesn't count as seen, so a parked train leaves the map
       seenAll.add(id);
       const obs={lat,lon,fix,ri:loc.ri,s:loc.s,next:v.next_sta_id||""};
       const hint=nextDir(L.routes[loc.ri],loc.s,v.next_sta_id);
@@ -2129,7 +2129,7 @@ let alertTimer=0,alertsAt=0;
 async function pollAlerts(){clearTimeout(alertTimer);
   if(document.hidden){alertTimer=setTimeout(pollAlerts,120000);return}
   alertsAt=Date.now();
-  try{const r=await fetch(WORKER_URL+"/cta/alerts",{cache:"no-store"});let d=null;try{d=await r.json()}catch(_){}
+  try{const r=await fetch(WORKER_URL+"/cta/alerts",{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
     if(d&&Array.isArray(d.alerts))takeAlerts({alerts:d.alerts});else takeAlerts({alerts_error:(d&&d.error)||"No answer"})}
   catch(e){takeAlerts({alerts_error:(e&&e.message)||"Network error"})}
   alertTimer=setTimeout(pollAlerts,120000)}
@@ -2150,7 +2150,6 @@ const ROUTE_KEY=API_KEY;
 // GTFS-realtime enums, as Metra sends them (the Worker passes the numbers through)
 const EFFECT={1:"No service",2:"Reduced service",3:"Significant delays",4:"Detour",5:"Added service",6:"Modified service",
   9:"Stop moved",11:"Accessibility"};
-const SEVERITY={2:"info",3:"warning",4:"severe"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Both systems' alerts, kept apart and shown together. sys = "cta" (CTA Customer Alerts) or "metra" (Metra's alerts feed).
 const ALERT_BY={cta:null,metra:null},ALERT_ERR={cta:"",metra:""},ALERT_AT={cta:0,metra:0};
@@ -2350,7 +2349,7 @@ function refreshStatus(){
   const mh=metraHealth(),mDown=mh==="down"||(!mEverLoaded&&MH.fails>=2);
   if(!any){
     if(C.down&&mDown){setState("err","Offline");metraUI(mh,false);
-      notice(`Can't reach the live feeds. <span>${C.err||MH.detail}. Trying again every 30 seconds.</span>${SIM_OFFER}`)}
+      notice(`Can't reach the live feeds. <span>${esc(C.err||MH.detail)}. Trying again every 30 seconds.</span>${SIM_OFFER}`)}
     else{setState("busy first","Connecting");metraUI(mh,!C.down);notice("")}
     return}
   if(C.down&&mDown){setState("err","Offline");metraUI(mh,false);
@@ -2410,7 +2409,7 @@ function showStationTip(rec,e){
 function showTrainTip(t,e){
   const v=t.cta||{},nx=v.next_sta_id&&STN.get(v.next_sta_id);
   tip.innerHTML=`<div><span class="lc" style="background:${t.L.color}"></span>${t.L.code}${trainLabel(t)?" · "+trainLabel(t):""}${v.dest?" to "+esc(v.dest):""}</div>`
-   +`<div class="s">${nx?(v.approaching?"Arriving at ":"Next: ")+esc(nx.label):dirText(t)}${v.delayed?" · delayed":""}${t.stale?" · position out of date":t.held?" · checking an odd report":""}</div>`;placeTip(e)}
+   +`<div class="s">${nx?(v.approaching?"Arriving at ":"Next: ")+esc(nx.label):esc(dirText(t))}${v.delayed?" · delayed":""}${t.stale?" · position out of date":t.held?" · checking an odd report":""}</div>`;placeTip(e)}
 function trainLabel(t){return t.run.sim?"Simulated "+t.run.no:t.run.no?(t.L.sys==="metra"?"Train ":"Run ")+t.run.no:""}
 function hideTip(){tip.style.opacity=0}
 function dirText(t){const d=t.cta&&t.cta.dest;return d?"to "+d:t.dirSign===0?"Direction not known yet":"Direction known"}
@@ -2450,15 +2449,23 @@ function closeCard(){if(chase&&chase.cap&&!selected){hideRideCap(true);chase.sto
   if(back&&cardBack&&cardBack.isConnected&&cardBack.focus)cardBack.focus({preventScroll:true})}
 function stationAt(t,i){const r=t.L.routes[t.ri];i=Math.max(0,Math.min(r.st.length-1,i));return STN.get(r.ids[i])}
 const fmtClock=sec=>new Date(sec*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});
-function minsTo(sec,nowSec){const m=Math.round((sec-nowSec)/60);return m<=0?"Due":m+" min"}
 /* every stop this train has left, with CTA's predicted arrival at each (Train Tracker "follow this train"),
    fetched when its card opens and every 30 s while it stays open */
 const FOLLOW=new Map();let followBusy=false;                            // train id -> {at, stops} or {at, err}
 async function fetchFollow(t){const run=t.run&&t.run.no;if(!run||followBusy)return;followBusy=true;
-  try{const r=await fetch(WORKER_URL+"/cta/follow?run="+encodeURIComponent(run),{cache:"no-store"});let d=null;try{d=await r.json()}catch(_){}
+  try{const r=await fetch(WORKER_URL+"/cta/follow?run="+encodeURIComponent(run),{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
     FOLLOW.set(t.id,d&&Array.isArray(d.stops)?{at:Date.now(),stops:d.stops}:{at:Date.now(),err:true})}
   catch(_){FOLLOW.set(t.id,{at:Date.now(),err:true})}
   finally{followBusy=false;if(selected===t)renderCard()}}
+// make a's contents match b's by changing only what differs, so buttons keep their focus and clicks and lists their scroll
+function patch(a,b){while(a.childNodes.length>b.childNodes.length)a.lastChild.remove();
+  [...b.childNodes].forEach((n,i)=>{const o=a.childNodes[i];
+    if(!o)a.appendChild(n);
+    else if(o.nodeName!==n.nodeName)o.replaceWith(n);
+    else if(n.nodeType===3){if(o.data!==n.data)o.data=n.data}
+    else{for(const q of[...o.attributes])if(!n.hasAttribute(q.name))o.removeAttribute(q.name);
+      for(const q of n.attributes)if(o.getAttribute(q.name)!==q.value)o.setAttribute(q.name,q.value);
+      patch(o,n)}})}
 function renderCard(){
   const t=selected;if(!t)return;
   const r=t.L.routes[t.ri],s=t.lastObsS,n=r.st.length,v=t.cta||{};      // the latest REAL fix, never the animated position
@@ -2505,14 +2512,13 @@ function renderCard(){
     :t.L.sys==="metra"?(v.delayed?`<span class="wn">Running ${Math.round(v.delay/60)} min late, per Metra</span>`:`<span>GPS position from Metra, ${ago(age)}</span>`)
     :v.delayed?`<span class="wn">CTA reports a delay</span>`:`<span>Position from CTA's signals, ${ago(age)}</span>`;
   const sub=[trainLabel(t),r.branch].filter(Boolean).join(" · ");
-  const keep=card.querySelector(".ups"),scroll=keep?keep.scrollTop:0;      // the card redraws every second: keep the list where you scrolled it
-  card.innerHTML=
+  const next=document.createElement("div");next.innerHTML=
    `<div class="hd">${bullet(t.L.key)}<div><div class="ttl">${t.L.name}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>`
    +`<button class="x" aria-label="Close train details">×</button></div>`
    +`<div class="dest"><b>${headline}</b></div>`
-   +`<div class="rows">${nowRow}${upRows?"":nextRow}</div>${upRows}`
+   +`<div class="rows">${nowRow}${upRows?"":nextRow}</div><div>${upRows}</div>`
    +`<div class="ft">${foot}<button class="fl" aria-pressed="${riding(t)||(reduceMotion()&&following===t)}" title="Ride along behind this train">${riding(t)||(reduceMotion()&&following===t)?"Following":"Follow"}</button></div>`;
-  const ups=card.querySelector(".ups");if(ups&&scroll)ups.scrollTop=scroll;
+  patch(card,next);                                                      // redrawn every second
   card.querySelector(".x").onclick=closeCard;
   card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
@@ -2548,7 +2554,7 @@ const ARR=new Map();let arrBusy=false;                                  // stati
 function failArr(id,err){const p=ARR.get(id);ARR.set(id,p&&p.etas?{...p,err,errAt:Date.now()}:{at:Date.now(),err})}
 async function fetchArrivals(ids){arrBusy=true;
   try{for(let i=0;i<ids.length;i+=4){const chunk=ids.slice(i,i+4);         // CTA answers up to 4 stations per request
-      try{const r=await fetch(WORKER_URL+"/cta/arrivals?mapid="+chunk.join(","),{cache:"no-store"});let d=null;try{d=await r.json()}catch(_){}
+      try{const r=await fetch(WORKER_URL+"/cta/arrivals?mapid="+chunk.join(","),{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)});let d=null;try{d=await r.json()}catch(_){}
         for(const id of chunk){const s=d&&d.stations&&d.stations[id];
           if(s&&Array.isArray(s.etas))ARR.set(id,{at:Date.now(),etas:s.etas});else failArr(id,(s&&s.error)||(d&&d.error)||"No answer")}}
       catch(e){for(const id of chunk)failArr(id,"Network error")}}}
@@ -2574,14 +2580,18 @@ function etaRow(e,nowMs){const k=API_KEY[e.line]||METRA_KEY[e.line];if(!k)return
     +`<span class="when"><b>${etaWhen(e,nowMs)}</b>${e.arrives_at?fmtClock(e.arrives_at/1000):""}${flag}</span></div>`}
 function upcoming(rec){const a=ARR.get(rec.id),nowMs=serverNow();
   if(!a||(a.err&&!a.etas))return a;return{...a,etas:a.etas.filter(e=>!e.arrives_at||e.arrives_at>nowMs-45000)}}
+// Metra updates have stopped: its stored times are old, so running out of them doesn't mean no trains
+const metraOut=rec=>rec.sys==="metra"&&["missed","down"].includes(metraHealth());
 function arrivalSections(rec,per){
   if(mode==="sim")return{msg:"Arrival times show for live trains only."};
   if(rec.sys==="metra"&&M_DOWNTOWN.has(rec.id))return mBoardSections(rec,per);   // downtown terminal: the departure board
   const a=upcoming(rec);
   if(!a)return{msg:"Getting arrival times…"};
   if(a.err&&!a.etas)return{msg:"CTA's arrival times aren't answering. Trying again every 15 seconds."};
-  const paused=a.err?`<div class="snote">Live times paused: these are CTA's times from ${ago(Date.now()-a.at)}. Trying again every 15 seconds.</div>`:"";
+  const paused=a.err?`<div class="snote">Live times paused: these are CTA's times from ${ago(Date.now()-a.at)}. Trying again every 15 seconds.</div>`
+    :metraOut(rec)?`<div class="snote">Live times paused: Metra's last good update was ${MH.lastUsable?ago(Date.now()-MH.lastUsable):"before this page opened"}.</div>`:"";
   if(a.metra&&!mTrips)return{msg:"Metra's predicted times aren't available right now."};
+  if(!a.etas.length&&metraOut(rec))return{msg:"Metra's arrival times aren't answering. That doesn't mean no trains are coming."};
   if(!a.etas.length)return{msg:a.err?"CTA's arrival times aren't answering. Trying again every 15 seconds.":"No trains on the way right now."};
   const nowMs=serverNow(),groups=new Map();
   for(const e of a.etas){const h=platformHead(e.platform);if(!groups.has(h))groups.set(h,[]);groups.get(h).push(e)}
@@ -2613,8 +2623,7 @@ function mNextStop(tr,nowSec){if(!tr||!Array.isArray(tr.stops))return null;
   for(const x of tr.stops){const tm=x.arr||x.dep;if(tm&&tm>=nowSec-30)return x}return null}
 function mTakeTrips(data){
   mTrips=Array.isArray(data.trips)?data.trips:null;mTripById=new Map();
-  if(mTrips)for(const tr of mTrips)if(tr&&tr.trip_id)mTripById.set(tr.trip_id,tr);
-  mStationTimes()}
+  if(mTrips)for(const tr of mTrips)if(tr&&tr.trip_id)mTripById.set(tr.trip_id,tr)}
 // Metra GPS reports -> the CTA-shaped reports ingest() reads
 function mReports(data){const out={},nowSec=Math.floor(serverNow()/1000);
   for(const key of METRA_ORDER){const L=LINES[key],vs=data.metra_lines&&Array.isArray(data.metra_lines[L.api])?data.metra_lines[L.api]:[];
@@ -2680,7 +2689,7 @@ async function pollMetra(){clearTimeout(mTimer);
     c=mClassify(resp,data);
     if(data&&typeof data==="object"&&mode!=="sim"){
       if("alerts" in data||"alerts_error" in data)takeAlerts(data,"metra");     // alerts are their own part of the answer
-      if(c.kind==="ok"||c.kind==="empty"||c.kind==="stale"){mTakeTrips(data);ingest({lines:mReports(data)},METRA_ORDER);mEverLoaded=true}}}
+      if(c.kind==="ok"||c.kind==="empty"||c.kind==="stale"){mTakeTrips(data);ingest({lines:mReports(data)},METRA_ORDER);mStationTimes();mEverLoaded=true}}}
   catch(e){c={kind:e&&e.name==="AbortError"?"timeout":"network",detail:e&&e.name==="AbortError"?"no answer within 15 s":(e&&e.message)||"network error"}}
   finally{clearTimeout(to);mInflight=false;const now=Date.now();MH.lastTry=now;
     MH.kind=c.kind;MH.detail=c.detail||"";if(c.vehicles!=null)MH.vehicles=c.vehicles;if(c.newest)MH.newestFix=c.newest;
@@ -2695,9 +2704,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
    prediction for that train, its time replaces the timetable one and the status says on time / late;
    otherwise it says Scheduled. A train past its time with no live news is gone from the board.
    ===================================================================== */
-let TT=null,TT_BY={};
-async function loadTimetable(){try{const r=await fetch("schedule.json",{cache:"no-cache"});if(!r.ok)return;const d=await r.json();
-  if(!d||!Array.isArray(d.deps))return;TT=d;TT_BY={};for(const x of d.deps)(TT_BY[x[0]]||=[]).push(x);boardSig="";spopSig=""}catch(_){}}
+let TT=null,TT_BY={},ttRetry=0;
+async function loadTimetable(){clearTimeout(ttRetry);try{const r=await fetch("schedule.json",{cache:"no-cache"});if(!r.ok)throw 0;const d=await r.json();
+  if(!d||!Array.isArray(d.deps))throw 0;TT=d;TT_BY={};for(const x of d.deps)(TT_BY[x[0]]||=[]).push(x);boardSig="";spopSig=""}catch(_){ttRetry=setTimeout(loadTimetable,60000)}}
 const chiDate=ms=>{const p=chiParts(ms);return p.year+p.month+p.day};
 const dayBaseM=new Map();
 // GTFS times count from "noon minus 12 h" on the service date (and can run past 24:00)
@@ -2879,8 +2888,8 @@ let stripIdx=0,stripT=0;
 function tickStrip(){if(!isNarrow())return;const favs=FAV.ids.map(id=>STN.get(id)).filter(Boolean);if(!favs.length)return;
   if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=upcoming(rec),nowMs=serverNow();let info="";
   if(mode==="sim")info="Arrival times show for live trains only";
-  else if(!a)info="Getting arrival times…";else if(a.err)info="Arrival times aren't answering";
-  else{const e=a.etas[0],k=e&&API_KEY[e.line];info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
+  else if(!a)info="Getting arrival times…";else if(a.err||metraOut(rec))info="Arrival times aren't answering";
+  else{const e=a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
   const html=`<span class="s">★ ${esc(rec.label)}</span><span class="i">${info}</span>${favs.length>1?`<span class="n">${stripIdx%favs.length+1}/${favs.length}</span>`:""}`;
   if(fstrip.dataset.h!==html){const first=!fstrip.dataset.h;fstrip.dataset.h=html;
     if(first||reduceMotion()){fstrip.innerHTML=html;return}
@@ -3011,7 +3020,7 @@ tickMood();
 const ROT={a:0,cx:0,cy:0};                 // world turn (radians) around a pivot; the label layout uses it too
 function rotPt(p){if(!ROT.a)return p;const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=p[0]-ROT.cx,dy=p[1]-ROT.cy;return[ROT.cx+dx*c-dy*s,ROT.cy+dx*s+dy*c]}
 const CH={IDLE:120000,IN:3200,RIDE:50000,OUT:2800,REST:25000,EXIT:550},PHONE_IDLE=20000,isTouch=()=>matchMedia("(pointer:coarse)").matches;let wakeLock=null;function wakeOn(){if(wakeLock||!navigator.wakeLock||!isTouch())return;wakeLock="wait";navigator.wakeLock.request("screen").then(l=>{if(chase&&wakeLock==="wait")wakeLock=l;else l.release()}).catch(()=>{wakeLock=null})}function wakeOff(){const l=wakeLock;wakeLock=null;if(l&&l!=="wait")l.release().catch(()=>{})}   // phones lock themselves within a minute: start sooner, and keep the screen on while it rides
-let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="",lastPtr=null;
+let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="";
 const horizon=$("horizon");
 const canTilt=()=>!isNarrow()&&(navigator.hardwareConcurrency||8)>4;
 const easeIO=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -3119,12 +3128,17 @@ function setCheckins(on){ciOn=on;try{localStorage.setItem(CI_KEY,on?"1":"0")}cat
   ciTog.setAttribute("aria-checked",String(on));if(on){startAudio();applySound();ciPreload()}else ciStop()}
 ciTog.setAttribute("aria-checked",String(ciOn));
 function voManifest(sys="cta"){const V=VOS[sys];return V.manP||=fetch(`voice/${sys}/manifest.json`).then(r=>r.ok?r.json():null).then(m=>V.man=m).catch(()=>{V.manP=null;return null})}
+// clips are decoded at the 24 kHz they were recorded at (half the memory of the usual 48 kHz)
+function voDecoder(){try{return new OfflineAudioContext(1,1,24000)}catch(_){return actx}}
 function voPack(name,sys="cta"){const V=VOS[sys];if(V.bufs[name])return Promise.resolve(V.bufs[name]);if(!actx)return Promise.resolve(null);
   return V.loading[name]||=fetch(`voice/${sys}/${name}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
-    .then(b=>new Promise((res,rej)=>actx.decodeAudioData(b,res,rej))).then(b=>V.bufs[name]=b)
+    .then(b=>new Promise((res,rej)=>voDecoder().decodeAudioData(b,res,rej))).then(b=>V.bufs[name]=b)
     .catch(()=>{delete V.loading[name];return null})}
 function ciPreload(){if(ciOn&&actx)for(const sys of["cta","metra"])voManifest(sys).then(m=>{if(m)voPack("core",sys)})}
-function ciPrep(t){const sys=t.L.sys;if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(t.L.key,sys)}})}
+// decoded clips are big (all 20 packs: hundreds of MB), so only the shared ones and this train's line are kept
+function ciPrep(t){const sys=t.L.sys;
+  for(const s in VOS)for(const k of Object.keys(VOS[s].loading))if(k!=="core"&&!(s===sys&&k===t.L.key)){delete VOS[s].loading[k];delete VOS[s].bufs[k]}
+  if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(t.L.key,sys)}})}
 const ciPick=a=>a[Math.floor(Math.random()*a.length)];
 // what the check-in can honestly say about this train, from the same data as its card
 // the voice clips are named after the words they say: "Howard" -> howard, "95th/Dan Ryan" -> 95th_dan_ryan
@@ -3177,7 +3191,6 @@ async function ciSay(kind,t){
       src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-.03}
     at+=.32}
   duckG.gain.setTargetAtTime(1,at,.6)}
-const nmSafe=id=>{const r=STN.get(id);return r?stnName(r):""};
 // in a background tab (sound on, check-ins on) rides and check-ins carry on: the ride clock ticks once a second
 // without drawing, so you can listen while you work in another tab
 function bgVoice(){return ciOn&&!!actx&&actx.state==="running"}
@@ -3627,9 +3640,7 @@ function frame(now){
     const tf=`translate(${p.x.toFixed(2)},${p.y.toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
     if(known){const want=(t.dirSign<0?p.ang+Math.PI:p.ang)*180/Math.PI;
       if(t.rot==null||reduceMotion())t.rot=want;else{let d=((want-t.rot)%360+540)%360-180;t.rot+=Math.abs(d)<.3?d:d*(1-Math.exp(-dt/.09))}  // turn at bends over ~0.15 s
-      const rs=`rotate(${t.rot.toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
-      if(false){const c=0,flip=false;   // (seen from above, so it never needs flipping)   // keep the wheels on the bottom
-        if(flip!==t.flip){t.flip=flip;t.carFlip.setAttribute("transform",flip?"scale(1,-1)":"")}}}
+      const rs=`rotate(${t.rot.toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}}
     if(cuteTrains&&known&&!solo&&t.tcars){const sg=t.dirSign,tot=r.ac[r.ac.length-1];   // the cars behind follow the track, so the train bends round curves
       for(let i=0;i<t.tcars.length;i++){const tc=t.tcars[i],dB=p.d-sg*tc.off*ks,on=dB>=0&&dB<=tot;
         if(on!==tc.on){tc.on=on;tc.g.style.display=on?"":"none"}

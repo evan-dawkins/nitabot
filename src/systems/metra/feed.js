@@ -18,8 +18,7 @@ function mNextStop(tr,nowSec){if(!tr||!Array.isArray(tr.stops))return null;
   for(const x of tr.stops){const tm=x.arr||x.dep;if(tm&&tm>=nowSec-30)return x}return null}
 function mTakeTrips(data){
   mTrips=Array.isArray(data.trips)?data.trips:null;mTripById=new Map();
-  if(mTrips)for(const tr of mTrips)if(tr&&tr.trip_id)mTripById.set(tr.trip_id,tr);
-  mStationTimes()}
+  if(mTrips)for(const tr of mTrips)if(tr&&tr.trip_id)mTripById.set(tr.trip_id,tr)}
 // Metra GPS reports -> the CTA-shaped reports ingest() reads
 function mReports(data){const out={},nowSec=Math.floor(serverNow()/1000);
   for(const key of METRA_ORDER){const L=LINES[key],vs=data.metra_lines&&Array.isArray(data.metra_lines[L.api])?data.metra_lines[L.api]:[];
@@ -85,7 +84,7 @@ async function pollMetra(){clearTimeout(mTimer);
     c=mClassify(resp,data);
     if(data&&typeof data==="object"&&mode!=="sim"){
       if("alerts" in data||"alerts_error" in data)takeAlerts(data,"metra");     // alerts are their own part of the answer
-      if(c.kind==="ok"||c.kind==="empty"||c.kind==="stale"){mTakeTrips(data);ingest({lines:mReports(data)},METRA_ORDER);mEverLoaded=true}}}
+      if(c.kind==="ok"||c.kind==="empty"||c.kind==="stale"){mTakeTrips(data);ingest({lines:mReports(data)},METRA_ORDER);mStationTimes();mEverLoaded=true}}}
   catch(e){c={kind:e&&e.name==="AbortError"?"timeout":"network",detail:e&&e.name==="AbortError"?"no answer within 15 s":(e&&e.message)||"network error"}}
   finally{clearTimeout(to);mInflight=false;const now=Date.now();MH.lastTry=now;
     MH.kind=c.kind;MH.detail=c.detail||"";if(c.vehicles!=null)MH.vehicles=c.vehicles;if(c.newest)MH.newestFix=c.newest;
