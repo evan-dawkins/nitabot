@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>NITABot train test</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<style>
+:root{--ink:#E6EDF3;--muted:#8EA0B1;--panel:#0F1A23;--edge:#253747}
+@media (prefers-color-scheme:light){:root{--ink:#16222E;--muted:#556676;--panel:#FFFFFF;--edge:#D5DDE3}}
+*{box-sizing:border-box}
+html,body,#map{margin:0;height:100%}
+body{font:14px "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;color:var(--ink);overflow:hidden}
+.panel{position:absolute;z-index:3;background:var(--panel);border:1px solid var(--edge);border-radius:10px}
+#note{left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(330px,calc(100% - 24px));padding:9px 12px;line-height:1.35}
+#note p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+#bar{left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:5px;white-space:nowrap}
+#bar button{font:600 14px inherit;font-family:inherit;color:var(--muted);background:none;border:0;border-radius:7px;min-height:44px;padding:0 13px;cursor:pointer}
+#bar button[aria-pressed=true]{color:var(--ink);background:var(--edge)}
+#bar #ride{color:#fff;background:#8A5A36}
+#badge{position:absolute;left:0;top:0;z-index:2;width:44px;height:44px;margin:-22px;border:0;padding:0;background:none;cursor:pointer}
+#badge span{display:grid;place-items:center;width:26px;height:26px;margin:9px;border-radius:50%;border:2px solid #fff;background:#8A5A36;color:#fff;font:700 12px/1 "Barlow Semi Condensed",sans-serif;box-shadow:0 1px 4px #0006}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="badge" aria-label="Ride along with the test Brown Line train"><span>Br</span></button>
+<div id="note" class="panel"><b>NITABot train test</b>
+  <p>One simulated Brown Line train, not a live position. Its length is illustrative.</p>
+  <p id="stat" role="status">Loading the map…</p></div>
+<div id="bar" class="panel" role="group" aria-label="Map background">
+  <button data-bg="drawn" aria-pressed="true">Drawn</button>
+  <button data-bg="street" aria-pressed="false">Street</button>
+  <button data-bg="satellite" aria-pressed="false">Satellite</button>
+  <button id="ride">Ride</button></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="prototype.js"></script>
+</body>
+</html>
