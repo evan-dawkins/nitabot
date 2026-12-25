@@ -74,7 +74,7 @@ function makeTrainVisual(L){
   const dot=el("circle",{class:"body",r:6.2,fill:L.color},g);
   el("circle",{class:"hit",r:18},g);
   /* the new trains (badges): a round sign for the 'L', a plate for Metra, in the line's colour with a point that shows the way.
-     Close in, the 3D train rides on the track (glmap.js) and its sign floats above it. */
+     Close in, the 3D train rides on the track (glmap.js) and its sign fades away. */
   const badge=el("g",{class:"badge"},g),w=METRA?L.code.length*5.7+9:20,h=METRA?16:20,plate=[w/2,h/2];
   el("circle",{class:"hit",r:18},badge);el("circle",{class:"halo",r:Math.max(16,w/2+5)},badge);
   const nose=el("path",{class:"body nose",d:"M8.5,0L.5,5.2L.5,-5.2Z",fill:L.color},badge);

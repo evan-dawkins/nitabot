@@ -82,15 +82,33 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
   const warm=ORDER.map(k=>LINES[k]);let warming=null;                              // each line's train is built and drawn once, too small to see, before anyone zooms in: doing it as they appear made the first ride stutter
   function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
+  /* two-way track is one line on the map, so each train keeps to its own side of it and trains pass side by side: to the right,
+     as they really run, or to the left on the Union Pacific lines */
+  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
+    for(let i=0;i<cars;i++){const f=t.pose.d-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
+      const p=alongOff(r,f),q=alongOff(r,b),l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l;
+      out.push({x:(p[0]+q[0])/2-uy*side,y:(p[1]+q[1])/2+ux*side,ux,uy,l:len*s/2,w:1.7*s})}
+    return out}
+  function touching(a,b){const dx=b.x-a.x,dy=b.y-a.y,c=Math.abs(a.ux*b.ux+a.uy*b.uy),n=Math.abs(a.ux*b.uy-a.uy*b.ux);   // two cars seen from above: apart if they're apart along either one's length or width
+    return Math.abs(dx*a.ux+dy*a.uy)<a.l+b.l*c+b.w*n&&Math.abs(dy*a.ux-dx*a.uy)<a.w+b.l*n+b.w*c&&Math.abs(dx*b.ux+dy*b.uy)<b.l+a.l*c+a.w*n&&Math.abs(dy*b.ux-dx*b.uy)<b.w+a.l*n+a.w*c}
+  const clash=(A,B)=>A.some(a=>a&&B.some(b=>b&&touching(a,b)));
+  // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink toward their real size until there's a little room between them
+  let fitAt=0,placedAt=0;
+  function fitTrains(big){const now=performance.now();if(now-fitAt<250)return;fitAt=now;
+    const on=trains.filter(t=>t.in3d&&t.pose),reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
+    const size=t=>Math.max(MM,big*t.fitTo),near=[];on.forEach((a,i)=>{for(const b of on.slice(i+1))if(Math.hypot(a.shown[0]-b.shown[0],a.shown[1]-b.shown[1])<reach.get(a)+reach.get(b))near.push([a,b])});
+    for(let again=true,n=0;again&&n<4;n++){again=false;                        // shrinking for one neighbour can bring a train up against another: look again
+      for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05))){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=MM)break;t.fitTo-=.05;again=true}}}
   function placeTrains(O,upp,near){warmNext();
+    const big=Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);if(near>.01)fitTrains(big);
+    const now=performance.now(),ease=1-Math.exp((placedAt-now)/150);placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of trains){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
-      if(!t.in3d){if(m)m.visible=false;continue}
+      if(!t.in3d){t.fit=null;if(m)m.visible=false;continue}
       if(!m){models.set(t,m=model(t.L));scene.add(m)}m.visible=true;
-      const r=t.L.routes[t.ri],{len,gap}=CAR3[t.L.sys],s=Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6),end=r.ac[r.ac.length-1];
-      m.children.forEach((c,i)=>{const f=t.pose.d-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;c.visible=b>=0&&b<=end&&f>=0&&f<=end;if(!c.visible)return;   // both ends sit on the track, so the train bends round curves
-        const p=alongOff(r,f),q=alongOff(r,b);c.position.set((p[0]+q[0])/2-O[0],O[1]-(p[1]+q[1])/2,0);c.rotation.z=Math.atan2(q[1]-p[1],p[0]-q[0]);c.scale.setScalar(s*near)})}}
+      const to=t.fitTo??1;t.fit=t.fit==null||reduceMotion()?to:t.fit+(to-t.fit)*ease;const s=Math.max(MM,big*t.fit),cars=t.cars=carsAt(t,s);
+      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)})}}
 
   let renderer;const cam=new THREE.Camera;
   function place(main){                                                         // sizes, fades and the camera, just before drawing
@@ -154,5 +172,5 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,tracks,models,scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));

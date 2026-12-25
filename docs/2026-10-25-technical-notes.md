@@ -64,7 +64,7 @@ MapLibre GL draws the land, water, streets and photos and three.js the tracks, t
 
 The street map is OpenFreeMap's Positron style (OpenStreetMap data, free, no key), asked for only when someone picks it. If it doesn't answer, the page says so and shows the drawn map.
 
-3D cars appear from about zoom 13.4, only for trains whose position and direction are sure; the rest keep their sign in grey or dashes. Every train gets the same number of cars, because neither feed gives a length.
+3D cars appear from about zoom 13.4, only for trains whose position and direction are sure, and their signs fade away; the rest keep their sign in grey or dashes. Each keeps to its own side of the line (right, or left on the Union Pacific lines), so trains pass side by side; ones that would still touch are drawn smaller, down to real size. Every train gets the same number of cars, because neither feed gives a length.
 
 ### Geography
 

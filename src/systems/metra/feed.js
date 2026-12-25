@@ -19,10 +19,16 @@ function mNextStop(tr,nowSec){if(!tr||!Array.isArray(tr.stops))return null;
 function mTakeTrips(data){
   mTrips=Array.isArray(data.trips)?data.trips:null;mTripById=new Map();
   if(mTrips)for(const tr of mTrips)if(tr&&tr.trip_id)mTripById.set(tr.trip_id,tr)}
+// some trains carry a GPS unit at each end, and Metra lists both as trains: under one trip, or with the second still on the
+// trip it finished. That second one isn't another train: its trip belongs to another unit, or has ended and it's within 300 m of a train in service
+function mSecondUnit(v,vs){if(!mTrips||!v.trip_id)return false;const tr=mTripById.get(v.trip_id);
+  return vs.some(w=>w&&w!==v&&w.vehicle_id!=null&&(w.trip_id===v.trip_id?!!tr&&String(tr.vehicle_id)===String(w.vehicle_id)
+    :!tr&&mTripById.has(w.trip_id)&&Math.hypot((v.latitude-w.latitude)*111,(v.longitude-w.longitude)*83)<.3))}
 // Metra GPS reports -> the CTA-shaped reports ingest() reads
 function mReports(data){const out={},nowSec=Math.floor(serverNow()/1000);
   for(const key of METRA_ORDER){const L=LINES[key],vs=data.metra_lines&&Array.isArray(data.metra_lines[L.api])?data.metra_lines[L.api]:[];
-    out[L.api]=vs.filter(v=>v&&v.vehicle_id!=null).map(v=>{const tr=mTripById.get(v.trip_id),nx=mNextStop(tr,nowSec);
+    out[L.api]=vs.filter(v=>{if(!v||v.vehicle_id==null)return false;if(!mSecondUnit(v,vs))return true;
+      const t=live.get(key+":"+v.vehicle_id);if(t)removeTrain(t,true);return false}).map(v=>{const tr=mTripById.get(v.trip_id),nx=mNextStop(tr,nowSec);
       const last=tr&&(tr.last_stop||(tr.stops&&tr.stops.length?tr.stops[tr.stops.length-1].id:""));
       return{uid:String(v.vehicle_id),run:trainNo(v.veh_label),lat:v.latitude,lon:v.longitude,predicted_at:v.updated_at,
         dest:last?mStopName(last):"",dest_id:last||"",next_sta_id:nx?nx.id:"",next_sta:nx?mStopName(nx.id):"",

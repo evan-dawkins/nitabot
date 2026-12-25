@@ -162,6 +162,22 @@ def main():
         steps = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
         check("accepted glide: no frame jumps (smooth, ~0 to 0.5 units a frame)", max(steps) < 1.0, f"largest step {max(steps):.3f} units (~{max(steps)*33:.0f} m)")
 
+        # 16. one Metra train with a GPS unit at each end is drawn once (seen live on the Metra Electric, Dec 25 2026)
+        key = T.NET["metra_order"][0]; vs = T.METRA["metra_lines"][T.NET["lines"][key]["api"]]; a = vs[0]
+        next(t for t in T.METRA["trips"] if t["trip_id"] == a["trip_id"])["vehicle_id"] = a["vehicle_id"]
+        on = lambda: set(E("k=>__cta.trains.filter(t=>t.L.key===k&&!t.g.classList.contains('bye')).map(t=>t.id.split(':')[1])", key))
+        extra = lambda id_, trip, off: {**a, "vehicle_id": id_, "trip_id": trip, "latitude": a["latitude"] + off, "updated_at": int(time.time())}
+        T.METRA["trips"].append({"trip_id": "OTHER", "route_id": a["route_id"], "vehicle_id": "BESIDE", "stops": [], "last_stop": ""})
+        T.METRA["trips"].append({"trip_id": "WAS", "route_id": a["route_id"], "vehicle_id": "REAR", "stops": [], "last_stop": ""})
+        vs += [extra("REAR", "WAS", .0015), extra("BESIDE", "OTHER", .001)]
+        E("__cta.pollMetra()"); pg.wait_for_timeout(1500)
+        check("two Metra trains in service side by side: both drawn", {a["vehicle_id"], "REAR", "BESIDE"} <= on(), str(on()))
+        T.METRA["trips"].pop(); vs += [extra("SAME", a["trip_id"], .001), {**extra("ENDED", "GONE", 0), "latitude": vs[1]["latitude"], "longitude": vs[1]["longitude"]}]
+        T.METRA["trips"] = [t for t in T.METRA["trips"] if t["trip_id"] != vs[1]["trip_id"]]          # nothing in service near ENDED
+        E("__cta.pollMetra()"); pg.wait_for_timeout(1500); got = on()
+        check("the second unit goes once its trip has ended, or when it shares the trip", a["vehicle_id"] in got and not {"REAR", "SAME"} & got, str(got))
+        check("a train that finished its trip on its own stays", "ENDED" in got and "BESIDE" in got, str(got))
+
         diag = E("__cta.posDiag()")
         check("diagnostics count held, confirmed, dropped and contradicted reports", diag["held"] >= 5 and diag["confirmed"] >= 3 and diag["blips"] >= 2 and diag["replaced"] >= 2,
               json.dumps({k: diag[k] for k in ("accepted", "held", "confirmed", "blips", "replaced", "old", "dup", "offtrack")}))
