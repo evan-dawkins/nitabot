@@ -28,10 +28,11 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 /* The new map's ride: low, behind the train and to one side. It swings in to FAR across, then eases down to NEAR (a little
    further off over the photos, which go soft any closer), the train just below the middle. Where it can't tilt it stays flat
    and straight behind, closer in on a phone so the 3D train shows. Kilometres; angles in radians. */
-const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.5,PHOTO:3.5,PHONE:1.2,EASE:9000};
+const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
+const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
 function rideWidth(){const near=mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR;if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
-  const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*.6)/RIDE.EASE)));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*GP.k}
+  const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
 const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?(1-Math.pow(q,k))/(1-q):k)};
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
@@ -117,7 +118,7 @@ function chaseFrame(now,dt){
     const want=chaseHeading(t,now)+(lowRide()?RIDE.SIDE:0);
     {const d=angDiff(chase.a,want),w0=glOn?1.3:1.6;chase.av=(chase.av||0)+(w0*w0*d-2*w0*(chase.av||0))*dt;   // a soft spring, never faster than ~25 degrees a second
      chase.av=Math.max(-.45,Math.min(.45,chase.av));chase.a+=chase.av*dt}
-    if(chase.phase==="in"){const k=Math.min(1,e/CH.IN),z=easeIO(k),r=easeIO(Math.max(0,(k-.2)/.8));
+    if(chase.phase==="in"){const k=Math.min(1,e/(CH.IN*swoop())),z=easeIO(k),r=easeIO(Math.max(0,(k-.2)/.8));
       if(k===0||chase.a===0)chase.a=want;
       Object.assign(vb,glide(chase.from,rideVB(t),z));ROT.a=chase.a*r;setTilt(chase.goTilt?r:0);
       if(k>=1){chase.phase="ride";chase.t0=now;if(!chase.manual){showChaseCard(t);ciSay("start",t)}}}
