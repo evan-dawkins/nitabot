@@ -16,7 +16,8 @@ function uiInsets(){const now=performance.now();if(chase&&insets&&now-insetsAt<3
   const sr=svgRect(),top=document.querySelector(".top").getBoundingClientRect();
   let bot=0;for(const q of[$("console"),document.querySelector(".zoom"),$("fstrip")]){const r=q.getBoundingClientRect();if(r.height)bot=Math.max(bot,sr.bottom-r.top)}
   let right=0;const bd=$("board");if(!isNarrow()&&bd.offsetHeight&&!bd.classList.contains("min"))right=sr.right-bd.getBoundingClientRect().left+4;
-  return insets={top:Math.max(40,top.bottom-sr.top),bot:Math.max(40,bot),right}}
+  const cr=$("satcred").getBoundingClientRect();                             // cards also stay above the map's credit
+  bot=Math.max(40,bot);return insets={top:Math.max(40,top.bottom-sr.top),bot,cardBot:cr.height?Math.max(bot,sr.bottom-cr.top):bot,right}}
 function fitBox(b){const W=cw(),H=ch(),I=uiInsets(),TOP_UI=I.top,BOT_UI=I.bot,side=isNarrow()?12:40,availH=H-TOP_UI-BOT_UI-16,availW=W-side-I.right;
   const s=Math.min(availW/(b.x1-b.x0),availH/(b.y1-b.y0));
   const w=W/s,h=H/s,cx=(b.x0+b.x1)/2,cyScreen=TOP_UI+8+availH/2,cxScreen=(W-I.right)/2;

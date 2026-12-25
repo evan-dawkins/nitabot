@@ -790,5 +790,5 @@ body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.no
 #satBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 #satcred{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:1;pointer-events:none;font-size:11px;color:var(--muted);background:var(--panel);padding:2px 8px;border-radius:6px;white-space:nowrap}
 #satcred[hidden]{display:none}
-@media (max-width:760px){#satcred{left:10px;transform:none;bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:760px){#satcred{z-index:auto;left:10px;transform:none;bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:360px){#satBtn{display:none}}

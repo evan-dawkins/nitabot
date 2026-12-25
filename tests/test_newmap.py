@@ -112,6 +112,11 @@ def main():
         VIS = "l=>__gl.map.getLayer(l)?__gl.map.getLayoutProperty(l,'visibility')!=='none':null"
         check("it opens on the street map, credited, over none of the drawn land", E(VIS, "st-water") and not E(VIS, "city") and "OpenStreetMap" in E("document.getElementById('satcred').innerText") and E("document.getElementById('satcred').checkVisibility()"))
         check("street map: no 3D buildings, no town names, street names upright", E(VIS, "st-building-3d") is None and E(VIS, "st-city") is None and E("__gl.map.getLayoutProperty('st-highway-name-major','text-pitch-alignment')") == "viewport")
+        # the map's credit never lies over a card, wherever the train or station is
+        OVER = """id=>{const a=document.getElementById(id).getBoundingClientRect(),c=document.getElementById('satcred').getBoundingClientRect();return a.height>50&&c.height>5&&a.bottom>c.top}"""
+        E("()=>{const v=__cta.vb,t=__cta.trains.find(t=>t.L.key==='red'&&!t.hidden);__cta.selectTrain(t);v.y=t.shown[1]-v.h*.9}"); pg.wait_for_timeout(600); a = E(OVER, "card"); E("__cta.closeCard()")
+        E("()=>{const v=__cta.vb,r=__cta.STN.get('40380');v.y=r.xy[1]-v.h*.9;__cta.openStationPop(r)}"); pg.wait_for_timeout(600); b = E(OVER, "spop"); E("__cta.closeStationPop()")
+        check("cards stop above the map's credit", not a and not b, f"train {a}, station {b}")
         photos = []; pg.on("request", lambda r: photos.append(r.url) if "nationalmap" in r.url else None)
         pg.keyboard.press("s"); pg.wait_for_timeout(800)
         check("satellite asks for the photos in view, each once", 0 < len(photos) < 150 and len(set(photos)) == len(photos), f"{len(photos)} photos")
