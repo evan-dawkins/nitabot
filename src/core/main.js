@@ -3,7 +3,7 @@ applySat();
    MAIN LOOP
    ===================================================================== */
 FIT_W=fitAll().w;vb=fitAll();applyVB();syncZoom();
-let lastFrame=performance.now(),labelT=0,cardT=0,statusT=0,lastVB="",lastMarkW=-1;
+let lastFrame=performance.now(),labelT=0,cardT=0,statusT=0,lastVB="",lastMarkW=-1,lastTw="";
 /* the L fades out as you zoom out: fully faded by the zoom where Elburn and Big Timber Rd (Metra's far west) are both
    on screen from the Chicago view, starting at 70% of that zoom (never closer than the Chicago view itself). Its
    track goes to a faint ghost (context); its trains, stations, links and labels all the way (they stop taking clicks
@@ -75,7 +75,7 @@ function frame(now){
   waterFrame(now);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
-    document.documentElement.style.setProperty("--tw",twPx().toFixed(2)+"px");
+    {const w=twPx().toFixed(2)+"px";if(w!==lastTw)document.documentElement.style.setProperty("--tw",lastTw=w)}
     if(Math.abs(vb.w-lastMarkW)>1e-6){lastMarkW=vb.w;updateMarkers()}
     placeStations();positionLabels()}
   labelT-=dt;if(labelT<=0&&labelsDirty&&!camAnim){labelT=chasing?.4:.12;labelsDirty=false;renderLabels()}   // during a camera glide labels just ride along; re-placed when it lands

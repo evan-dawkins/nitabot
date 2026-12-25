@@ -59,8 +59,8 @@ function chaseHeading(t,now){const r=t.L.routes[t.ri],p=poseAt(r,curS(t,now)),L=
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
 function rideVB(t){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),(glOn?rideWidth():Math.max(MIN_W*3,FIT_W*.24))*(chase&&chase.zf||1))),h=w*H/W,k=w/W;let sx=W/2,sy=lowRide()?H/2+W*.05:H*.62;   // wide enough to keep the neighbouring stations and streets in view
   if(isNarrow()){const I=uiInsets();                                 // phone: keep the train in the open map, clear of its card
-    if(sideSheet()){const cwid=(card.offsetWidth||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
-    else{const sh=card.classList.contains("on")&&card.offsetHeight?card.offsetHeight:220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
+    if(sideSheet()){const cwid=(cardSize()[0]||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
+    else{const sh=card.classList.contains("on")&&cardSize()[1]||220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
   return{x:t.shown[0]-sx*k,y:t.shown[1]-sy*k,w,h}}
 function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||spopRec||document.body.classList.contains("boardsheet")}
 function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:now};return}wakeOn();

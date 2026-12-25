@@ -128,7 +128,7 @@ function bundleGap(upp){const tw=twPx(),z=FIT_W/(upp*cw()),k=Math.max(0,Math.min
   return Math.min(.9,Math.max(Math.min(tw,.25/upp),(tw+.8)*k)*upp)}
 function placeNetwork(){
   const upp=vb.w/cw(),g=bundleGap(upp);
-  for(const key of ORDER)for(const r of LINES[key].routes){offsetLine(r.anc,r.slot,g,r.off);
+  for(const key of ORDER)for(const r of LINES[key].routes){offsetLine(r.anc,r.slot,g,r.off);if(glOn)continue;   // the graphics card draws the tracks: these copies are hidden
     const d="M"+r.off.map(p=>p[0].toFixed(2)+","+p[1].toFixed(2)).join("L");r.el.setAttribute("d",d);r.cel.setAttribute("d",d);if(r.sel)r.sel.setAttribute("d",d)}
   for(const rec of STATIONS){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const q of rec.inst){q.xy=alongOff(q.r,q.d);x0=Math.min(x0,q.xy[0]);y0=Math.min(y0,q.xy[1]);x1=Math.max(x1,q.xy[0]);y1=Math.max(y1,q.xy[1])}

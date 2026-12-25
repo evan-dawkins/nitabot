@@ -45,8 +45,8 @@ function layoutLabels(){
   for(const x of XLINKS){if(focusKey&&!x.a.lines.has(focusKey)&&!x.b.lines.has(focusKey))continue;segs.push([toS(x.a.xy),toS(x.b.xy),"xlink"])}   // labels keep off the transfer links too
   // a coarse screen grid over the track, so a label checks only the track near it (NITABot has ~4x CTABot's track)
   const GC=48,sgrid=new Map();
-  segs.forEach((s,i)=>{const x0=Math.floor(Math.min(s[0][0],s[1][0])/GC),x1=Math.floor(Math.max(s[0][0],s[1][0])/GC),
-    y0=Math.floor(Math.min(s[0][1],s[1][1])/GC),y1=Math.floor(Math.max(s[0][1],s[1][1])/GC);
+  segs.forEach((s,i)=>{const x0=Math.floor(Math.max(-M,Math.min(s[0][0],s[1][0]))/GC),x1=Math.floor(Math.min(W+M,Math.max(s[0][0],s[1][0]))/GC),   // the screen only: in a tilted ride, track behind the camera is thousands of squares away
+    y0=Math.floor(Math.max(-M,Math.min(s[0][1],s[1][1]))/GC),y1=Math.floor(Math.min(H+M,Math.max(s[0][1],s[1][1]))/GC);
     for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const k=gx*100003+gy;let c=sgrid.get(k);if(!c)sgrid.set(k,c=[]);c.push(i)}});
   const segsNear=(b,pad)=>{const out=new Set();for(let gx=Math.floor((b.x0-pad)/GC);gx<=Math.floor((b.x1+pad)/GC);gx++)
     for(let gy=Math.floor((b.y0-pad)/GC);gy<=Math.floor((b.y1+pad)/GC);gy++){const c=sgrid.get(gx*100003+gy);if(c)for(const i of c)out.add(i)}
@@ -141,5 +141,4 @@ L.t.setAttribute("font-size",(LFS(d.rec.tier)*fs).toFixed(2));}
 function positionLabels(){
   for(const id of prevShown){const L=labelEls.get(id);
     const q=scr(L.rec.xy);
-    L.t.setAttribute("x",(q[0]+L.dx).toFixed(1));
-    L.t.setAttribute("y",(q[1]+L.dy).toFixed(1));}}
+    L.t.setAttribute("transform",`translate(${(q[0]+L.dx).toFixed(1)} ${(q[1]+L.dy).toFixed(1)})`);}}   // moved, not laid out again

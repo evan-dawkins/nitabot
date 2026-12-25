@@ -38,7 +38,8 @@ function trainModels(THREE){
   function parts(L){let p=made.get(L.key);if(p)return p;
     if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
     made.set(L.key,p);return p}
-  return L=>{const{len,cars}=CAR3[L.sys],train=new THREE.Group,flat=new THREE.PlaneGeometry(len+1,4.9);
+  const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
+  return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
     parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,lit),sh=new THREE.Mesh(flat,shade);if(L.sys!=="metra"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
     return train}}
