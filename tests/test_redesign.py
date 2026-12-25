@@ -81,10 +81,13 @@ def main():
             cdp = ctx.new_cdp_session(pg); n = {"v": None}
             cdp.on("LayerTree.layerTreeDidChange", lambda e: n.__setitem__("v", len(e.get("layers") or [])))
             cdp.send("LayerTree.enable"); pg.wait_for_timeout(500); before = n["v"]
-            E("()=>{for(const t of __cta.trains){t.g.classList.remove('ping');void t.g.getBBox();t.g.classList.add('ping')}}"); pg.wait_for_timeout(200)
-            during = n["v"]; ring = E("getComputedStyle(__cta.trains[0].g.querySelector('.ring')).r")
+            E("()=>{for(const t of __cta.trains){t.g.classList.remove('ping');void t.g.getBBox();t.g.classList.add('ping')}}")
+            # watched over the whole ping (1.4 s): software graphics can take longer than any one pause to paint a frame
+            ring = E("""()=>new Promise(ok=>{const q=__cta.trains[0].g.querySelector('.ring'),end=performance.now()+1400;let m=0;
+              (function f(){m=Math.max(m,parseFloat(getComputedStyle(q).r)||0);performance.now()<end?requestAnimationFrame(f):ok(m)})()})""")
+            during = n["v"]
             check(f"{theme}: signal ping adds no compositor layers (tracks aren't re-rasterised)", before is not None and during <= before and before < 40, f"{before} -> {during}, ring r {ring}")
-            check(f"{theme}: the ping still animates", ring not in ("7px", "0px", ""), ring)
+            check(f"{theme}: the ping still animates", ring > 7.5, f"grows to {ring:.0f}px")
             cdp.send("LayerTree.disable")
             check(f"{theme}: no page errors", not errs, "; ".join(errs[:3]))
             ctx.close()

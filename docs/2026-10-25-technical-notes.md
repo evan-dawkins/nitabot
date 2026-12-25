@@ -35,6 +35,8 @@ More suites (each about a minute):
 python3 tests/test_positions.py      # train-position rules: held jumps, confirmations, blips, stale, hidden, recovery
 python3 tests/test_health_alerts.py  # Metra feed health (subtle mark, banner, recovery) and alert filters
 python3 tests/test_redesign.py       # drag never selects, crisp pings, transfers, state lines, welcome guide, favicon
+python3 tests/test_map_layers.py     # lake glints, satellite sharpness and reloading
+python3 tests/test_newmap.py         # the map: lines up with the markers, 3D trains, backgrounds, rides, and what happens without a graphics card
 ```
 
 The tests run headless Chromium against a **mock** Worker with fake trains. They prove the page works with data shaped like the Worker's, not that the live feeds work. Screenshots land in `tests/out/`.
@@ -54,11 +56,19 @@ The tests run headless Chromium against a **mock** Worker with fake trains. They
 | `voice/cta/` | Kokoro voice clips | `tools/build_voice.py` |
 | `voice/metra/` | Kokoro voice clips (recorded for MetraBot) | `tools/build_voice_metra.py` |
 
-Data: Chicago Transit Authority; Metra; US Census Bureau TIGER/Line and cartographic boundary files; OpenStreetMap contributors (ODbL); USDA and USGS The National Map (satellite imagery).
+Data: Chicago Transit Authority; Metra; US Census Bureau TIGER/Line and cartographic boundary files; OpenStreetMap contributors (ODbL); OpenFreeMap and OpenMapTiles (street map); USDA and USGS The National Map (satellite imagery).
+
+### The map
+
+MapLibre GL draws the land, water, streets and photos and three.js the tracks, tails and 3D trains, in one canvas under the SVG that holds the stations, names, markers and every tap (`src/layers/glmap.js`). The page's own camera (`vb`, `ROT`, `PITCH`) decides what's on screen; MapLibre is told where to look each frame. The SVG can still draw the lines and land, for the second or two while the libraries load and if the graphics card gives up. Both libraries are copies in `vendor/` (MapLibre GL JS 5.24.2, BSD; three.js r180, MIT), so nothing new is loaded from a CDN.
+
+The street map is OpenFreeMap's Positron style (OpenStreetMap data, free, no key), asked for only when someone picks it. If it doesn't answer, the page says so and shows the drawn map.
+
+3D cars appear from about zoom 13.4, only for trains whose position and direction are sure; the rest keep their sign in grey or dashes. Every train gets the same number of cars, because neither feed gives a length.
 
 ### Geography
 
-Everything is projected the same way (`tools/build_layout.py`): equirectangular around 42.25 N, 88.20 W, 30 map units per km, from WGS84 latitude/longitude. Nothing is moved to make the map tidier: lines that share track are drawn side by side (a few metres apart on the ground, a line width apart on screen), and that offset is the only change. State lines come from Census outlines (`data/states.json`); the build records how far they sit from Census TIGER town edges (median 27 m on the Indiana line, 52 m on the Wisconsin line; the Action also measures them against census.gov's 1:500k file, saved as vs_census_m. That file isn't the source because it cuts Wolf Lake out of both states, leaving a gap in the Illinois-Indiana line). Where a state line runs into Lake Michigan, the lake is drawn over it. Attribution for all of it is in the line above; Census data is public domain, the @unitedstates copy is CC0, OpenStreetMap is ODbL.
+Everything is projected the same way (`tools/build_layout.py`): equirectangular around 42.25 N, 88.20 W, 30 map units per km, from WGS84 latitude/longitude. The page then moves it all onto Web Mercator as it loads (`network.js`), so it fits map tiles exactly. Nothing is moved to make the map tidier: lines that share track are drawn side by side (a few metres apart on the ground, a line width apart on screen), and that offset is the only change. State lines come from Census outlines (`data/states.json`); the build records how far they sit from Census TIGER town edges (median 27 m on the Indiana line, 52 m on the Wisconsin line; the Action also measures them against census.gov's 1:500k file, saved as vs_census_m. That file isn't the source because it cuts Wolf Lake out of both states, leaving a gap in the Illinois-Indiana line). Where a state line runs into Lake Michigan, the lake is drawn over it. Attribution for all of it is in the line above; Census data is public domain, the @unitedstates copy is CC0, OpenStreetMap is ODbL.
 
 ### Transfers
 
@@ -83,12 +93,12 @@ Steps 1–3 are done (2026-10-25).
 
 ## Dashboard mode (`?dashboard`)
 
-Added 2026-10-31 for Desk Glance, Evan's desk display, which frames `index.html?dashboard` as one slide of a slideshow. Without `?dashboard` nothing changes. With it:
+Added 2026-10-31 for Desk Glance, Evan's desk display, which frames `index.html?dashboard` as one slide of a slideshow. With it:
 - **Metra only:** the 'L' is held at its faded ghost, and the train of the moment only rides Metra trains.
 - **No interface:** no controls, welcome guide, hints, sound or voice, and always dark.
 - **Talks to the frame:** each `{type:"nitabot:ride"}` message from the frame starts a new ride from the whole map, never the train before, a little closer in than the site's own ride. Once a second the page sends the frame `{type:"nitabot:state"}`: how many Metra trains can be ridden, when Metra last answered, and the ridden train's line, number, destination, next stop, minutes away and delay. Desk Glance draws its own card from that and skips the slide when nothing can be ridden.
 
-Code is in `src/core/dashboard.js`, plus one-line `DASH` checks in `prologue.js`, `camera.js`, `checkins.js`, `chase.js` and `main.js`, and the CSS at the end of `styles.css`. Tests: `python3 tests/test_dashboard.py`.
+Since 2026-12-24 this lives only in `classic.html`, the page frozen as it was that day (`src/classic/page.html`): `index.html?dashboard` forwards there, so Desk Glance needs no change. Tests: `python3 tests/test_dashboard.py`.
 
 ## Request budget
 

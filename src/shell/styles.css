@@ -379,7 +379,7 @@ body.idle .console,body.idle .zoom,body.idle #helpBtn,body.idle .ibtn{opacity:.3
 /* ambient mode: the controls leave; the map, the name, Live and the data-as-of stamp stay */
 .mark .tools,.abtn,#board,#fstrip{transition:opacity 1.2s ease}
 body.ambient .console,body.ambient .zoom,body.ambient .mark .tools,body.ambient .abtn,body.ambient #board,body.ambient #fstrip,
-body.ambient #satcred,body.ambient #tip{opacity:0!important;pointer-events:none}
+body.ambient:not(.streetmode) #satcred,body.ambient #tip{opacity:0!important;pointer-events:none}
 body.ambient .top{border-bottom-color:transparent}
 .top{transition:border-color 1.2s ease,background-color 1.2s ease}
 @media (max-width:760px){body.ambient .top{background:transparent}
@@ -392,6 +392,11 @@ body.ambient .top{border-bottom-color:transparent}
 #ridecap .rc-k{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
 #ridecap .rc-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ridecap .rc-t b{font-weight:700}
+#ridecap .rc-m{flex:1;min-width:0;display:grid;gap:4px}
+#ridecap .rc-l{display:flex;align-items:center;gap:9px;min-width:0}
+#ridecap .rc-n{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}   /* the next stops, with minutes away */
+#ridecap .rc-s{display:flex;gap:6px;min-width:0} #ridecap .rc-s span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ridecap .rc-s b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #ridecap button{height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--edge);background:var(--panel2);font-size:13px;font-weight:600;cursor:pointer;flex:none}
 #ridecap button:hover{background:var(--pressed)}
 #ridecap .rc-x{width:28px;padding:0;font-size:17px;color:var(--muted)}
@@ -576,24 +581,8 @@ body.satmode .stateline{stroke:#fff;opacity:.75} body.satmode .stname{fill:#fff;
 :root[data-theme="light"] .stlbl{fill:#4E5F72}
 .shore{fill:none;stroke:var(--shore);stroke-width:1.8;vector-effect:non-scaling-stroke}
 .lakelbl{font-family:var(--sans);font-size:30px;font-weight:600;fill:var(--lakelbl);letter-spacing:.42em}
-/* lake water: slow drifting glints + a few soft ripples. They fade in and out as they drift, so nothing pops.
-   Glints update ~12x a second (steps) because the motion is slow; that keeps the long-running cost low. */
-.water{pointer-events:none}
-/* (geometry and fill/stroke opacity, not transform/opacity: see the ping note below; 360 glints used to sit in
-   360 compositor layers all the time) */
-.wv{fill:none;stroke:var(--wave);stroke-width:1.4px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
-  fill-opacity:0;stroke-opacity:0;animation:wv var(--dur,16s) steps(24) var(--dl,0s) infinite both}
-.wv.dot{fill:var(--wave);stroke:none}
-.wv.ring{fill:none;stroke-width:1px}
-@keyframes wv{
-  0%{fill-opacity:0;stroke-opacity:0;cx:0;cy:0}
-  25%{fill-opacity:calc(var(--a) * var(--wmul));stroke-opacity:calc(var(--a) * var(--wmul));cx:9px;cy:-1.6px}
-  50%{fill-opacity:calc(var(--a) * var(--wmul) * .7);stroke-opacity:calc(var(--a) * var(--wmul) * .7);cx:18px;cy:0}
-  75%{fill-opacity:calc(var(--a) * var(--wmul));stroke-opacity:calc(var(--a) * var(--wmul));cx:27px;cy:1.6px}
-  100%{fill-opacity:0;stroke-opacity:0;cx:36px;cy:0}}
-.rp{fill:none;stroke:var(--wave);stroke-width:1.1px;vector-effect:non-scaling-stroke;stroke-opacity:0;
-  animation:rp var(--dur,14s) linear var(--dl,0s) infinite both}
-@keyframes rp{0%{stroke-opacity:0;r:1.5px}18%{stroke-opacity:calc(.55 * var(--wmul))}100%{stroke-opacity:0;r:15.6px}}
+/* lake water: glints and ripples, drawn by waterFrame in layers/basemap.js */
+#water{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .track{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:var(--tw);
   transition:opacity .35s}
 /* stations: ordinary = ring in the line's colour; transfer = white pill/disc with a dark outline (wayfinding style);
@@ -642,26 +631,6 @@ body.ambient .lbl{fill:var(--muted)} body.ambient .lbl.t2{display:none}
 .train .case{fill:none;stroke:var(--bg);stroke-width:4.6;stroke-linejoin:round}
 .train:not(.known) .case.a,.train.known .case.d{display:none}
 .train .body{stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}   /* ink rim: the train reads as a thing on the line, not part of it */
-/* cute trains: a small train seen from above, in the line's colour with a shiny roof and headlight; it sways gently only while really moving */
-.train .car{display:none}
-body.cute .train.known .car{display:inline} body.cute .train .body.arrow,body.cute .train .case.a{display:none!important}
-/* the rest of a cute train (the pair's second car, Metra's coaches): shown only close in, and only while the direction is known */
-.train .tcar{display:none}
-body.cute .train.known:not(.solo) .tcar{display:inline}
-/* a small puff as a train pulls into a station, and a soft glow on the one you picked. cx, cy, r and fill-opacity animate in the
-   normal paint (no transform or opacity animation, see the ping note below) */
-.train .pf{fill:#fff;fill-opacity:0;stroke:none;display:none}
-body.cute .train.known.puffing .pf{display:inline;animation:puff 1s ease-out both}
-.train .pfb{animation-delay:.12s!important}.train .pfc{animation-delay:.24s!important}
-@keyframes puff{0%{cx:-4px;cy:-3px;r:1.4px;fill-opacity:0}18%{fill-opacity:.8}100%{cx:-9px;cy:-15px;r:5px;fill-opacity:0}}
-body.cute .train.sel .glow{opacity:.3}
-.car .shell{fill:#D7DDE3;stroke:var(--bg);stroke-width:1.3;stroke-linejoin:round}
-:root[data-theme="light"] .car .shell{fill:#C9D1D9}
-.car .win{fill:#26384A} .car .lamp{fill:#FFE7A3} .car .door{fill:#B9C2CB}
-.car .wh{fill:#3A4652;stroke:var(--bg);stroke-width:.8;transform-box:fill-box;transform-origin:center}
-.car .wh line{stroke:#C9D1D9;stroke-width:.9}
-.train.roll .car .wh{animation:wheel .55s linear infinite}
-@keyframes wheel{to{transform:rotate(360deg)}}
 #styleBtn svg{width:16px;height:16px} #styleBtn svg path,#styleBtn svg circle{stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #styleBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 /* the ping grows its radius, not a CSS transform: a transform or opacity animation on an SVG element makes Chrome
@@ -769,7 +738,6 @@ button{touch-action:manipulation}
 @media (hover:none){ #tip{display:none} }
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease}
 @media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
-@media (prefers-reduced-motion:reduce){.wv{fill-opacity:calc(.3 * var(--wmul));stroke-opacity:calc(.3 * var(--wmul))}}
 @media (pointer:coarse){#helpBtn,.ibtn,#card .x,.fl,#intro .x,.ctog,#sndnote .sn-x,#hint .hx{position:relative}
   #helpBtn::after,.ibtn::after{content:"";position:absolute;inset:-8px -3px}
   #card .x::after,#spop .x::after,#intro .x::after{content:"";position:absolute;inset:-11px}
@@ -787,7 +755,7 @@ button{touch-action:manipulation}
 .atsl{font-family:var(--sans);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-linejoin:round;pointer-events:none}
 .atsnum{font-family:var(--sans);font-weight:700;pointer-events:none}.atsbadge{pointer-events:none}
 .atsarrow{fill:var(--bg);stroke-width:1.8;stroke-linejoin:round}.atst.sel .atsarrow{fill:#FFD9D6}
-.atscar{display:none}body.cute .atscar{display:inline}body.cute .atsarrow{display:none}
+.atscar{display:none}body.signs .atscar{display:inline}body.signs .atsarrow{display:none}
 #spop .atsb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;font-size:13px;font-weight:700;margin-right:7px;vertical-align:-2px}
 #spop .atssub{font-size:12.5px;color:var(--muted);align-self:center;margin-left:4px}
 #spop .atsnote{margin-top:10px}
@@ -803,6 +771,17 @@ button{touch-action:manipulation}
 #intro .sib{font-size:14.5px;color:var(--muted);margin:0 0 14px}
 #intro .sib a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--faint)}
 #intro .sib a:hover{border-bottom-color:var(--ink)}
+/* the new trains: a sign in the line's colour; stale and being-checked ones get the same grey and dashes as every marker */
+.train .badge{display:none} body.signs .train .badge{display:inline}
+body.signs .train>.body,body.signs .train>.case,body.signs .train>.halo,body.signs .train>.glow,body.signs .train .arrow,body.signs .train .case.a{display:none!important}
+.badge .code{font-family:var(--sans);font-weight:700;pointer-events:none} .train.stale .badge .code{fill:var(--stalec)}
+.train:not(.known) .nose{display:none} .badge .case{stroke-width:4}
+body.streetmode .stlbl,body.streetmode .stateline{display:none} body.streetmode #satcred{opacity:1!important} #satcred a{color:inherit;pointer-events:auto}
+/* the new map (layers/glmap.js) draws the land, water and tracks underneath; #map keeps the stations, trains and names */
+#gl{position:absolute;inset:0;pointer-events:none} #gl canvas{position:absolute;left:0;top:0}
+.maplibregl-canary{background-color:salmon}   /* tells MapLibre its styles are here */
+body.gl #map>rect,body.gl .town,body.gl .city,body.gl .grid,body.gl .stateline,body.gl .lake,body.gl .shore,body.gl .track,body.gl .trail,body.gl .sat,
+body.gl .atscase,body.gl .atstrk,body.gl.chasing .stname,body.gl.chasing .radar{display:none!important}
 .sat{display:none;filter:brightness(.72) saturate(.85)}
 body.satmode .sat{display:inline}
 :root[data-theme="light"] .sat{filter:brightness(.97) saturate(.9)}
@@ -813,8 +792,3 @@ body.satmode .town,body.satmode .city,body.satmode .grid{display:none}
 #satcred[hidden]{display:none}
 @media (max-width:760px){#satcred{left:10px;transform:none;bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:360px){#satBtn{display:none}}
-/* dashboard mode (?dashboard, see core/dashboard.js): the map alone; Desk Glance draws its own card */
-body.dash .top,body.dash .console,body.dash .zoom,body.dash #board,body.dash #fstrip,body.dash #ridecap,body.dash #card,
-body.dash #spop,body.dash #notice,body.dash #sndnote,body.dash #tip,body.dash #mbanner,body.dash #apanel,body.dash #sndmenu,
-body.dash #search,body.dash #intro,body.dash #introVeil,body.dash #welcome,body.dash #hint,body.dash #satcred{display:none!important}
-body.dash{cursor:none}

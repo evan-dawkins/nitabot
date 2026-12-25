@@ -21,7 +21,7 @@ jobs:
       - run: python tools/build_layout.py         # stops here (nothing saved) if anything doesn't add up
       - name: Save it if the stations changed
         run: |
-          git add data/stations.json data/network.json index.html
+          git add data/stations.json data/network.json index.html classic.html
           if git diff --cached --quiet; then echo "Stations unchanged."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

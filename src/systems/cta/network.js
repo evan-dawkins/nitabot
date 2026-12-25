@@ -10,6 +10,21 @@
      slot  where the line sits in a shared-track bundle on each piece of anc (0 = centre, ±0.5, ±1, ...)
    ===================================================================== */
 /*NET:BEGIN*/const NET=null;/*NET:END*/
+/* The map's own projection. network.json is plain (evenly spaced latitudes) and map tiles are Web Mercator, so the whole
+   network is moved onto Web Mercator as it loads: same width, north-south stretched by under 1%. */
+const PJ=NET.proj,MS=111.32*180/Math.PI*PJ.cos*PJ.k,mercLat=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
+const latY=lat=>MS*(mercLat(PJ.lat0)-mercLat(lat));
+const yLat=y=>Math.atan(Math.sinh(mercLat(PJ.lat0)-y/MS))*180/Math.PI;
+const plainY=y=>latY(PJ.lat0-y/(110.54*PJ.k));                             // a y from network.json -> this page's y
+{
+  const pts=a=>{for(const p of a)p[1]=plainY(p[1])},box=b=>{b.y0=plainY(b.y0);b.y1=plainY(b.y1)};
+  const track=(p,ds)=>{const len=()=>{let c=0;return p.map((q,i)=>c+=i?Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):0)},a=len();pts(p);const b=len();
+    return ds.map(d=>{let i=1;while(i<a.length-1&&a[i]<d)i++;return b[i-1]+(b[i]-b[i-1])*(d-a[i-1])/((a[i]-a[i-1])||1)})};   // each stop keeps its spot on the track
+  for(const k in NET.lines)for(const r of NET.lines[k].routes)r.ds=track(r.anc,r.ds);
+  if(NET.ats){NET.ats.ds=NET.ats.tracks.map((p,i)=>track(p,NET.ats.ds[i]));pts(NET.ats.stations.map(s=>s.xy))}
+  const B=NET.base;B.lake.forEach(pts);for(const t of B.towns){t.rings.forEach(pts);if(t.label)pts([t.label])}
+  (B.states||[]).forEach(s=>pts(s.pts));pts((B.state_names||[]).map(s=>s.xy));
+  box(NET.world);if(NET.home)box(NET.home);box(NET.box)}
 const WORLD={x0:NET.world.x0,y0:NET.world.y0,x1:NET.world.x1,y1:NET.world.y1};            // how far the camera can go: every CTA and Metra station, plus a margin
 const HOME=NET.home||WORLD;                                                // the view the map opens on: Chicago and the L
 const BOX=NET.box;                                                         // what the base map (lake, towns) covers: wider, so its edges stay off-screen

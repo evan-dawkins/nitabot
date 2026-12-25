@@ -79,7 +79,7 @@ if(ATS){(()=>{
     const tg=el("g",{class:"atst"},tG),inner=el("g",{},tg);
     el("circle",{class:"atshit",r:15},tg);
     el("path",{class:"atsarrow",d:"M10,0 L-5.6,6.4 L-2.6,0 L-5.6,-6.4 Z",stroke:ATS_RED},inner);   // hollow: not a real position
-    const car=el("g",{class:"atscar"},inner);                       // cute style: a white three-car people mover
+    const car=el("g",{class:"atscar"},inner);                       // with the new trains: a white three-car people mover
     el("rect",{x:-13,y:-3.9,width:26,height:7.8,rx:2.6,fill:"#000",opacity:.2},car);
     for(const x of[-12,-3.6,4.8]){el("rect",{x,y:-3.2,width:8,height:6.4,rx:1.8,fill:"#F6F8FA",stroke:ATS_RED,"stroke-width":.9,"stroke-dasharray":"2 1.2"},car)}
     el("rect",{x:-11,y:-.6,width:22.6,height:1.2,rx:.6,fill:ATS_RED,opacity:.8},car);
@@ -119,10 +119,11 @@ if(ATS){(()=>{
         s.lbl.setAttribute("x",bx.toFixed(3));s.lbl.setAttribute("y",by.toFixed(3));
         s.lbl.style.fontSize=fs.toFixed(3)+"px";s.lbl.style.strokeWidth=(3.2*k).toFixed(3)+"px"}
     }
-    const zf=Math.log2(Math.max(1,FIT_W/w)),ks=k*(cuteTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3)),u=clockS();
+    const zf=Math.log2(Math.max(1,FIT_W/w)),ks=k*(newTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3)),u=clockS();
+    for(const s of S)standUp(s.g,s.xy);
     for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.rec.xy=[p.x,p.y];
-      const tf=`translate(${p.x.toFixed(2)},${p.y.toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
-      const rs=`rotate(${(p.ang*180/Math.PI).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
+      const q=seen(t.rec.xy),tf=`translate(${q[0].toFixed(2)},${q[1].toFixed(2)}) scale(${(ks*q[2]).toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
+      const rs=`rotate(${seenAng(p.ang).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
       t.g.classList.toggle("sel",spopRec===t.rec)}
   };
   function pickTrain(tgt,e,touchy){

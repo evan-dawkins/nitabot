@@ -2,9 +2,9 @@
    CHRISTMAS (December 24 and 25, Chicago time, every year)
    Snow, header lights, Santa hats and a greeting on the lake. Looks only, and self-contained: it reads `trains` (to hang
    a hat in each marker) and adds or removes its own elements. To drop the theme, delete src/holiday/ and its two lines in PARTS.
-   ?xmas=1 forces it on and ?xmas=0 off. ?dashboard never shows it.
+   ?xmas=1 forces it on and ?xmas=0 off. Desk Glance shows classic.html, frozen without it.
    ===================================================================== */
-if(!DASH){
+{
   const force=new URLSearchParams(location.search).get("xmas");
   const chiDay=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"numeric",day:"numeric"});
   const isXmas=()=>force==="1"||force!=="0"&&/^12\/2[45]$/.test(chiDay.format(new Date()));
@@ -45,7 +45,12 @@ if(!DASH){
     const g=t.xhat=el("g",{class:"xhat"},t.inner);
     el("path",{class:"r",d:"M-2,-5.2Q-9.5,-5 -13.6,1.4Q-8,.6 -2,5.2Z"},g);
     el("rect",{class:"w",x:-3.6,y:-6.3,width:3.4,height:12.6,rx:1.7},g);
-    el("circle",{class:"w",cx:-13.8,cy:1.8,r:2.1},g)}}
+    el("circle",{class:"w",cx:-13.8,cy:1.8,r:2.1},g);
+    if(t.badge)santa(el("g",{transform:`translate(${t.plate[0]-18} ${-t.plate[1]-10.5})`},t.xhat2=el("g",{class:"xhat"},t.badge)))}}      // on a sign it sits upright, like the one in the header
+  function santa(p){const h=el("g",{transform:"rotate(-16 10 11)"},p);
+    el("path",{class:"r",d:"M4,11.5Q6,3 13,1.6Q18.5,2.4 20,8Q17,6.4 15.6,7.2Q17,9 17,11.5Z"},h);
+    el("rect",{class:"w",x:2.4,y:10.4,width:16,height:3.8,rx:1.9},h);
+    el("circle",{class:"w",cx:20,cy:8.6,r:2.1},h)}
 
   function setXmas(want){
     if(want===on)return;on=want;
@@ -53,17 +58,14 @@ if(!DASH){
       const lights=document.createElement("i");lights.className="xlights";lights.setAttribute("aria-hidden","true");
       document.querySelector(".top").append(lights);
       const hat=el("svg",{class:"xhat",viewBox:"0 0 21 17","aria-hidden":"true"},document.querySelector(".mark b"));
-      const h=el("g",{transform:"rotate(-16 10 11)"},hat);
-      el("path",{class:"r",d:"M4,11.5Q6,3 13,1.6Q18.5,2.4 20,8Q17,6.4 15.6,7.2Q17,9 17,11.5Z"},h);
-      el("rect",{class:"w",x:2.4,y:10.4,width:16,height:3.8,rx:1.9},h);
-      el("circle",{class:"w",cx:20,cy:8.6,r:2.1},h);
+      santa(hat);
       bits=[lights,hat];
       const lake=document.querySelector(".lakelbl");                       // the greeting is written on the water, just offshore of the lake's name
       if(lake){const m=lake.cloneNode();m.setAttribute("class","xmerry");m.setAttribute("dy","-44");m.textContent="Merry Christmas";lake.after(m);bits.push(m)}
       hatTrains();hatTimer=setInterval(hatTrains,2000)}                    // new trains get theirs within 2 seconds
     else{
       clearInterval(hatTimer);for(const b of bits)b.remove();bits=[];
-      for(const t of trains)if(t.xhat){t.xhat.remove();t.xhat=null}}
+      for(const t of trains)if(t.xhat){t.xhat.remove();t.xhat=null;if(t.xhat2)t.xhat2.remove()}}
     syncSnow()}
 
   calm.addEventListener("change",syncSnow);

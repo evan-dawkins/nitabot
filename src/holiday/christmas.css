@@ -18,6 +18,6 @@
 .train.known:not(.stale):not(.held) .xhat{display:inline}
 /* a transform on a still element, never animated: it adds no compositor layer */
 .train .xhat{transform:translate(-4px,0) scale(.85)}
-body.cute .train .xhat{transform:translate(4px,0) scale(.72)}
+.train .badge .xhat{transform:none} body.signs .train .xhat:not(.badge .xhat){display:none!important}
 .xmerry{font-family:var(--sans);font-size:21px;font-weight:600;font-style:italic;fill:var(--lakelbl);letter-spacing:.06em}
 body.chasing .xmerry{display:none}

@@ -15,7 +15,7 @@ function ctaFadeRange(){const v=fitAll(),cx=v.x+v.w/2,cy=v.y+v.h/2,r=v.h/v.w;let
   if(need.length)done=Math.max(...need.map(q=>Math.max(Math.abs(q.xy[0]-cx)*2,Math.abs(q.xy[1]-cy)*2/r)))*1.04;   // a little margin: on screen, not on the edge
   return[Math.max(FIT_W*1.05,done*.7),done]}
 addEventListener("resize",()=>{ctaFadeAt=null;ctaK=-1});
-function ctaFadeK(){if(DASH)return 1;if(focusKey&&!isMetra(focusKey))return 0;if(!ctaFadeAt)ctaFadeAt=ctaFadeRange();
+function ctaFadeK(){if(focusKey&&!isMetra(focusKey))return 0;if(!ctaFadeAt)ctaFadeAt=ctaFadeRange();
   const[a,b]=ctaFadeAt;return Math.max(0,Math.min(1,(vb.w-a)/(b-a)))}
 function fadeCTA(){const k=+ctaFadeK().toFixed(3);if(k===ctaK)return;ctaK=k;const e=k*k*(3-2*k);
   const tr=(1-e*(1-CTA_GHOST)).toFixed(3),gone=(1-e).toFixed(3),off=e>.6;
@@ -34,11 +34,11 @@ let ambK=1;
 function frame(now){
   const dt=Math.min(.25,(now-lastFrame)/1000);lastFrame=now;
   moodFrame(dt);
-  const sNow=serverNow(),k=vb.w/cw();
+  const sNow=serverNow();
   // trains shrink when you zoom out (so the whole map isn't buried under them) and reach full size ~3 zoom steps in
   const ambT=document.body.classList.contains("ambient")?1.4:1;   // ambient: the trains are what you watch from across the room
   if(ambK!==ambT){ambK=reduceMotion()?ambT:ambK+(ambT-ambK)*Math.min(1,dt*2.2);if(Math.abs(ambT-ambK)<.004)ambK=ambT}
-  const zf=Math.log2(Math.max(1,FIT_W/vb.w)),tszB=cuteTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3),tsz=tszB*ambK,ks=k*tsz,solo=tszB<.8;   // zoomed far out a cute train is one car: the rest would only smear
+  const zf=Math.log2(Math.max(1,FIT_W/vb.w)),tszB=newTrains?Math.min(1,.72+.28*zf/2.5):Math.min(1,.75+.25*zf/3),tsz=tszB*ambK;
   for(const t of trains){
     const r=t.L.routes[t.ri],s=curS(t,now),p=poseAt(r,s);t.shown=[p.x,p.y];
     const stale=sNow-t.updated>STALE_AFTER;
@@ -47,30 +47,9 @@ function frame(now){
     const hide=t.held&&sNow-t.updated>HIDE_UNRESOLVED;                         // can't confirm where it is for 5 min: off the map
     if(hide!==!!t.hidden){t.hidden=hide;t.g.style.display=hide?"none":"";t.trail.g.style.display=hide?"none":"";if(hide&&selected===t)closeCard()}
     if(t.hidden)continue;
-    drawTrail(t,r,p,now,k);
+    t.pose=p;
     const known=t.dirSign!==0;
     if(t.known!==known){t.known=known;t.arrow.style.display=known?"":"none";t.dot.style.display=known?"none":"";t.g.classList.toggle("known",known)}
-    if(cuteTrains){const roll=known&&!stale&&now-t.segT0<t.segDur&&Math.abs(t.segTo-t.segFrom)>.01&&!t.dwell&&!reduceMotion();   // it sways only while it's really moving
-      if(roll!==t.roll){t.roll=roll;t.g.classList.toggle("roll",roll)}
-      t.mv=(t.mv||0)+((roll?1:0)-(t.mv||0))*(1-Math.exp(-dt/.35));if(t.mv<.02&&!roll)t.mv=0;   // eases in and out, so it settles as it stops at a station
-      const sw=t.mv?`translate(0 ${(.25*t.mv*Math.sin(now/45+t.phase)).toFixed(2)})`:"";
-      if(sw!==t.cbt){t.cbt=sw;sw?t.cb.setAttribute("transform",sw):t.cb.removeAttribute("transform")}   // an attribute, not a CSS animation (see the ping note in styles.css)
-      if(t.known&&t.dwell&&!t.wasDwell&&!stale&&!reduceMotion()&&now-(t.puffT||0)>4000){t.puffT=now;t.g.classList.add("puffing");clearTimeout(t.puffTO);t.puffTO=setTimeout(()=>t.g.classList.remove("puffing"),1000)}   // a little puff as it pulls in
-      t.wasDwell=t.dwell;
-      if(solo!==t.solo){t.solo=solo;t.g.classList.toggle("solo",solo)}}
-    const tf=`translate(${p.x.toFixed(2)},${p.y.toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
-    if(known){const want=(t.dirSign<0?p.ang+Math.PI:p.ang)*180/Math.PI;
-      if(t.rot==null||reduceMotion())t.rot=want;else{let d=((want-t.rot)%360+540)%360-180;t.rot+=Math.abs(d)<.3?d:d*(1-Math.exp(-dt/.09))}  // turn at bends over ~0.15 s
-      const rs=`rotate(${t.rot.toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}}
-    if(cuteTrains&&known&&!solo&&t.tcars){const sg=t.dirSign,tot=r.ac[r.ac.length-1];   // the cars behind follow the track, so the train bends round curves
-      for(let i=0;i<t.tcars.length;i++){const tc=t.tcars[i],dB=p.d-sg*tc.off*ks,on=dB>=0&&dB<=tot;
-        if(on!==tc.on){tc.on=on;tc.g.style.display=on?"":"none"}
-        if(!on)continue;
-        const q=alongOff(r,dB),ang=angAt(r,segAt(r.ac,dB)),deg=((sg<0?ang+Math.PI:ang)*180/Math.PI).toFixed(1);
-        const tf2=`translate(${((q[0]-p.x)/ks).toFixed(2)},${((q[1]-p.y)/ks).toFixed(2)}) rotate(${deg})`;
-        if(tf2!==tc.tf){tc.tf=tf2;tc.g.setAttribute("transform",tf2)}
-        const sw2=t.mv?`translate(0 ${(.25*t.mv*Math.sin(now/45+t.phase+(i+1)*.9)).toFixed(2)})`:"";
-        if(sw2!==tc.sw){tc.sw=sw2;sw2?tc.cb.setAttribute("transform",sw2):tc.cb.removeAttribute("transform")}}}
     const a=`${t.L.name} train${trainLabel(t)?", "+trainLabel(t).toLowerCase():""}, ${dirText(t)}${t.stale?", position out of date":t.held?", position being checked":""}`;
     if(a!==t.a11y){t.a11y=a;t.g.firstChild.textContent=a}
   }
@@ -83,15 +62,25 @@ function frame(now){
   }
   if(camAnim)camAnim(now);
   const chasing=chaseFrame(now,dt);
-  applyVB();atsFrame();satFrame();
-  const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4);
+  applyVB();const k=vb.w/cw();
+  for(const t of trains){if(t.hidden)continue;const p=t.pose,r=t.L.routes[t.ri];     // after the camera has moved, so trains and map move together
+    drawTrail(t,r,p,now,k);const at=seen(t.shown),ks=k*tsz*at[2],tf=`translate(${at[0].toFixed(2)},${at[1].toFixed(2)}) scale(${ks.toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
+    if(t.known){const want=(t.dirSign<0?p.ang+Math.PI:p.ang)*180/Math.PI;
+      if(t.rot==null||reduceMotion())t.rot=want;else{let d=((want-t.rot)%360+540)%360-180;t.rot+=Math.abs(d)<.3?d:d*(1-Math.exp(-dt/.09))}  // turn at bends over ~0.15 s
+      const rs=`rotate(${seenAng(t.rot*Math.PI/180).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs);
+        {const a=seenAng(t.rot*Math.PI/180)*Math.PI/180,[w,h]=t.plate,far=t.L.sys==="metra"?Math.min(w/Math.max(.01,Math.abs(Math.cos(a))),h/Math.max(.01,Math.abs(Math.sin(a)))):w;
+          t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
+    {const up=t.in3d?-34*near3d()/tsz:0,b=up?`translate(0 ${up.toFixed(1)})`:"";if(b!==t.lift){t.lift=b;b?t.badge.setAttribute("transform",b):t.badge.removeAttribute("transform")}}
+  }
+  waterFrame(now);atsFrame();satFrame();
+  const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     document.documentElement.style.setProperty("--tw",twPx().toFixed(2)+"px");
     if(Math.abs(vb.w-lastMarkW)>1e-6){lastMarkW=vb.w;updateMarkers()}
-    positionLabels()}
+    placeStations();positionLabels()}
   labelT-=dt;if(labelT<=0&&labelsDirty&&!camAnim){labelT=chasing?.4:.12;labelsDirty=false;renderLabels()}   // during a camera glide labels just ride along; re-placed when it lands
-  placeCard();placeStationPop();
-  cardT-=dt;if(cardT<=0){cardT=1;if(selected)renderCard();if(spopRec)renderStationPop();renderBoard()}
+  glFrame(now);placeCard();placeStationPop();
+  cardT-=dt;if(cardT<=0){cardT=1;if(selected)renderCard();if(chase&&chase.cap)renderRideCap(chase.t);if(spopRec)renderStationPop();renderBoard()}
   statusT-=dt;if(statusT<=0){statusT=1;refreshStatus();tickHeader();tickIdle();tickStrip();tickMood();arrivalsTick()}
   requestAnimationFrame(frame);
 }

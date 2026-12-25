@@ -4,7 +4,7 @@ that survive a failed refresh. Headless Chromium against the MOCK Worker (tests/
 
 Run from the repo root:   python3 tests/test_ambient_access.py
 """
-import json, os, sys
+import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_page as T
 from playwright.sync_api import sync_playwright
@@ -135,8 +135,8 @@ def main():
         E("__cta.startRide()"); pg.wait_for_timeout(4500)
         cap = E("[__cta.chaseCap,document.getElementById('ridecap').classList.contains('on'),document.getElementById('card').classList.contains('on'),document.getElementById('ridecap').innerText]")
         check("train of the moment: a slim caption, not the full card", cap[0] and cap[1] and not cap[2], cap[3].replace("\n", " ")[:90])
-        wide = E("__cta.vb.w/__cta.FIT_W")
-        check("the ride keeps the neighbourhood in view (wider than before)", wide > .15, f"{wide:.2f} of the Chicago view")
+        wide = E("__cta.vb.w/30")
+        check("the ride keeps the neighbourhood in view (2.5 km across or more)", wide > 2.4, f"{wide:.1f} km")
         pg.screenshot(path=os.path.join(T.OUT, "ride-caption.png"))
         pg.mouse.move(600, 400); pg.wait_for_timeout(1300)
         check("any input brings the controls back", not E("document.body.classList.contains('ambient')") and E("+getComputedStyle(document.querySelector('.console')).opacity") > .2)
@@ -146,6 +146,29 @@ def main():
         check("closing it ends the ride", not E("__cta.chase && ['in','ride'].includes(__cta.chase.phase)"))
         check("no page errors", not errs, "; ".join(errs[:3]))
         pg.context.close()
+        # the caption's next stops: 3 on a desktop, 2 on a phone; none when there are no predictions
+        now = int(time.time() * 1000)
+        stops = [{"next_sta_id": "", "station": f"Stop {i}", "arrives_at": now + i * 300000 + 20000} for i in range(1, 6)]
+        STOPS = "[...document.querySelectorAll('#ridecap.on .rc-s')].map(e=>e.textContent)"
+        for name, phone, n in (("desktop", False, 3), ("phone", True, 2)):
+            for sys_, pick in (("cta", "0"), ("metra", ".999")):
+                for follow in ((stops, []) if sys_ == "cta" else (stops,)):
+                    T.MOCK["follow"] = follow
+                    pg, errs = T.open_page(br, port, phone)
+                    pg.wait_for_function("__cta.trains.some(t=>t.L.sys==='metra') && __cta.trains.some(t=>t.L.sys!=='metra')", timeout=20000)
+                    pg.evaluate(f"Math.random=()=>{pick}"); pg.evaluate("__cta.startRide()"); pg.wait_for_timeout(5500)
+                    got = pg.evaluate(STOPS); on = pg.evaluate("__cta.chaseCap&&(__cta.chase.t.L.sys==='metra'?'metra':'cta')")
+                    if sys_ == "metra":
+                        want = pg.evaluate("""n=>{const t=__cta.chase.t,s=__cta.mTrips.find(x=>x.trip_id===t.cta.trip_id).stops;
+                            return Math.min(n,s.filter(x=>(x.arr||x.dep)*1000>Date.now()-45000).length)}""", n)
+                    else:
+                        want = n if follow else 0
+                    ok = on == sys_ and len(got) == want and all(g.endswith(" min") or g.endswith(" Due") for g in got) and not errs
+                    if sys_ == "cta" and follow:
+                        ok = ok and got[0].startswith("Stop 1 ")
+                    check(f"{name}, {sys_}: the caption lists {want or 'no'} next stops" + ("" if follow else " when there are no predictions"), ok, f"{on} {got} {errs[:2]}")
+                    pg.context.close()
+        T.MOCK["follow"] = []
         # the stamp stays fully on screen at every window width, also with a long warning in the status pill
         bad = []
         for w in (768, 834, 961, 1024, 1240, 1280, 1440, 1920):

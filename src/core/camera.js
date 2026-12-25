@@ -120,13 +120,12 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
-/* ---- arrows or cute trains (remembered in this browser) ---- */
-const styleBtn=$("styleBtn"),STYLE_KEY="nitabot.cuteTrains";
-let cuteTrains=(()=>{try{return localStorage.getItem(STYLE_KEY)==="1"}catch(_){return false}})();
-function applyStyle(){document.body.classList.toggle("cute",cuteTrains);styleBtn.setAttribute("aria-pressed",String(cuteTrains));
-  styleBtn.title=cuteTrains?"Back to arrows (C)":"Cute trains (C)";styleBtn.setAttribute("aria-label",cuteTrains?"Show trains as arrows":"Show trains as cute little trains");
-  if(!cuteTrains)for(const t of trains){t.roll=false;t.g.classList.remove("roll")}}
-styleBtn.onclick=e=>{e.stopPropagation();cuteTrains=!cuteTrains;try{cuteTrains?localStorage.setItem(STYLE_KEY,"1"):localStorage.removeItem(STYLE_KEY)}catch(_){}applyStyle()};
+/* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
+const styleBtn=$("styleBtn"),ARROWS_KEY="nitabot.arrows";
+let newTrains=(()=>{try{return localStorage.getItem(ARROWS_KEY)!=="1"}catch(_){return true}})();
+function applyStyle(){document.body.classList.toggle("signs",newTrains);styleBtn.setAttribute("aria-pressed",String(newTrains));
+  styleBtn.title=newTrains?"Show arrows (C)":"Show 3D trains (C)";styleBtn.setAttribute("aria-label",newTrains?"Show trains as arrows":"Show trains with line signs and 3D cars")}
+styleBtn.onclick=e=>{e.stopPropagation();newTrains=!newTrains;try{newTrains?localStorage.removeItem(ARROWS_KEY):localStorage.setItem(ARROWS_KEY,"1")}catch(_){}applyStyle()};
 /* ---- dark / light ---- */
 const themeBtn=$("theme");
 function setTheme(t){
@@ -134,7 +133,7 @@ function setTheme(t){
   const to=t==="dark"?"light":"dark";                         // the icon shows what it switches TO
   themeBtn.setAttribute("aria-label",`Switch to ${to} mode`);themeBtn.title=`Switch to ${to} mode (T)`;
 }
-setTheme(!DASH&&matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");   // dashboard: always dark, to match Desk Glance
+setTheme(matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
 themeBtn.onclick=e=>{if(e)e.stopPropagation();const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
   if(document.startViewTransition&&!reduceMotion())document.startViewTransition(()=>setTheme(next));else setTheme(next)};
 /* ---- ambient sound ----
@@ -150,7 +149,6 @@ const CI_KEY="nitabot.checkins";let ciOn=true;try{ciOn=localStorage.getItem(CI_K
 try{const v=localStorage.getItem(SND_KEY);if(SND_MODES.includes(v))sndMode=v;
   const l=localStorage.getItem(SND_KEY+"Last");if(SND_MODES.includes(l)&&l!=="off")sndLast=l}catch(_){}
 if(sndMode!=="off")sndLast=sndMode;
-if(DASH)sndMode="off";                                   // dashboard: silent (not saved, so the normal site keeps its sound)
 let sndOn=sndMode!=="off",actx=null,duckG=null,voG=null,bus={},pingIn=null,bubbleTO=0,waterBands=[],waterTO=0;
 function buildNoise(ctx){
   const sr=ctx.sampleRate,n=Math.floor(sr*12),fade=Math.floor(sr*1.5),raw=new Float32Array(n+fade);
@@ -199,7 +197,7 @@ function applySound(fast){
   sndOn=sndMode!=="off";
   sndBtn.dataset.sound=sndOn?"on":"off";
   const waiting=sndOn&&(!actx||actx.state!=="running");
-  sndBtn.title=`View: sound (${SND_NAME[sndMode]}${waiting?", starts when you click anywhere":""}), cute trains, satellite, light or dark. M mutes`;
+  sndBtn.title=`View: sound (${SND_NAME[sndMode]}${waiting?", starts when you click anywhere":""}), trains, map, light or dark. M mutes`;
   for(const q of sndMenu.querySelectorAll("[data-m]"))q.setAttribute("aria-checked",String(q.dataset.m===sndMode));
   scheduleBubbles();wanderWater();document.body.classList.toggle("sonar",sndMode==="sonar");
   if(!actx)return;
@@ -232,10 +230,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={cute:cuteTrains,sat:document.body.classList.contains("satmode"),dark:document.documentElement.dataset.theme==="dark"};
-  for(const q of sndMenu.querySelectorAll("[data-v]"))q.setAttribute("aria-checked",String(!!on[q.dataset.v]))}
+function syncViewMenu(){const on={trains:newTrains,dark:document.documentElement.dataset.theme==="dark"};
+  for(const k in on)sndMenu.querySelector(`[data-v="${k}"]`).setAttribute("aria-checked",String(on[k]))}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
-  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({cute:styleBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
+  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
 sndMenu.addEventListener("keydown",e=>{const items=[...sndMenu.querySelectorAll("button")],i=items.indexOf(document.activeElement);
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus()}
@@ -364,7 +362,7 @@ function showAha(tries){if(ahaDone||introOpen||document.body.classList.contains(
   if(!best){if(tries<20)setTimeout(()=>showAha(tries+1),500);return}
   ahaDone=true;const t=best,dest=(t.cta||{}).dest||"";t.g.classList.add("aha");
   showHint(`That&rsquo;s a ${esc(t.L.name)} train, live${dest?`, headed to ${esc(dest)}`:""}. Tap it.`,
-    ()=>{if(t.hidden||!t.g.isConnected)return null;const r=t.arrow.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top-4,yb:r.bottom+4}:null},
+    ()=>{if(t.hidden||!t.g.isConnected)return null;const r=(newTrains?t.badge:t.arrow).getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top-4,yb:r.bottom+4}:null},
     {ms:10000,force:true,onHide:()=>t.g.classList.remove("aha"),onClick:()=>selectTrain(t),tag:"aha"})}
 /* one-time hints: a dark note pointing at the thing it's about; each shows once per browser, never in ambient
    mode or during a ride, and only for visitors who started with the welcome card */
@@ -373,7 +371,6 @@ const hintList=()=>{try{return JSON.parse(localStorage.getItem(HINT_KEY)||"[]")}
 function hintMark(k){try{const a=hintList();if(!a.includes(k)){a.push(k);localStorage.setItem(HINT_KEY,JSON.stringify(a))}}catch(_){}}
 function hideHint(){if(!hintNow)return;const h=hintNow;hintNow=null;clearTimeout(h.t);clearInterval(h.iv);hintEl.classList.remove("on");if(h.onHide)h.onHide()}
 function showHint(html,at,o={}){
-  if(DASH)return;
   if(!o.force&&(!onboarding()||(o.key&&hintList().includes(o.key))))return;
   if(welcomeOpen||introOpen||document.body.classList.contains("ambient")||document.body.classList.contains("chasing"))return;
   if(o.key)hintMark(o.key);hideHint();
@@ -391,7 +388,7 @@ hintEl.querySelector(".hx").onclick=e=>{e.stopPropagation();hideHint()};
 hintEl.addEventListener("click",e=>{if(e.target.closest(".hx"))return;const h=hintNow;if(h&&h.onClick){hideHint();h.onClick()}});
 hintEl.addEventListener("pointerdown",e=>e.stopPropagation());
 addEventListener("pointerdown",e=>{if(hintNow&&!e.target.closest("#hint"))hideHint()},true);   // any tap elsewhere: they've moved on
-if(!store.get()&&!DASH)setTimeout(openWelcome,350);
+if(!store.get())setTimeout(openWelcome,350);
 $("zin").onclick=()=>zoomBy(1/1.4);$("zout").onclick=()=>zoomBy(1.4);$("fit").onclick=resetView;
 let resizeT=0;
 addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{
