@@ -3698,7 +3698,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
 })().catch(e=>oldMap(e.message));
 /* =====================================================================
    CHRISTMAS (December 24 and 25, Chicago time, every year)
-   Snow, header lights, Santa hats and a greeting on the lake. Looks only, and self-contained: it reads `trains` (to hang
+   Snow (in 3D on a ride), header lights, Santa hats and a greeting on the lake. Looks only, and self-contained: it reads `trains` (to hang
    a hat in each marker) and adds or removes its own elements. To drop the theme, delete src/holiday/ and its two lines in PARTS.
    ?xmas=1 forces it on and ?xmas=0 off. Desk Glance shows classic.html, frozen without it.
    ===================================================================== */
@@ -3712,6 +3712,24 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   // ---- snow: one canvas over the map and under every panel, about 30 frames a second
   const FLAKES=Array.from({length:90},(_,i)=>({x:Math.random(),y:Math.random(),kind:i%9===0?2:i%3?0:1,ph:Math.random()*6.3,v:.8+Math.random()*.4}));
   const FALL=[16,24,30],R=[1.3,2.1,4.2];                                  // px a second, and radius, for small, medium and six-armed flakes
+  /* a ride: the flakes are really out there, in the ride's own camera (scr in core/chase.js, plus a height). They fall to the
+     ground, tumble, grow as they pass close by, and stay put in the air while the train moves and the view turns */
+  const AIR=Array.from({length:1100},(_,i)=>({x:Math.random(),y:Math.random(),z:Math.random(),six:i%4===0,ph:Math.random()*6.3,v:.7+Math.random()*.6}));
+  let deep=0,wind=[0,0],was=null;
+  const wrap=v=>v-Math.floor(v);
+  function airSnow(now,dt,W,H){
+    const D=1.5*H,top=D*.85,B=Math.max(W,H)*1.6,k=W/vb.w,at=chase&&chase.t&&chase.t.shown,c=Math.cos(ROT.a),s=Math.sin(ROT.a),cp=Math.cos(PITCH),sp=Math.sin(PITCH);
+    if(at){if(was){const dx=(at[0]-was[0])*k,dy=(at[1]-was[1])*k;if(Math.hypot(dx,dy)<40){wind[0]-=dx/B;wind[1]-=dy/B}}was=[at[0],at[1]]}else was=null;
+    const far=[new Path2D,new Path2D],mid=[new Path2D,new Path2D],near=[new Path2D,new Path2D],n=isNarrow()?600:AIR.length;
+    for(let i=0;i<n;i++){const f=AIR[i];f.z-=70*f.v*dt/top;if(f.z<0){f.z=1;f.x=Math.random();f.y=Math.random()}
+      const gx=(wrap(f.x+wind[0])-.5)*B+Math.sin(now/1900+f.ph)*22,gy=(wrap(f.y+wind[1])-.5)*B,x=gx*c-gy*s,y=gx*s+gy*c+D*sp*.3,z=f.z*top,
+        away=D-y*sp-z*cp;if(away<D*.13)continue;                              // behind the camera, or right on the lens
+      const q=D/away,X=W/2+x*q,Y=H/2+(y*cp-z*sp)*q;if(X<-20||X>W+20||Y<-20||Y>H+20)continue;
+      const r=Math.min(11,(f.six?2.9:1.6)*q)*Math.min(1,f.z*12,(1-f.z)*7),p=q<1.05?far:q<3?mid:near;if(r<.3)continue;   // it settles at the bottom and fades in at the top
+      if(!f.six||r<2){p[0].moveTo(X+r,Y);p[0].arc(X,Y,r,0,6.3)}
+      else{const flip=Math.cos(now/1100*f.v+f.ph*3),a0=f.ph+now/4000;
+        for(let a=0;a<3;a++){const t=a0+a*Math.PI/3,dx=Math.cos(t)*r,dy=Math.sin(t)*r*flip;p[1].moveTo(X-dx,Y-dy);p[1].lineTo(X+dx,Y+dy)}}}
+    return[[far,.55,1],[mid,.85,1.4],[near,.5,2]]}
   function drawSnow(now){
     raf=requestAnimationFrame(drawSnow);
     if(now-lastDraw<30)return;
@@ -3719,18 +3737,21 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     const W=innerWidth,H=innerHeight,c=snow.getContext("2d");
     if(snow.width!==W||snow.height!==H){snow.width=W;snow.height=H}         // one canvas pixel per CSS pixel even on sharp screens: soft flakes, a quarter of the work
     else c.clearRect(0,0,W,H);
-    const paths=[new Path2D,new Path2D,new Path2D],n=isNarrow()?35:FLAKES.length;
-    for(let i=0;i<n;i++){const f=FLAKES[i],r=R[f.kind],p=paths[f.kind];
+    const riding=glOn&&chase&&(chase.phase==="in"||chase.phase==="ride");
+    deep=Math.max(0,Math.min(1,deep+(riding?dt:-dt)/1.6));                 // the flat snow and the ride's trade places as it swings in and out
+    const edge=document.documentElement.dataset.theme==="light"&&!document.body.classList.contains("satmode");   // light map: a soft icy-blue edge, or white snow wouldn't show
+    const paint=(dots,arms,alpha,w)=>{c.lineCap="round";
+      if(edge){c.globalAlpha=alpha*.6;c.fillStyle=c.strokeStyle="#7FA3C4";c.lineWidth=1.6;c.fill(dots);c.stroke(dots);c.lineWidth=w+1.7;c.stroke(arms)}
+      c.globalAlpha=alpha;c.fillStyle=c.strokeStyle="#fff";c.fill(dots);c.lineWidth=w;c.stroke(arms)};
+    if(deep>0)for(const[p,a,w]of airSnow(now,dt,W,H))paint(p[0],p[1],a*deep,w);
+    if(deep===1)return;
+    const dots=new Path2D,arms=new Path2D,n=isNarrow()?35:FLAKES.length;
+    for(let i=0;i<n;i++){const f=FLAKES[i],r=R[f.kind];
       f.y+=FALL[f.kind]*f.v*dt/H;if(f.y>1.02){f.y=-.02;f.x=Math.random()}
       const x=f.x*W+Math.sin(now/2600+f.ph)*14,y=f.y*H;
-      if(f.kind<2){p.moveTo(x+r,y);p.arc(x,y,r,0,6.3)}
-      else for(let a=0;a<3;a++){const t=f.ph+now/9000+a*Math.PI/3,dx=Math.cos(t)*r,dy=Math.sin(t)*r;p.moveTo(x-dx,y-dy);p.lineTo(x+dx,y+dy)}}
-    c.lineCap="round";
-    if(document.documentElement.dataset.theme==="light"&&!document.body.classList.contains("satmode")){   // light map: a soft icy-blue edge, or white snow wouldn't show
-      c.globalAlpha=.5;c.fillStyle=c.strokeStyle="#7FA3C4";c.lineWidth=1.6;
-      for(const p of paths.slice(0,2)){c.fill(p);c.stroke(p)}
-      c.lineWidth=3;c.stroke(paths[2])}
-    c.globalAlpha=.85;c.fillStyle=c.strokeStyle="#fff";c.fill(paths[0]);c.fill(paths[1]);c.lineWidth=1.3;c.stroke(paths[2])}
+      if(f.kind<2){dots.moveTo(x+r,y);dots.arc(x,y,r,0,6.3)}
+      else for(let a=0;a<3;a++){const t=f.ph+now/9000+a*Math.PI/3,dx=Math.cos(t)*r,dy=Math.sin(t)*r;arms.moveTo(x-dx,y-dy);arms.lineTo(x+dx,y+dy)}}
+    paint(dots,arms,.85*(1-deep),1.3)}
   function syncSnow(){
     const want=on&&!calm.matches;
     if(want&&!snow){snow=document.createElement("canvas");snow.id="xsnow";snow.setAttribute("aria-hidden","true");$("stage").after(snow)}

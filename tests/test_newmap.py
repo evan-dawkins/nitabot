@@ -151,6 +151,13 @@ def main():
         pg2.keyboard.press("c"); pg2.wait_for_timeout(400)
         check("Christmas: the arrows keep theirs", pg2.evaluate(HATS) and not e2, "; ".join(e2[:2])); pg2.context.close()
 
+        # Christmas on a ride: the snow has depth (near flakes many times the size of far ones), and goes flat again after
+        pg2, e2 = open_at(br, port, "?xmas=1"); pg2.wait_for_timeout(500)
+        SIZES = """()=>new Promise(ok=>{const P=Path2D.prototype,o=P.arc,r=[];P.arc=function(x,y,q,...a){r.push(q);return o.call(this,x,y,q,...a)};setTimeout(()=>{P.arc=o;r.sort((a,b)=>a-b);ok(r.length?r[Math.floor(r.length*.98)]/r[Math.floor(r.length*.1)]:0)},1500)})"""
+        flat = pg2.evaluate(SIZES); pg2.evaluate("__cta.startRide()"); pg2.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(1500); ride = pg2.evaluate(SIZES)
+        pg2.evaluate("document.querySelector('.rc-x').click()"); pg2.wait_for_function("__cta.chase.phase==='rest'", timeout=15000); pg2.wait_for_timeout(2500); after = pg2.evaluate(SIZES)
+        check("Christmas: the snow is 3D on a ride and flat before and after", 1 < flat < 2 and ride > 3 and 1 < after < 2 and not e2, f"near flakes {ride:.1f} times far ones, {flat:.1f} before, {after:.1f} after {e2[:2]}"); pg2.context.close()
+
         # the street map's server doesn't answer
         pg2, _ = open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.map','street')"), streets=False); pg2.wait_for_timeout(500)
         check("street map not answering: says so, on the drawn map", "isn't answering" in pg2.evaluate("document.getElementById('satcred').innerText") and pg2.evaluate(VIS, "city")); pg2.context.close()
