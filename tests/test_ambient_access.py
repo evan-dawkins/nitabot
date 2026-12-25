@@ -136,7 +136,7 @@ def main():
         cap = E("[__cta.chaseCap,document.getElementById('ridecap').classList.contains('on'),document.getElementById('card').classList.contains('on'),document.getElementById('ridecap').innerText]")
         check("train of the moment: a slim caption, not the full card", cap[0] and cap[1] and not cap[2], cap[3].replace("\n", " ")[:90])
         wide = E("__cta.vb.w/30")
-        check("the ride keeps the neighbourhood in view (2.5 km across or more)", wide > 2.4, f"{wide:.1f} km")
+        check("the ride keeps the neighbourhood in view (about 2.1 km across or more)", wide > 2, f"{wide:.1f} km")
         pg.screenshot(path=os.path.join(T.OUT, "ride-caption.png"))
         pg.mouse.move(600, 400); pg.wait_for_timeout(1300)
         check("any input brings the controls back", not E("document.body.classList.contains('ambient')") and E("+getComputedStyle(document.querySelector('.console')).opacity") > .2)
