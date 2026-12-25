@@ -143,6 +143,18 @@ def serve():
     return srv
 
 
+# a tiny stand-in for the street map's style; its real tiles are never asked for here
+STREETS = {"version": 8, "sources": {"omt": {"type": "vector", "tiles": ["https://tiles.openfreemap.org/x/{z}/{x}/{y}.pbf"]}}, "layers": [
+    {"id": "background", "type": "background", "paint": {"background-color": "#eee"}},
+    {"id": "water", "type": "fill", "source": "omt", "source-layer": "water", "paint": {"fill-color": "#abc"}},
+    {"id": "building-3d", "type": "fill-extrusion", "source": "omt", "source-layer": "building", "paint": {}},
+    {"id": "highway-name-major", "type": "symbol", "source": "omt", "source-layer": "transportation_name", "layout": {"text-field": "{name}", "text-font": ["x"]}, "paint": {}},
+    {"id": "city", "type": "symbol", "source": "omt", "source-layer": "place", "layout": {"text-field": "{name}", "text-font": ["x"]}, "paint": {}}]}
+def streets(route):
+    if "/styles/" in route.request.url: route.fulfill(json=STREETS, headers={"Access-Control-Allow-Origin": "*"})
+    else: route.abort()
+
+
 def open_page(browser, port, phone=False, intro_hidden=True, gl=True):
     if phone:
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
@@ -152,7 +164,7 @@ def open_page(browser, port, phone=False, intro_hidden=True, gl=True):
         ctx.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1')}catch(e){}")
     ctx.route("**/*workers.dev/**", mock)
     ctx.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG1))
-    ctx.route("**/tiles.openfreemap.org/**", lambda r: r.abort())
+    ctx.route("**/tiles.openfreemap.org/**", streets)
     if not gl:                                  # the simple map, as when the graphics libraries don't load
         ctx.route("**/vendor/**", lambda r: r.abort())
     # web fonts: the test machine may be offline, so they're stubbed (the page falls back to system fonts)
@@ -293,8 +305,8 @@ def main():
         pg.screenshot(path=os.path.join(OUT, "desktop-ride.png"))
         pg.evaluate("__cta.closeCard()"); pg.wait_for_timeout(3500)
 
-        # satellite mode, two steps on from the drawn map (tiles are mocked as blank images)
-        pg.keyboard.press("s"); pg.keyboard.press("s"); pg.wait_for_timeout(800)
+        # satellite mode, one step on from the street map (tiles are mocked as blank images)
+        pg.keyboard.press("s"); pg.wait_for_timeout(800)
         check("S turns on satellite mode", pg.evaluate("document.body.classList.contains('satmode')"))
         stored = pg.evaluate("localStorage.getItem('nitabot.map')")
         check("settings are saved under nitabot.* keys", stored == "satellite", f"nitabot.map={stored}")

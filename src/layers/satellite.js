@@ -60,14 +60,14 @@ function satFrame(){if(!satOn||glOn)return;const k=vb.x.toFixed(1)+","+vb.y.toFi
   if(zooming&&now-satLoad<600){later();return}                               // mid-zoom: don't load every level on the way
   satLoad=now;satUpdate()}
 const satBtn=$("satBtn"),satCred=$("satcred");
-/* three backgrounds: S goes round drawn, streets, satellite (glmap.js draws them; without it, only drawn and satellite) */
-const MAP_KEY="nitabot.map",MAPS=["drawn","street","satellite"],MAP_CRED={street:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>',satellite:satCred.innerHTML};
-let mapBg=(()=>{let v=null;try{v=localStorage.getItem(MAP_KEY)}catch(_){}return MAPS.includes(v)?v:satOn?"satellite":"drawn"})();
+/* two maps: S switches between streets and satellite (glmap.js draws them). "drawn", the plain land, only stands in where there are no streets: the simple map, or the street map not answering */
+const MAP_KEY="nitabot.map",MAPS=["street","satellite"],MAP_CRED={street:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>',satellite:satCred.innerHTML};
+let mapBg=(()=>{let v=null;try{v=localStorage.getItem(MAP_KEY)}catch(_){}return MAPS.includes(v)?v:satOn?"satellite":"street"})();
 let mapChanged=()=>{};
 function setMap(b){mapBg=b;try{localStorage.setItem(MAP_KEY,b)}catch(_){}applySat()}
 const nextMap=()=>MAPS[(MAPS.indexOf(mapBg)+1)%MAPS.length];
 function applySat(){satOn=mapBg==="satellite";document.body.classList.toggle("satmode",satOn);document.body.classList.toggle("streetmode",mapBg==="street");
-  satBtn.setAttribute("aria-pressed",String(mapBg!=="drawn"));satBtn.title=`Switch to the ${nextMap()} map (S)`;satBtn.setAttribute("aria-label",satBtn.title);
+  satBtn.setAttribute("aria-pressed",String(satOn));satBtn.title=`Switch to the ${nextMap()} map (S)`;satBtn.setAttribute("aria-label",satBtn.title);
   $("sndmenu").querySelector('[data-v="sat"] span+span').textContent="Map: "+mapBg;
   satCred.innerHTML=MAP_CRED[mapBg]||"";satCred.hidden=mapBg==="drawn";satKey="";if(satOn)satFrame();labelsDirty=true;mapChanged()}
 satBtn.addEventListener("click",()=>setMap(nextMap()));
