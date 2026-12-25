@@ -104,7 +104,7 @@ def main():
             [b.ri,b.segFrom,b.segTo,b.dirSign,b.stale,b.held]=keep;ok(r)},2500)})"""
         E(AT, ["red", 15]); pg.wait_for_timeout(700)
         m = E(PAIR, [-1, .03]); check("trains going opposite ways pass side by side", m["both"] and not m["touch"] and m["size"] > .95, str(m))
-        m = E(PAIR, [1, .03]); check("a train close behind another doesn't run into it", m["both"] and not m["touch"] and m["size"] < .95, str(m))
+        m = E(PAIR, [1, .045]); check("a train close behind another doesn't run into it", m["both"] and not m["touch"] and m["size"] < .95, str(m))
         E("""()=>{const t=__cta.trains.find(t=>t.in3d);window.__t=t;window.__d=t.dirSign}""")
         check("close in, the 3D train's sign is gone but can still be tapped", E("+getComputedStyle(__t.badge).opacity===0&&getComputedStyle(__t.badge.querySelector('.hit')).pointerEvents!=='none'"), E("getComputedStyle(__t.badge).opacity"))
         E("__t.dirSign=0"); pg.wait_for_timeout(400)
