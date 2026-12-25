@@ -78,7 +78,11 @@ def main():
         check("the guide lists keyboard shortcuts", all(k in txt for k in ("Find a station", "Light or dark", "satellite map", "Whole map")))
         check("the guide's key includes the 'being checked' marker", "being checked" in txt)
         check("the guide keeps the exact disclaimer", DISCLAIMER in txt)
-        E("document.querySelector('#intro .go').click()"); pg.wait_for_timeout(1300)
+        E("document.querySelector('#intro .go').click()")
+        try:
+            pg.wait_for_function("__cta.hintTag==='aha'", timeout=8000)      # about a second, longer on a busy machine
+        except Exception:
+            pass
         check("closing the guide then points out a live train", E("__cta.hintTag") == "aha")
         pg.context.close()
 
