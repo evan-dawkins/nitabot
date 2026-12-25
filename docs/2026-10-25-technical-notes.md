@@ -62,7 +62,7 @@ Data: Chicago Transit Authority; Metra; US Census Bureau TIGER/Line and cartogra
 
 MapLibre GL draws the land, water, streets and photos and three.js the tracks, tails and 3D trains, in one canvas under the SVG that holds the stations, names, markers and every tap (`src/layers/glmap.js`). The page's own camera (`vb`, `ROT`, `PITCH`) decides what's on screen; MapLibre is told where to look each frame. The SVG can still draw the lines and land, for the second or two while the libraries load and if the graphics card gives up. Both libraries are copies in `vendor/` (MapLibre GL JS 5.24.2, BSD; three.js r180, MIT), so nothing new is loaded from a CDN.
 
-The street map is OpenFreeMap's Positron style (OpenStreetMap data, free, no key), asked for only when someone picks it. If it doesn't answer, the page says so and shows the drawn map.
+The street map is OpenFreeMap's Positron style (OpenStreetMap data, free, no key), the main map; S switches to satellite. If it doesn't answer, the page says so, shows plain land instead and asks again every 30 seconds. Where the graphics card can't run the new map there are no streets, so that land stands in too.
 
 3D cars appear from about zoom 13.4, only for trains whose position and direction are sure, and their signs fade away; the rest keep their sign in grey or dashes. Each keeps to its own side of the line (right, or left on the Union Pacific lines), so trains pass side by side; ones that would still touch are drawn smaller, down to real size. Every train gets the same number of cars, because neither feed gives a length.
 

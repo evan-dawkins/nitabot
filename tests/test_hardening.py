@@ -96,6 +96,7 @@ def main():
         ctx = br.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
         ctx.add_init_script("try{localStorage.setItem('nitabot.hideIntro','1')}catch(e){}")
         ctx.route("**/*workers.dev/**", T.mock)
+        ctx.route("**/tiles.openfreemap.org/**", T.streets)
         ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
         pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{port}/index.html")

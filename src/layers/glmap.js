@@ -9,7 +9,7 @@ let glFrame=()=>{};
 const MU=1/(360*111.32*GP.cos*GP.k),mapZoom=()=>Math.log2(cw()/vb.w/(512*MU));   // a map unit in MapLibre's 0-1 world, and its zoom level
 const near3d=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.4)/.7));return k*k*(3-2*k)};   // 0: signs with a tail, 1: 3D trains
 function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");console.warn("The new map isn't running, so this is the simple one:",why);
-  mapChanged=()=>{};MAPS.splice(MAPS.indexOf("street"),1);if(mapBg==="street")mapBg="drawn";applySat();updateMarkers();labelsDirty=true}   // it has no streets
+  mapChanged=()=>{};if(MAPS[0]==="street")MAPS[0]="drawn";if(mapBg==="street")mapBg="drawn";applySat();updateMarkers();labelsDirty=true}   // it has no streets
 (async()=>{
   const wait=(o,ev)=>new Promise((ok,no)=>{o[ev]=ok;o.onerror=()=>no(new Error("couldn't load "+o.src))});
   const lib=document.createElement("script");lib.src="vendor/maplibre-gl.js";document.head.append(lib);
@@ -123,9 +123,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     cam.projectionMatrix.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX+O[0]*U,OY+O[1]*U,0)).multiply(new THREE.Matrix4().makeScale(U,-U,U));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   function ground(){const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=vb.x+vb.w/2-ROT.cx,dy=vb.y+vb.h/2-ROT.cy;return[ROT.cx+dx*c+dy*s,ROT.cy-dx*s+dy*c]}   // the spot at the middle of the screen
 
-  /* ---- the street map: OpenFreeMap's quiet style (OpenStreetMap data, no key), fetched the first time it's picked. No 3D
+  /* ---- the street map: OpenFreeMap's quiet style (OpenStreetMap data, no key). No 3D
      buildings and no town names (NITABot's own and the stations' are enough); street names stay upright and readable ---- */
-  let streets=[],asking=false;
+  let streets=[],asking=false;const plain=on=>document.body.classList.toggle("nostreets",on);
   const NIGHT={background:"--bg",water:"--lake",waterway:"--lake",transportation:"#3A5062",building:"#223747",park:"#1D3A37",landcover:"#1B3336",landuse:"#1B2C38",boundary:"#4B6578",aeroway:"#2A4052"};
   function streetPaint(l,light){const p={...l.paint},hue=c=>c&&c.startsWith("--")?css(c):c,layer=l.type==="background"?"background":l["source-layer"];   // by day the style's own colours with NITABot's water, at night NITABot's own
     if(l.type==="symbol"){if(!/shield/.test(l.id)){p["text-color"]=light?"#4A5866":"#B9C6D2";p["text-halo-color"]=light?"#FFFFFF":css("--bg");p["text-halo-width"]=1.4}return p}
@@ -138,8 +138,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
       const got=[];for(const l of st.layers){if(l.type==="fill-extrusion"||l["source-layer"]==="place"||l["source-layer"]==="water_name"||l.id==="highway-name-path")continue;
         l.id="st-"+l.id;if(/highway.name/.test(l.id))l.layout={...l.layout,"text-pitch-alignment":"viewport","text-size":["interpolate",["linear"],["zoom"],13,11.5,17,15]};
         map.addLayer({...l,layout:{...l.layout,visibility:"none"}},"sat");got.push(l)}
-      streets=got;if(mapBg==="street")satCred.innerHTML=MAP_CRED.street}
-    catch(e){console.warn("street map:",e.message);if(mapBg==="street")satCred.textContent="The street map isn't answering, so this is the drawn one"}
+      streets=got;plain(false);if(mapBg==="street")satCred.innerHTML=MAP_CRED.street}
+    catch(e){console.warn("street map:",e.message);plain(true);if(mapBg==="street")satCred.textContent="The street map isn't answering, so this is a plain one. Trying again every 30 seconds.";
+      setTimeout(()=>{if(glOn&&mapBg==="street")getStreets()},30000)}
     asking=false;paint()}
   mapChanged=()=>{if(mapBg==="street")getStreets();paint()};
 
@@ -149,7 +150,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     P("bg","background-color",css("--bg"));P("towns","fill-color",css("--town"));P("townedge","line-color",css("--townedge"));P("city","fill-color",css("--city"));P("grid","line-color",css("--grid"));
     P("lake","fill-color",css("--lake"));P("shore","line-color",css("--shore"));P("states","line-color",sat?"#fff":css("--stateline"));P("sat","raster-brightness-max",theme==="light"?.97:.75);
     const show=(l,v)=>map.setLayoutProperty(l,"visibility",v?"visible":"none");
-    for(const l of["towns","townedge","city","grid"])show(l,!sat&&!street);show("sat",sat);for(const l of["lake","shore","states"])show(l,!street);
+    for(const l of["towns","townedge","city","grid"])show(l,mapBg==="street"&&!street&&document.body.classList.contains("nostreets"));show("sat",sat);for(const l of["lake","shore","states"])show(l,!street);
     for(const l of streets){show(l.id,street);if(street){const p=streetPaint(l,theme==="light");for(const k in p)P(l.id,k,p[k])}}
     const land=rgb(css("--city"));
     for(const t of tracks){t.edge.material.uniforms.c.value=t.key==="y"&&theme==="light"?rgb("#9C8A00"):land;t.line.material.uniforms.c.value=rgb(LINES[t.key].color);if(t.stripe)t.stripe.material.uniforms.c.value=land}

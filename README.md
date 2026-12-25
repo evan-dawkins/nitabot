@@ -20,7 +20,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 - **Plan a transfer.** White markers show where you can change trains. Dotted paths are short walks between stations.
 
 <p>
-  <img src="docs/2026-12-24-home.jpg" alt="The drawn map: L and Metra trains around Chicago, each with its line's sign" width="73%">
+  <img src="docs/2026-12-24-home.jpg" alt="The street map: L and Metra trains around Chicago, each with its line's sign" width="73%">
   <img src="docs/2026-12-24-phone.jpg" alt="NITABot on a phone" width="21%">
 </p>
 
@@ -30,7 +30,7 @@ The View button at the top changes how it looks and sounds:
 
 | Setting | Choices | Key |
 | --- | --- | --- |
-| Map | Drawn, streets or satellite photos | `S` |
+| Map | Streets or satellite photos | `S` |
 | Trains | Line signs that turn into 3D trains up close, or plain arrows | `C` |
 | Theme | Light or dark | `T` |
 | Sound | Brown noise, water, sonar or off | `M` mutes |

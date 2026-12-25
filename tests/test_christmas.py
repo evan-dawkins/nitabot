@@ -29,6 +29,7 @@ def open_at(br, port, query="", at=None, **ctx_args):
     ctx.route("**/*workers.dev/**", T.mock)
     ctx.route("**/vendor/**", lambda r: r.abort())       # the simple map: a faked clock would have to paint every skipped minute (hats on the real one: test_newmap.py)
     ctx.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=T.PNG1))
+    ctx.route("**/tiles.openfreemap.org/**", T.streets)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))

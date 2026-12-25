@@ -785,7 +785,7 @@ body.gl .atscase,body.gl .atstrk,body.gl.chasing .stname,body.gl.chasing .radar{
 .sat{display:none;filter:brightness(.72) saturate(.85)}
 body.satmode .sat{display:inline}
 :root[data-theme="light"] .sat{filter:brightness(.97) saturate(.9)}
-body.satmode .town,body.satmode .city,body.satmode .grid{display:none}
+body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.nostreets) :is(.town,.city,.grid){display:none}
 #satBtn svg *{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #satBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 #satcred{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:1;pointer-events:none;font-size:11px;color:var(--muted);background:var(--panel);padding:2px 8px;border-radius:6px;white-space:nowrap}

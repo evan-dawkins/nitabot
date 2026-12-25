@@ -31,6 +31,7 @@ def ctx_for(br, port, theme="dark", seen=True, storage_broken=False, phone=False
     ctx.route("**/*workers.dev/**", T.mock)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
     ctx.route("**/*nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=T.PNG1))
+    ctx.route("**/tiles.openfreemap.org/**", T.streets)
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(f"http://127.0.0.1:{port}/index.html")
