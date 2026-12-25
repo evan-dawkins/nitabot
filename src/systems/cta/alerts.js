@@ -380,10 +380,11 @@ function renderCard(){
   card.querySelector(".x").onclick=closeCard;
   card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
+let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
 function placeCard(){
   if(!selected)return;
   if(chase&&(chase.card||chase.manual)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride")&&!isNarrow()){            // riding along: the train sits at the middle, 62% down
-    const W=cw(),H=ch(),h=card.offsetHeight,I=uiInsets(),low=lowRide();   // on the new map it runs off to the upper right: the card goes under its track
+    const W=cw(),H=ch(),h=cardSize()[1],I=uiInsets(),low=lowRide();   // on the new map it runs off to the upper right: the card goes under its track
     card.style.transform=`translate(${Math.round(W/2+70)}px,${Math.round(Math.max(I.top,Math.min(H-I.bot-h-6,low?scr(selected.shown)[1]+34:H*.62-h/2)))}px)`;return}
   const sx=cw()/vb.w,sy=ch()/vb.h;
   const px=(selected.shown[0]-vb.x)*sx,py=(selected.shown[1]-vb.y)*sy;

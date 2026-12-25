@@ -11,10 +11,12 @@ try{new ResizeObserver(es=>{for(const e of es){CWv=Math.round(e.contentRect.widt
 const isNarrow=()=>cw()<=760||ch()<=500;
 const sideSheet=()=>isNarrow()&&cw()>ch()&&ch()<=500;     // phone on its side: panels dock to the left instead of the bottom
 const svgRect=()=>({left:0,top:0,right:cw(),bottom:ch(),width:cw(),height:ch()});   // #map fills the window; ignores the screensaver tilt
-function uiInsets(){const sr=svgRect(),top=document.querySelector(".top").getBoundingClientRect();
+let insets=null,insetsAt=0;
+function uiInsets(){const now=performance.now();if(chase&&insets&&now-insetsAt<300)return insets;insetsAt=now;   // a ride asks every frame, and measuring makes the browser lay the page out again
+  const sr=svgRect(),top=document.querySelector(".top").getBoundingClientRect();
   let bot=0;for(const q of[$("console"),document.querySelector(".zoom"),$("fstrip")]){const r=q.getBoundingClientRect();if(r.height)bot=Math.max(bot,sr.bottom-r.top)}
   let right=0;const bd=$("board");if(!isNarrow()&&bd.offsetHeight&&!bd.classList.contains("min"))right=sr.right-bd.getBoundingClientRect().left+4;
-  return{top:Math.max(40,top.bottom-sr.top),bot:Math.max(40,bot),right}}
+  return insets={top:Math.max(40,top.bottom-sr.top),bot:Math.max(40,bot),right}}
 function fitBox(b){const W=cw(),H=ch(),I=uiInsets(),TOP_UI=I.top,BOT_UI=I.bot,side=isNarrow()?12:40,availH=H-TOP_UI-BOT_UI-16,availW=W-side-I.right;
   const s=Math.min(availW/(b.x1-b.x0),availH/(b.y1-b.y0));
   const w=W/s,h=H/s,cx=(b.x0+b.x1)/2,cyScreen=TOP_UI+8+availH/2,cxScreen=(W-I.right)/2;

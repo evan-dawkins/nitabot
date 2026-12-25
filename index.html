@@ -1196,7 +1196,7 @@ function bundleGap(upp){const tw=twPx(),z=FIT_W/(upp*cw()),k=Math.max(0,Math.min
   return Math.min(.9,Math.max(Math.min(tw,.25/upp),(tw+.8)*k)*upp)}
 function placeNetwork(){
   const upp=vb.w/cw(),g=bundleGap(upp);
-  for(const key of ORDER)for(const r of LINES[key].routes){offsetLine(r.anc,r.slot,g,r.off);
+  for(const key of ORDER)for(const r of LINES[key].routes){offsetLine(r.anc,r.slot,g,r.off);if(glOn)continue;   // the graphics card draws the tracks: these copies are hidden
     const d="M"+r.off.map(p=>p[0].toFixed(2)+","+p[1].toFixed(2)).join("L");r.el.setAttribute("d",d);r.cel.setAttribute("d",d);if(r.sel)r.sel.setAttribute("d",d)}
   for(const rec of STATIONS){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const q of rec.inst){q.xy=alongOff(q.r,q.d);x0=Math.min(x0,q.xy[0]);y0=Math.min(y0,q.xy[1]);x1=Math.max(x1,q.xy[0]);y1=Math.max(y1,q.xy[1])}
@@ -1237,10 +1237,12 @@ try{new ResizeObserver(es=>{for(const e of es){CWv=Math.round(e.contentRect.widt
 const isNarrow=()=>cw()<=760||ch()<=500;
 const sideSheet=()=>isNarrow()&&cw()>ch()&&ch()<=500;     // phone on its side: panels dock to the left instead of the bottom
 const svgRect=()=>({left:0,top:0,right:cw(),bottom:ch(),width:cw(),height:ch()});   // #map fills the window; ignores the screensaver tilt
-function uiInsets(){const sr=svgRect(),top=document.querySelector(".top").getBoundingClientRect();
+let insets=null,insetsAt=0;
+function uiInsets(){const now=performance.now();if(chase&&insets&&now-insetsAt<300)return insets;insetsAt=now;   // a ride asks every frame, and measuring makes the browser lay the page out again
+  const sr=svgRect(),top=document.querySelector(".top").getBoundingClientRect();
   let bot=0;for(const q of[$("console"),document.querySelector(".zoom"),$("fstrip")]){const r=q.getBoundingClientRect();if(r.height)bot=Math.max(bot,sr.bottom-r.top)}
   let right=0;const bd=$("board");if(!isNarrow()&&bd.offsetHeight&&!bd.classList.contains("min"))right=sr.right-bd.getBoundingClientRect().left+4;
-  return{top:Math.max(40,top.bottom-sr.top),bot:Math.max(40,bot),right}}
+  return insets={top:Math.max(40,top.bottom-sr.top),bot:Math.max(40,bot),right}}
 function fitBox(b){const W=cw(),H=ch(),I=uiInsets(),TOP_UI=I.top,BOT_UI=I.bot,side=isNarrow()?12:40,availH=H-TOP_UI-BOT_UI-16,availW=W-side-I.right;
   const s=Math.min(availW/(b.x1-b.x0),availH/(b.y1-b.y0));
   const w=W/s,h=H/s,cx=(b.x0+b.x1)/2,cyScreen=TOP_UI+8+availH/2,cxScreen=(W-I.right)/2;
@@ -1667,8 +1669,8 @@ function layoutLabels(){
   for(const x of XLINKS){if(focusKey&&!x.a.lines.has(focusKey)&&!x.b.lines.has(focusKey))continue;segs.push([toS(x.a.xy),toS(x.b.xy),"xlink"])}   // labels keep off the transfer links too
   // a coarse screen grid over the track, so a label checks only the track near it (NITABot has ~4x CTABot's track)
   const GC=48,sgrid=new Map();
-  segs.forEach((s,i)=>{const x0=Math.floor(Math.min(s[0][0],s[1][0])/GC),x1=Math.floor(Math.max(s[0][0],s[1][0])/GC),
-    y0=Math.floor(Math.min(s[0][1],s[1][1])/GC),y1=Math.floor(Math.max(s[0][1],s[1][1])/GC);
+  segs.forEach((s,i)=>{const x0=Math.floor(Math.max(-M,Math.min(s[0][0],s[1][0]))/GC),x1=Math.floor(Math.min(W+M,Math.max(s[0][0],s[1][0]))/GC),   // the screen only: in a tilted ride, track behind the camera is thousands of squares away
+    y0=Math.floor(Math.max(-M,Math.min(s[0][1],s[1][1]))/GC),y1=Math.floor(Math.min(H+M,Math.max(s[0][1],s[1][1]))/GC);
     for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const k=gx*100003+gy;let c=sgrid.get(k);if(!c)sgrid.set(k,c=[]);c.push(i)}});
   const segsNear=(b,pad)=>{const out=new Set();for(let gx=Math.floor((b.x0-pad)/GC);gx<=Math.floor((b.x1+pad)/GC);gx++)
     for(let gy=Math.floor((b.y0-pad)/GC);gy<=Math.floor((b.y1+pad)/GC);gy++){const c=sgrid.get(gx*100003+gy);if(c)for(const i of c)out.add(i)}
@@ -1763,8 +1765,7 @@ L.t.setAttribute("font-size",(LFS(d.rec.tier)*fs).toFixed(2));}
 function positionLabels(){
   for(const id of prevShown){const L=labelEls.get(id);
     const q=scr(L.rec.xy);
-    L.t.setAttribute("x",(q[0]+L.dx).toFixed(1));
-    L.t.setAttribute("y",(q[1]+L.dy).toFixed(1));}}
+    L.t.setAttribute("transform",`translate(${(q[0]+L.dx).toFixed(1)} ${(q[1]+L.dy).toFixed(1)})`);}}   // moved, not laid out again
 
 /* =====================================================================
    LINE FOCUS
@@ -2480,10 +2481,11 @@ function renderCard(){
   card.querySelector(".x").onclick=closeCard;
   card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
+let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
 function placeCard(){
   if(!selected)return;
   if(chase&&(chase.card||chase.manual)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride")&&!isNarrow()){            // riding along: the train sits at the middle, 62% down
-    const W=cw(),H=ch(),h=card.offsetHeight,I=uiInsets(),low=lowRide();   // on the new map it runs off to the upper right: the card goes under its track
+    const W=cw(),H=ch(),h=cardSize()[1],I=uiInsets(),low=lowRide();   // on the new map it runs off to the upper right: the card goes under its track
     card.style.transform=`translate(${Math.round(W/2+70)}px,${Math.round(Math.max(I.top,Math.min(H-I.bot-h-6,low?scr(selected.shown)[1]+34:H*.62-h/2)))}px)`;return}
   const sx=cw()/vb.w,sy=ch()/vb.h;
   const px=(selected.shown[0]-vb.x)*sx,py=(selected.shown[1]-vb.y)*sy;
@@ -3026,8 +3028,8 @@ function chaseHeading(t,now){const r=t.L.routes[t.ri],p=poseAt(r,curS(t,now)),L=
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
 function rideVB(t){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),(glOn?rideWidth():Math.max(MIN_W*3,FIT_W*.24))*(chase&&chase.zf||1))),h=w*H/W,k=w/W;let sx=W/2,sy=lowRide()?H/2+W*.05:H*.62;   // wide enough to keep the neighbouring stations and streets in view
   if(isNarrow()){const I=uiInsets();                                 // phone: keep the train in the open map, clear of its card
-    if(sideSheet()){const cwid=(card.offsetWidth||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
-    else{const sh=card.classList.contains("on")&&card.offsetHeight?card.offsetHeight:220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
+    if(sideSheet()){const cwid=(cardSize()[0]||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
+    else{const sh=card.classList.contains("on")&&cardSize()[1]||220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
   return{x:t.shown[0]-sx*k,y:t.shown[1]-sy*k,w,h}}
 function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||spopRec||document.body.classList.contains("boardsheet")}
 function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:now};return}wakeOn();
@@ -3531,7 +3533,8 @@ function trainModels(THREE){
   function parts(L){let p=made.get(L.key);if(p)return p;
     if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
     made.set(L.key,p);return p}
-  return L=>{const{len,cars}=CAR3[L.sys],train=new THREE.Group,flat=new THREE.PlaneGeometry(len+1,4.9);
+  const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
+  return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
     parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,lit),sh=new THREE.Mesh(flat,shade);if(L.sys!=="metra"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
     return train}}
@@ -3617,7 +3620,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   /* ---- 3D trains: only ones whose position and direction are sure. The sign alone marks the rest, in its grey or dashes ---- */
   const model=trainModels(THREE),models=new Map(),CARPX=Math.min(54,innerWidth*.1),MM=GP.k/1000;             // each car is up to about this long on screen (a bit less from further out, where the Loop is crowded), larger than life until you're very close
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
-  function placeTrains(O,upp,near){
+  const warm=ORDER.map(k=>LINES[k]);let warming=null;                              // each line's train is built and drawn once, too small to see, before anyone zooms in: doing it as they appear made the first ride stutter
+  function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
+  function placeTrains(O,upp,near){warmNext();
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of trains){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
@@ -3676,10 +3681,13 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
     render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();renderer.render(scene,cam);renderer.resetState()}});
-  let drawn="",drawnAt=0;
+  let drawn="",drawnAt=0,slow=0,lastMove=0;
+  function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
+    slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;
     const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,PITCH,cw(),ch(),focusKey,ctaK,atsAlpha].join();
     if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==(focusKey&&focusKey!==t.key?.07:1))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
+    if(key!==drawn)keepUp(now);
     if(key!==drawn)map.jumpTo({center:ll(ground()),zoom:mapZoom(),bearing:-ROT.a*180/Math.PI,pitch:PITCH*180/Math.PI});
     drawn=key;drawnAt=now;map.redraw()};
   map.getCanvas().addEventListener("webglcontextlost",()=>oldMap("the graphics card stopped"),{once:true});
@@ -3768,7 +3776,7 @@ applySat();
    MAIN LOOP
    ===================================================================== */
 FIT_W=fitAll().w;vb=fitAll();applyVB();syncZoom();
-let lastFrame=performance.now(),labelT=0,cardT=0,statusT=0,lastVB="",lastMarkW=-1;
+let lastFrame=performance.now(),labelT=0,cardT=0,statusT=0,lastVB="",lastMarkW=-1,lastTw="";
 /* the L fades out as you zoom out: fully faded by the zoom where Elburn and Big Timber Rd (Metra's far west) are both
    on screen from the Chicago view, starting at 70% of that zoom (never closer than the Chicago view itself). Its
    track goes to a faint ghost (context); its trains, stations, links and labels all the way (they stop taking clicks
@@ -3840,7 +3848,7 @@ function frame(now){
   waterFrame(now);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
-    document.documentElement.style.setProperty("--tw",twPx().toFixed(2)+"px");
+    {const w=twPx().toFixed(2)+"px";if(w!==lastTw)document.documentElement.style.setProperty("--tw",lastTw=w)}
     if(Math.abs(vb.w-lastMarkW)>1e-6){lastMarkW=vb.w;updateMarkers()}
     placeStations();positionLabels()}
   labelT-=dt;if(labelT<=0&&labelsDirty&&!camAnim){labelT=chasing?.4:.12;labelsDirty=false;renderLabels()}   // during a camera glide labels just ride along; re-placed when it lands

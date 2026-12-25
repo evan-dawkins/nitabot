@@ -125,6 +125,8 @@ def main():
         check("a ride never swings round fast", fast < 40, f"{fast:.0f} degrees a second at most")
         d, n = E(DRIFT); check("in a ride: stations sit exactly on the map", d < 1 and n > 1, f"{d:.2f} px, {n} stations")
         s, n = E(TRACK); check("the ride is on an 'L' train, where stations are close", E("__cta.chase.t.L.sys") == "cta", E("__cta.chase.t.L.key")); check("in a ride: tracks are drawn where the trains run", s > .8 or n < 4, f"{s:.0%} of {n} points")
+        n = E("(()=>{const m=Map.prototype,o=m.set;let n=0;m.set=function(k,v){n++;return o.call(this,k,v)};try{__cta.layoutLabels()}finally{m.set=o}return n})()")
+        check("in a ride: placing the names only looks at the screen", n < 1500, f"{n} squares")     # track behind the tilted camera once made it tens of thousands, a stutter every 0.4 s
         off = E("(()=>{const t=__cta.chase.t,b=t.dot.parentNode.querySelector('.hit').getBoundingClientRect(),q=__gl.scr(t.shown);return Math.hypot(b.x+b.width/2-q[0],b.y+b.height/2-q[1])})()")
         check("in a ride: the train's tap area is on the train", off < 2, f"{off:.1f} px")
         E("document.querySelector('.rc-x').click()"); pg.wait_for_function("__cta.chase.phase==='rest'", timeout=15000); pg.wait_for_timeout(400)
@@ -162,7 +164,12 @@ def main():
         check("a saved Cute trains choice becomes the new trains, saved satellite stays", pg2.evaluate("document.body.classList.contains('signs')&&document.body.classList.contains('satmode')&&__gl.map.getLayoutProperty('sat','visibility')==='visible'")); pg2.context.close()
 
         # the graphics card gives up, or never was there: the old map carries on
+        # a graphics card that can't keep up gets fewer pixels: everything still lines up
+        pg2, e2 = open_at(br, port, device_scale_factor=2); pg2.evaluate("__gl.map.setPixelRatio(1)"); pg2.wait_for_timeout(600); q, n = pg2.evaluate(TRACK)
+        check("fewer pixels: tracks still drawn where the trains run", q > .8 and n > 15 and not e2, f"{q:.0%} of {n} points"); pg2.context.close()
+        E("()=>{const v=__cta.vb,c=[v.x+v.w/2,v.y+v.h/2];v.w/=6;v.h/=6;v.x=c[0]-v.w/2;v.y=c[1]-v.h/2}"); pg.wait_for_timeout(500)
         E("__gl.map.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"); pg.wait_for_timeout(700)
+        check("graphics lost: the simple map's tracks catch up with the zoom", E("Object.values(__cta.LINES).every(L=>L.routes.every(r=>r.el.getAttribute('d').startsWith('M'+r.off[0].map(v=>v.toFixed(2)).join())))"))
         check("graphics lost: the old map takes over", E("!document.body.classList.contains('gl')&&getComputedStyle(document.querySelector('.track')).display!=='none'"))
         pg.context.close()
         pg, errs = open_at(br, port, setup=lambda pg: pg.context.route("**/vendor/**", lambda r: r.abort()), wait="true")

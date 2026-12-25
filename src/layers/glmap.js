@@ -80,7 +80,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   /* ---- 3D trains: only ones whose position and direction are sure. The sign alone marks the rest, in its grey or dashes ---- */
   const model=trainModels(THREE),models=new Map(),CARPX=Math.min(54,innerWidth*.1),MM=GP.k/1000;             // each car is up to about this long on screen (a bit less from further out, where the Loop is crowded), larger than life until you're very close
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
-  function placeTrains(O,upp,near){
+  const warm=ORDER.map(k=>LINES[k]);let warming=null;                              // each line's train is built and drawn once, too small to see, before anyone zooms in: doing it as they appear made the first ride stutter
+  function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
+  function placeTrains(O,upp,near){warmNext();
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of trains){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
@@ -139,10 +141,13 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
     render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();renderer.render(scene,cam);renderer.resetState()}});
-  let drawn="",drawnAt=0;
+  let drawn="",drawnAt=0,slow=0,lastMove=0;
+  function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
+    slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;
     const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,PITCH,cw(),ch(),focusKey,ctaK,atsAlpha].join();
     if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==(focusKey&&focusKey!==t.key?.07:1))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
+    if(key!==drawn)keepUp(now);
     if(key!==drawn)map.jumpTo({center:ll(ground()),zoom:mapZoom(),bearing:-ROT.a*180/Math.PI,pitch:PITCH*180/Math.PI});
     drawn=key;drawnAt=now;map.redraw()};
   map.getCanvas().addEventListener("webglcontextlost",()=>oldMap("the graphics card stopped"),{once:true});
