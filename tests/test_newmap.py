@@ -96,8 +96,19 @@ def main():
         w = E("""()=>{let worst=0;for(const[t,m]of __gl.models)if(m.visible)m.children.forEach(c=>{if(!c.visible)return;const o=t.L.routes[t.ri].off;let b=1e9;for(let i=1;i<o.length;i++){
           const[a,d]=[o[i-1],o[i]],P=__gl.centre(c),x=d[0]-a[0],y=d[1]-a[1],k=Math.max(0,Math.min(1,((P[0]-a[0])*x+(P[1]-a[1])*y)/(x*x+y*y||1)));b=Math.min(b,Math.hypot(a[0]+k*x-P[0],a[1]+k*y-P[1]))}
           worst=Math.max(worst,b*innerWidth/__cta.vb.w)});return worst}""")
-        check("its cars sit on their line", w < 6, f"{w:.1f} px off at most")
-        E("""()=>{const t=__cta.trains.find(t=>t.in3d);window.__t=t;window.__d=t.dirSign;t.dirSign=0}"""); pg.wait_for_timeout(400)
+        check("its cars sit on their own side of their line", 1 < w < 10, f"{w:.1f} px off at most")
+        # two trains meeting, then one right behind the other: neither may run through the other
+        PAIR = """([way,apart])=>new Promise(ok=>{const[a,b]=__cta.trains.filter(t=>t.L.key==='red'&&t.known),keep=[b.ri,b.segFrom,b.segTo,b.dirSign,b.stale,b.held];
+          const s=a.segTo;b.ri=a.ri;b.segFrom=b.segTo=s-a.dirSign*apart;b.dirSign=a.dirSign*way;
+          setTimeout(()=>{const x=a.cars.find(Boolean),y=b.cars.find(Boolean),r={both:!!(a.in3d&&b.in3d),touch:__gl.touch(a,b),size:+a.fit.toFixed(2),px:Math.hypot(x.x-y.x,x.y-y.y)*innerWidth/__cta.vb.w};
+            [b.ri,b.segFrom,b.segTo,b.dirSign,b.stale,b.held]=keep;ok(r)},2500)})"""
+        E(AT, ["red", 15]); pg.wait_for_timeout(700)
+        m = E(PAIR, [-1, .03]); check("trains going opposite ways pass side by side", m["both"] and not m["touch"] and m["size"] > .95, str(m))
+        m = E(PAIR, [1, .03]); check("a train close behind another doesn't run into it", m["both"] and not m["touch"] and m["size"] < .95, str(m))
+        E("""()=>{const t=__cta.trains.find(t=>t.in3d);window.__t=t;window.__d=t.dirSign}""")
+        check("close in, the 3D train's sign is gone but can still be tapped", E("+getComputedStyle(__t.badge).opacity===0&&getComputedStyle(__t.badge.querySelector('.hit')).pointerEvents!=='none'"), E("getComputedStyle(__t.badge).opacity"))
+        E("__t.dirSign=0"); pg.wait_for_timeout(400)
+        check("a train whose position isn't sure keeps its sign", E("getComputedStyle(__t.badge).opacity==='1'"))
         check("a train whose position isn't sure gets no 3D cars", E("!__t.in3d&&!__gl.models.get(__t).visible")); E("__t.dirSign=__d")
         pg.keyboard.press("c"); pg.wait_for_timeout(500)
         check("C goes back to arrows, and it's remembered", E("!document.body.classList.contains('signs')&&__cta.trains.every(t=>!t.in3d)&&localStorage.getItem('nitabot.arrows')==='1'"))

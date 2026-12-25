@@ -70,7 +70,7 @@ function frame(now){
       const rs=`rotate(${seenAng(t.rot*Math.PI/180).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs);
         {const a=seenAng(t.rot*Math.PI/180)*Math.PI/180,[w,h]=t.plate,far=t.L.sys==="metra"?Math.min(w/Math.max(.01,Math.abs(Math.cos(a))),h/Math.max(.01,Math.abs(Math.sin(a)))):w;
           t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
-    {const up=t.in3d?-34*near3d()/tsz:0,b=up?`translate(0 ${up.toFixed(1)})`:"";if(b!==t.lift){t.lift=b;b?t.badge.setAttribute("transform",b):t.badge.removeAttribute("transform")}}
+    {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.signO)t.badge.style.opacity=t.signO=o}                 // close in, the 3D train takes over from its sign (still there to tap)
   }
   waterFrame(now);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
