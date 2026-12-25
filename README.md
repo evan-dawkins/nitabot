@@ -52,20 +52,10 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 
 NITABot was two projects: MetraBot, a live Metra map, and CTABot, a live map of the 'L'. Putting both on one real map shows how they fit together. Start downtown, then zoom out and watch Metra stretch from Kenosha to University Park while the 'L' fades into the background.
 
-## Run it yourself
-
-It's a static site. From a copy of this repo:
-
-```
-python3 -m http.server 8124
-```
-
-Then open `http://localhost:8124`. To change the page, edit the files in `src/`, not `index.html`; [`src/README.md`](src/README.md) shows how to build it. The [technical notes](docs/2026-10-25-technical-notes.md) cover the data, the tests and how positions are decided.
-
 ## The fine print
 
 NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn't affiliated with the CTA, Metra or the RTA either. Train positions and times come from CTA's public Train Tracker data and Metra's public data feeds, provided as-is.
 
 Map data: Chicago Transit Authority; Metra; US Census Bureau; OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). The screenshots show the real page with sample trains.
 
-Made by Evan Dawkins.
+Made by Evan Dawkins. The [technical notes](docs/2026-10-25-technical-notes.md) explain how it works.
