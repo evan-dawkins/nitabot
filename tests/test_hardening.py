@@ -66,7 +66,7 @@ def main():
             pg.click("#card .x")
         elif pg.evaluate("!!document.querySelector('#ridecap.on .rc-x')"):      # the ride's caption (its full card is one tap away)
             pg.click("#ridecap .rc-x")
-        pg.wait_for_timeout(4000)
+        pg.wait_for_function("!document.body.classList.contains('chasing')", timeout=20000); pg.wait_for_timeout(500)
         pg.mouse.click(5, 300)
         pg.keyboard.press("-"); pg.wait_for_timeout(500); pg.keyboard.press("-"); pg.wait_for_timeout(700)
         out = pg.evaluate("__cta.vb.w > __cta.FIT_W*1.2")

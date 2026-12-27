@@ -8,19 +8,17 @@
    dots far out, signs with the route number closer in, 3D buses up close. The simple map has none.
    A bus's card is the station card (spop), as the airport train's is. Never counted as trains, in the ticker or read out.
    ===================================================================== */
-const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
+const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
 let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
-let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busSkew=Infinity,busNews=0;
+let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
 const onRide=()=>!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
 const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
 const busNear=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.7)/.6));return k*k*(3-2*k)};          // 0: signs, 1: 3D buses
 const busAge=b=>Date.now()-busSkew-b.src;                                  // since CTA last heard from it, by the Worker's clock
 const metres=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/GP.k*1000;
-async function busGet(path){const r=await fetch(BUS_URL+path,{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)}),d=await r.json();if(!r.ok||d.error)throw new Error(d.error||"error "+r.status);return d}
 
 function takeBuses(d){const now=performance.now(),seen=Date.now(),missing=new Set(d.missing||[]);
-  busSkew=Math.min(busSkew,seen-d.t);                                       // an answer can be up to 25 s old: the quickest one sets the clock
   for(const v of d.buses){const lat=+v.lat,lon=+v.lon,src=+v.t;if(!v.id||!isFinite(lat)||!isFinite(lon)||!isFinite(src))continue;
     const p=geo(lat,lon);let b=busById.get(v.id);
     if(!b){b={bus:true,id:v.id,L:{sys:"bus",key:"bus",api:"",routes:[]},ri:0,dirSign:1,known:true,held:false,src,from:p,to:p,t0:now,dur:1,shown:p,rot:null};
@@ -43,7 +41,7 @@ async function pollBuses(){busAsking=true;busTry=Date.now();
 /* a route path: its streets as map points, and its stops */
 async function getPath(pid){busPaths.set(pid,{asked:Date.now()});
   try{const d=await busGet("/pattern?pid="+pid),anc=[],stops=[];
-    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p})}
+    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p,lat,lon})}
     if(anc.length<2)throw new Error("no path");
     busPaths.set(pid,{anc,off:anc,ac:cum(anc),feet:d.feet||1,stops});busNews++;
     for(const b of buses)if(b.pid===pid)putOnPath(b)}
@@ -61,11 +59,10 @@ const stopsLeft=b=>{const f=busNext.get(b.id);if(f&&f.asking)return f;
   if(!f||Date.now()-f.at>(f.err?20000:30000)){const g={...f,asking:true};busNext.set(b.id,g);
     busGet("/next?vid="+b.id).then(d=>busNext.set(b.id,{at:Date.now(),stops:d.next}),()=>busNext.set(b.id,{at:Date.now(),err:true})).then(()=>{if(spopRec===b.rec)renderStationPop()});return g}
   return f};
-const busBadge=b=>`<span class="bullet busb">${esc(b.rt)}</span>`;
-function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following===b,now=Date.now(),old=busAge(b);
-  const mins=t=>{const m=Math.round((t+busSkew-now)/60000);return m<1?"Due":m+" min"},stops=(f.stops||[]).filter(s=>s.t+busSkew>now-45000);
-  if(slimCard()){const s=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${busBadge(b)}<span class="sm"><b>to ${esc(b.dest)}</b><span>${s?"Next: "+esc(s.name):f.err?"Stop times aren&rsquo;t answering":"CTA bus"}</span></span><strong>${s?mins(s.t):""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
-  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<div class="arr"><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${mins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></div>`).join("");
+const busBadge=b=>rtBadge(b.rt);
+function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following===b,old=busAge(b),stops=(f.stops||[]).filter(s=>busDue(s.t));
+  if(slimCard()){const s=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${busBadge(b)}<span class="sm"><b>to ${esc(b.dest)}</b><span>${s?"Next: "+esc(s.name):f.err?"Stop times aren&rsquo;t answering":"CTA bus"}</span></span><strong>${s?busMins(s.t):""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
+  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<button class="arr" data-stop="${esc(s.stop)}" title="Show this stop's next buses"><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${busMins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></button>`).join("");
   return`<button class="x" aria-label="Close">×</button><div class="nm" id="spopName">to ${esc(b.dest)}</div><div class="ln">${busBadge(b)}<span class="atssub">CTA bus${b.late?" · CTA says it&rsquo;s running late":""}</span></div>`
     +(b.stale?`<div class="note">Position out of date: last reported ${ago(Math.floor(old/60000)*60000)}.</div>`:"")
     +`<div class="sdir">${rows||`<div class="note">${f.err?"Stop times aren&rsquo;t answering. Trying again.":f.stops?"CTA has no stop times for this bus right now.":"Getting its next stops…"}</div>`}</div>`
@@ -124,11 +121,12 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     pen.fillStyle=css(old?"--stalec":"--busink");pen.font="700 34px system-ui,sans-serif";pen.textAlign="center";pen.textBaseline="middle";pen.fillText(rt,x+CELL/2,y+CELL/2+2,w-10);tex.needsUpdate=true;return c}
   // 3D buses are a scene of their own, drawn first: the 'L' runs above the street
   const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
+  const pick=dotted([["position",2],["v",3]],1,{sz:{value:22},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,252);pick.geometry.attributes.v.setXYZ(0,1,1,1);   // the stop whose card is open
   const NB=500,body=model.bus(NB),M=new THREE.Matrix4,R=new THREE.Matrix4;scene.add(...body);
   let line=null,linePid=null,stopsAt=-1;
-  function place({O,upp,big,near:trainNear,fit,MM,fade}){
+  function place({O,upp,big,fit,MM,fade}){
     const on=busAlpha*fade*(focusKey&&!onRide()?.12:1),z=mapZoom(),near=busNear(),k=Math.max(0,Math.min(1,(z-12.3)/.6)),sign=k*k*(3-2*k),l=document.documentElement.dataset.theme;
-    if(l!==look){look=l;cells.clear();for(const m of[dots,stops]){m.material.uniforms.c.value=rgb(css("--bus"));m.material.uniforms.e.value=rgb(css("--bg"))}}
+    if(l!==look){look=l;cells.clear();for(const m of[dots,stops,pick]){m.material.uniforms.c.value=rgb(css("--bus"));m.material.uniforms.e.value=rgb(css("--bg"))}}
     const sel=spopRec&&spopRec.bus?spopRec.t:null,shows=on>.01;scene.visible=shows&&near>.01;dots.visible=shows&&sign<.99;signs.visible=shows&&sign>.01;
     const path=sel&&busPaths.get(sel.pid),pid=path&&path.anc&&shows?sel.pid:null;     // the route of the bus you picked
     if(pid!==linePid){linePid=pid;if(line){line.removeFromParent();line.geometry.dispose();line.material.dispose();line=null}if(pid!=null)line=add(ribbon([{pts:path.anc}]),band(),5)}
@@ -138,6 +136,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
         for(const p of busPaths.values())for(const s of p.stops||[]){if(got.has(s.id)||n>=9000)continue;got.add(s.id);g.attributes.position.setXY(n,...s.xy);g.attributes.v.setXYZ(n++,1,1,1)}
         g.setDrawRange(0,n);g.attributes.position.needsUpdate=g.attributes.v.needsUpdate=true}
       stops.material.uniforms.o.value=ride}
+    const at=spopRec&&spopRec.stop&&spopRec.xy;if(pick.visible=!!at&&fade>.01){pick.geometry.attributes.position.setXY(0,...at);pick.geometry.attributes.position.needsUpdate=true;const u=pick.material.uniforms,e=uM.value.elements;u.o.value=fade;u.wc.value=e[3]*O[0]+e[7]*O[1]+e[15]}
     if(!shows){for(const b of buses)b.in3d=false;for(const m of body)m.count=0;return}
     const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
     dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
@@ -152,6 +151,6 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     close.forEach((b,i)=>{const to=b.fitTo??1;b.fit=b.fit==null?to:b.fit+(to-b.fit)*.12;const s=Math.max(MM,s0*b.fit),c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;
       M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));for(const m of body)m.setMatrixAt(i,M)});
     for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
-  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line}}}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
 // where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
 function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}
