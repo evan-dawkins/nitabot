@@ -170,7 +170,7 @@ def main():
         pg, errs = N.open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_function("__cta.buses.length===1"); check("the choice is remembered", pg.get_attribute("#busBtn", "aria-pressed") == "true"); pg.context.close()
         n = asks(); pg, errs = N.open_at(br, port, wait="true", page="classic.html", setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_timeout(1500)
         check("Desk Glance's page never asks for buses", asks() == n and pg.locator("#busBtn").count() == 0); pg.context.close()
-        stops(br, port); br.close()
+        stops(br, port); pace(br, port); br.close()
     ok = sum(1 for _, o in results if o)
     print(f"{ok} of {len(results)} bus checks passed (mock Worker, software graphics; live feed and real phones not tested)")
     return 0 if ok == len(results) else 1
