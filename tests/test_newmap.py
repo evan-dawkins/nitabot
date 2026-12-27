@@ -168,6 +168,8 @@ def main():
             E2("document.querySelector('#spop .fl').click()"); pg2.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(3000)
             r = E2("(()=>{const q=__gl.scr(__t.shown),c=document.getElementById('spop');return{pitch:__gl.map.getPitch(),whole:__t.in3d&&__t.cars.every(Boolean),on:q[0]>0&&q[0]<innerWidth&&q[1]>0&&q[1]<innerHeight,says:/simulated/i.test(c.innerText),slim:c.classList.contains('slim'),counted:__cta.trains.includes(__t)}})()")
             check(f"airport train, {name}: Follow rides along in 3D, still marked simulated and not counted", r["pitch"] > 55 and r["whole"] and r["on"] and r["says"] and r["slim"] == (name == "phone") and not r["counted"], str(r))
+            if name == "phone":
+                pg2.tap("#spop .sl"); pg2.wait_for_timeout(400); check("airport train, phone: a finger on the strip opens its stops, still riding", E2("!!__cta.chase&&__cta.chase.phase==='ride'&&!document.getElementById('spop').classList.contains('slim')"))
             E2("document.querySelector('#spop .x').click()"); pg2.wait_for_function("!__cta.chase", timeout=15000)
             check(f"airport train, {name}: closing it goes back to the airport, flat", E2("__gl.map.getPitch()===0&&!__cta.spopRec&&__ats.alpha>.5") and not e2, "; ".join(e2[:2])); pg2.context.close()
 

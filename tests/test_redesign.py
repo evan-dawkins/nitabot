@@ -203,7 +203,7 @@ def main():
         ctx.close()
         ctx, pg, errs = ctx_for(br, port, seen=False, phone=True)
         pg.wait_for_timeout(1500); E = pg.evaluate
-        E("document.querySelector('#welcome .tour').click()"); pg.wait_for_timeout(900)
+        E("document.querySelector('#welcome .tour').click()"); pg.wait_for_function("document.getElementById('intro').getBoundingClientRect().width>300", timeout=8000); pg.wait_for_timeout(500)   # it grows out of the ? button
         r = E("(()=>{const b=document.getElementById('intro').getBoundingClientRect();const g=document.querySelector('#intro .go').getBoundingClientRect();return[b.left,b.right,b.top,b.bottom,g.bottom,innerWidth,innerHeight]})()")
         check("phone: the guide's x is in its right corner", E("document.querySelector('#intro .x').getBoundingClientRect().left>innerWidth/2"))
         check("phone: the guide fits the screen and its button is reachable", r[0] >= 0 and r[1] <= r[5] and r[2] >= 0 and r[3] <= r[6] + 1, str([round(v) for v in r]))

@@ -10,7 +10,7 @@
    ===================================================================== */
 const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
 let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
-let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busSkew=Infinity,busNews=0;
+let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busSkew=Infinity,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
 const onRide=()=>!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
 const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
@@ -35,9 +35,9 @@ function takeBuses(d){const now=performance.now(),seen=Date.now(),missing=new Se
     if(seen-b.seen>BUS_POLL*1.5||busAge(b)>HIDE_UNRESOLVED)dropBus(b)}}
 function dropBus(b){b.gone=true;busById.delete(b.id);buses=buses.filter(x=>x!==b);if(spopRec===b.rec)closeStationPop()}
 async function pollBuses(){busAsking=true;busTry=Date.now();
-  try{takeBuses(await busGet("/buses"));busFails=0}
+  try{takeBuses(await busGet("/buses"));busFails=0;busTold=false}
   catch(e){busFails++;console.debug("buses:",e.message);
-    if(busFails===2&&busOn)showHint(`CTA&rsquo;s bus feed isn&rsquo;t answering. ${buses.length?"Buses stay where they last reported.":"Buses will show when it does."}`,null,{force:true})}
+    if(busFails>1&&busOn&&!busTold)showHint(`CTA&rsquo;s bus feed isn&rsquo;t answering. ${buses.length?"Buses stay where they last reported.":"Buses will show when it does."}`,null,{force:true,tag:"bus"});busTold=busTold||!!hintNow&&hintNow.tag==="bus"}   // once an outage, when someone is there to read it
   busAsking=false}
 
 /* a route path: its streets as map points, and its stops */
@@ -75,11 +75,11 @@ let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
   if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
-  busSeen=1;
+  busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.25);
   for(const b of buses){const u=Math.max(0,Math.min(1,(now-b.t0)/b.dur)),r=b.d1!=null&&b.L.routes[0];let ang;
     if(r){const d=b.d0+(b.d1-b.d0)*u,p=alongOff(r,d);b.shown=p;b.pose={d};ang=angAt(r,segAt(r.ac,d))*180/Math.PI}
     else{b.shown=[b.from[0]+(b.to[0]-b.from[0])*u,b.from[1]+(b.to[1]-b.from[1])*u];b.pose=null;ang=b.hdg-90}
-    b.rec.xy=b.shown;const t=b.rot==null||reduceMotion()?null:((ang-b.rot)%360+540)%360-180;b.rot=t==null?ang:b.rot+t*(1-Math.exp(-dt/.25));
+    b.rec.xy=b.shown;const t=b.rot==null||still?null:((ang-b.rot)%360+540)%360-180;b.rot=t==null?ang:b.rot+t*turn;
     const a=busAge(b);b.stale=a>STALE_AFTER;b.hidden=a>HIDE_UNRESOLVED}
   if((busT-=dt)>0)return;busT=1;                                             // once a second: the streets of the buses you can see up close, a few at a time
   let asking=0;for(const p of busPaths.values())if(!p.anc&&Date.now()-p.asked<10000)asking++;

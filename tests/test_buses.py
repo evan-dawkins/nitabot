@@ -66,7 +66,11 @@ def main():
         pg, errs = N.open_at(br, port); E = pg.evaluate; pg.click("#busBtn"); pg.wait_for_function("__cta.buses.length===2")
         T.BUS["list"] = []; T.BUS["missing"] = ["151"]; E("Date.now=(o=>()=>o()+50000)(Date.now)"); pg.wait_for_function("__cta.buses.length===1", timeout=8000)
         check("a bus gone from the feed goes; one on a route that didn't answer stays", E("__cta.buses[0].id==='2'"))
-        T.BUS["missing"] = []; T.BUS["down"] = True; E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.wait_for_timeout(1500); E("Date.now=(o=>()=>o()+11000)(Date.now)"); pg.wait_for_function("document.getElementById('hint').classList.contains('on')", timeout=8000)
+        E("Date.now=(o=>()=>o()+45000)(Date.now)"); pg.wait_for_function("document.body.classList.contains('ambient')", timeout=8000); pg.wait_for_timeout(500)   # the quiet screen first, then the feed stops
+        T.BUS["missing"] = []; T.BUS["down"] = True; E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.wait_for_timeout(1500); E("Date.now=(o=>()=>o()+11000)(Date.now)"); pg.wait_for_timeout(1500)
+        check("nobody there: no message on the quiet screen", E("document.body.classList.contains('ambient')&&!document.getElementById('hint').classList.contains('on')"))
+        pg.mouse.move(600, 400); pg.wait_for_function("!document.body.classList.contains('chasing')", timeout=8000); pg.mouse.move(605, 400); E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.mouse.move(610, 400);   # any ride that began by itself ends first
+        pg.wait_for_function("document.getElementById('hint').classList.contains('on')", timeout=8000)
         check("the feed stops: it says so, and the bus stays where it last reported", "bus feed" in pg.inner_text("#hint") and E("__cta.buses.length===1") and not errs, "; ".join(errs[:2])); T.BUS["down"] = False
         pg.context.close()
 

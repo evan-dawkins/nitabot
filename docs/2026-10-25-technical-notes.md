@@ -105,3 +105,14 @@ Since 2026-12-24 this lives only in `classic.html`, the page frozen as it was th
 ## Request budget
 
 One NITABot tab, visible all day: about 6,500 requests a day to the shared Worker (CTA positions and Metra every 30 s, CTA alerts every 2 minutes), plus open station sheets. A hidden tab asks nothing. The Worker's free plan allows 100,000 a day across MetraBot, CTABot and NITABot together. A Desk Glance dashboard left on all day is one more always-visible NITABot tab (about 6,500 more).
+
+## CTA buses
+
+`src/layers/buses.js` shows every CTA bus on the new map. The simple map and Desk Glance have none.
+
+- **Data.** Buses come from CTA's Bus Tracker API through their own Cloudflare Worker, `nitabot-bus`. Its code is `workers/nitabot-bus.js`, pasted into Cloudflare by hand. The API key is the Worker's secret `CTA_BUS_KEY` and is never in this repo or the page. The trains' Worker isn't involved.
+- **Limits.** CTA allows 100,000 requests a day per key. One refresh of all routes is 13 requests (10 routes each), and the Worker shares each answer for 25 seconds in each Cloudflare city, so one city refreshing nonstop uses about 37,000 a day. A tab showing buses asks the Worker about 2,900 times a day, plus a little for routes and stop times. That counts toward the same 100,000 a day Cloudflare allows all of this account's Workers.
+- **When it asks.** Only while buses show: with the button on, or during a ride. Never in a background tab.
+- **Missing answers.** If CTA doesn't answer for some routes, the Worker names them in `missing`, and their buses stay where they last reported instead of disappearing. Buses go hollow after 2.5 minutes without a report and leave the map after 5.
+- **Drawing.** Three.js draws them all in a few calls, so 1,500 buses add about 2 ms of script a frame in the test browser. Close in, a bus follows its route's own path (`/pattern`), asked for once per route path.
+- **Tests.** `python3 tests/test_buses.py` for the page and `node tests/test_bus_worker.mjs` for the Worker, both against a pretend CTA.

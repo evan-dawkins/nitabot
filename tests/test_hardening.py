@@ -43,8 +43,10 @@ def main():
         # ---- request budget while visible: one minute
         b0 = dict(T.hits); pg.wait_for_timeout(60000); b1 = dict(T.hits)
         per = {k: b1.get(k, 0) - b0.get(k, 0) for k in b1 if b1.get(k, 0) - b0.get(k, 0)}
+        own = sum(per.pop(k, 0) for k in ("/buses", "/pattern", "/next"))      # buses have a Worker of their own, asked only when a ride starts by itself
         tot = sum(per.values())
         check("visible tab: about 4-5 requests a minute (2 positions, 2 Metra, alerts every 2 min)", 3 <= tot <= 6, json.dumps(per))
+        check("visible tab, buses off: their Worker is asked only for an automatic ride", own <= 30, str(own))
         check("no errors in a long-running tab", not errs, "; ".join(errs[:3]))
 
         # ---- memory: 120 polls of each feed, trains and DOM don't grow (names and the ride's caption aside: they follow the view, and a ride may start meanwhile)

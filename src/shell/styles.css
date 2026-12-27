@@ -697,7 +697,7 @@ button{touch-action:manipulation}
   :is(#card,#spop) .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} :is(#card,#spop) .sl .up{color:var(--muted)}
   :is(#card,#spop).slim .x,:is(#card,#spop) .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
   :is(#card,#spop) .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} :is(#card,#spop) .mn+.x{margin-left:0} :is(#card,#spop) .mn:focus-visible,:is(#card,#spop) .sl:focus-visible{outline-offset:-5px}
-  #spop.slim{padding:0} #spop.slim .x{position:static} #spop .mn{margin:0}
+  #spop.slim{padding:0} #spop.slim .x{position:relative;right:auto;top:auto} #spop .mn{margin:0}
   #notice{left:8px;right:8px;transform:none;max-width:none;top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
