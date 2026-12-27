@@ -286,7 +286,7 @@ function bindTrain(t){
   t.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
 }
 let cardBack=null,cardOpen=false;                                        // phone: following shows a slim strip until you tap it open
-const slimCard=()=>isNarrow()&&!cardOpen&&(riding(selected)||following===selected);
+const slimCard=()=>isNarrow()&&!cardOpen&&(riding(ridden())||following===ridden());
 function selectTrain(t){
   closeStationPop();closeBoardSheet();
   if(!card.classList.contains("on"))cardBack=document.activeElement;   // before re-stacking the train, which drops its focus
@@ -388,7 +388,7 @@ function renderCard(){
   const fold=card.querySelector(".sl,.mn");if(fold)fold.onclick=()=>{cardOpen=slim;renderCard();const b=card.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
   if(!slim)card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
-let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
+let cardWH=[0,0],popWH=[0,0];const sized=new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight];popWH=[spop.offsetWidth,spop.offsetHeight]});sized.observe(card);sized.observe($("spop"));const cardSize=()=>spopRec?popWH:cardWH;   // measured when it changes, not every frame
 function placeCard(){
   if(!selected)return;
   if(chase&&(chase.card||chase.manual)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride")&&!isNarrow()){            // riding along: the train sits at the middle, 62% down

@@ -71,7 +71,7 @@ const endDrag=e=>{ptrs.delete(e.pointerId);
   if(atsTap(tgt,e,touchy,0)||tapPick(tgt,e,touchy)||atsTap(tgt,e,touchy,1))return;
   const g=tgt&&tgt.closest&&tgt.closest("g"),rec=g&&gRec.get(g);
   if(rec){openStationPop(rec);return}
-  closeStationPop();closeBoardSheet();if(selected&&!rideCard())closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
+  if(rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
 let lastPick=0;
 function tapPick(tgt,e,touchy){
   const R=touchy&&!rideCard()?22:0,x=e.clientX,y=e.clientY,own=tgt&&tgt.closest&&tgt.closest(".train"),ownT=own&&trains.find(t=>t.g===own);

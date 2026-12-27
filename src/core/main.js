@@ -56,7 +56,7 @@ function frame(now){
   radarFrame(now);fadeCTA();                                                 // cheap: returns at once unless the fade changed
   if(following&&!camAnim&&!drag){
     const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;
-    let ox=0,oy=0;if(isNarrow()&&card.classList.contains("on")){if(sideSheet())ox=-(card.offsetWidth+16)/2*(vb.w/cw());else oy=card.offsetHeight/2*(vb.h/ch())}
+    let ox=0,oy=0;const box=spopRec?spop:card;if(isNarrow()&&box.classList.contains("on")){if(sideSheet())ox=-(box.offsetWidth+16)/2*(vb.w/cw());else oy=box.offsetHeight/2*(vb.h/ch())}
     const f=reduceMotion()?1:1-Math.pow(.95,dt*60);                 // same feel at 60 Hz, 120 Hz or 144 Hz
     vb.x+=(following.shown[0]+ox-cx)*f;vb.y+=(following.shown[1]+oy-cy)*f;
   }

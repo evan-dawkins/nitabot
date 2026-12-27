@@ -461,10 +461,10 @@ body:not(.ambient) #ridecap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 #card .ups .row{grid-template-columns:66px 1fr auto;gap:6px}
 #card .ups .row .v{white-space:normal;overflow-wrap:break-word;line-height:1.2;min-width:0}
 #card .ups .row.pred{opacity:.55}
-#card .fl{margin-left:auto;height:24px;padding:0 10px;border-radius:var(--r);border:1px solid var(--edge);background:var(--soft);cursor:pointer;
+:is(#card,#spop) .fl{margin-left:auto;height:24px;padding:0 10px;border-radius:var(--r);border:1px solid var(--edge);background:var(--soft);cursor:pointer;
   font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-#card .fl:hover{color:var(--ink)}
-#card .fl[aria-pressed="true"]{border-color:var(--live);color:var(--live)}
+:is(#card,#spop) .fl:hover{color:var(--ink)}
+:is(#card,#spop) .fl[aria-pressed="true"]{border-color:var(--live);color:var(--live)}
 
 /* ---------- station popover ---------- */
 #spop{position:absolute;left:0;top:0;width:318px;display:block;transform-origin:0 0;background:var(--panel);border:1px solid var(--edge);border-radius:var(--r);
@@ -722,14 +722,15 @@ button{touch-action:manipulation}
   #card,#spop{left:8px;right:8px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));transform:none!important;
     max-height:56vh;overflow-y:auto}
   /* following: one slim strip; tap it for all the stops */
-  #card.slim{overflow:hidden;display:flex;align-items:center}
-  #card .sl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 4px 6px 12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
-  #card .sm{flex:1;min-width:0;display:grid;font-size:13px;line-height:1.3;color:var(--muted)}
-  #card .sm>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #card .sm b{font-size:16px;color:var(--ink)}
-  #card .sm i{font-style:normal;color:var(--warn)}
-  #card .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} #card .sl .up{color:var(--muted)}
-  #card.slim .x,#card .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
-  #card .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} #card .mn+.x{margin-left:0} #card .mn:focus-visible,#card .sl:focus-visible{outline-offset:-5px}
+  :is(#card,#spop).slim{overflow:hidden;display:flex;align-items:center}
+  :is(#card,#spop) .sl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 4px 6px 12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+  :is(#card,#spop) .sm{flex:1;min-width:0;display:grid;font-size:13px;line-height:1.3;color:var(--muted)}
+  :is(#card,#spop) .sm>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} :is(#card,#spop) .sm b{font-size:16px;color:var(--ink)}
+  :is(#card,#spop) .sm i{font-style:normal;color:var(--warn)}
+  :is(#card,#spop) .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} :is(#card,#spop) .sl .up{color:var(--muted)}
+  :is(#card,#spop).slim .x,:is(#card,#spop) .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
+  :is(#card,#spop) .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} :is(#card,#spop) .mn+.x{margin-left:0} :is(#card,#spop) .mn:focus-visible,:is(#card,#spop) .sl:focus-visible{outline-offset:-5px}
+  #spop.slim{padding:0} #spop.slim .x{position:static} #spop .mn{margin:0}
   #notice{left:8px;right:8px;transform:none;max-width:none;top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
@@ -766,8 +767,8 @@ button{touch-action:manipulation}
   #card,#spop,#board,#rcard,#apanel{left:calc(8px + env(safe-area-inset-left,0px))!important;right:auto!important;width:min(340px,46vw)!important;
     top:calc(50px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
     max-height:calc(100% - 108px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}
-  body:has(#card.on:not(.slim)) #mood{opacity:0!important}   /* the drifting line would cross the open card */
-  #card.slim{left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;width:min(420px,60vw)!important}
+  body:has(:is(#card,#spop).on:not(.slim)) #mood{opacity:0!important}   /* the drifting line would cross the open card */
+  :is(#card,#spop).slim{left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;width:min(420px,60vw)!important}
   #card.pnl,#spop.pnl{translate:-24px 0} #card.pnl.on,#spop.pnl.on{translate:0 0}
   #board{translate:-24px 0}
   #fstrip{right:auto;width:min(420px,60vw)}
@@ -800,7 +801,7 @@ button{touch-action:manipulation}
 .atscar{display:none}body.signs .atscar{display:inline}body.signs .atsarrow{display:none}
 #spop .atsb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;font-size:13px;font-weight:700;margin-right:7px;vertical-align:-2px}
 #spop .atssub{font-size:12.5px;color:var(--muted);align-self:center;margin-left:4px}
-#spop .atsnote{margin-top:10px}
+#spop .atsnote{margin-top:10px} #spop .flrow{display:flex;align-items:center;margin-top:10px} #spop .fl{margin:0;height:32px;flex:1;font-size:14px}
 .zoom .sibw{display:flex;align-items:center}
 .zoom button.sibt{display:inline-flex;align-items:center;justify-content:center;min-width:26px;padding:0 5px;color:var(--muted)}
 .zoom button.sibt svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--t-base,.25s) ease}
@@ -1312,7 +1313,7 @@ const endDrag=e=>{ptrs.delete(e.pointerId);
   if(atsTap(tgt,e,touchy,0)||tapPick(tgt,e,touchy)||atsTap(tgt,e,touchy,1))return;
   const g=tgt&&tgt.closest&&tgt.closest("g"),rec=g&&gRec.get(g);
   if(rec){openStationPop(rec);return}
-  closeStationPop();closeBoardSheet();if(selected&&!rideCard())closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
+  if(rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
 let lastPick=0;
 function tapPick(tgt,e,touchy){
   const R=touchy&&!rideCard()?22:0,x=e.clientX,y=e.clientY,own=tgt&&tgt.closest&&tgt.closest(".train"),ownT=own&&trains.find(t=>t.g===own);
@@ -2409,7 +2410,7 @@ function bindTrain(t){
   t.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
 }
 let cardBack=null,cardOpen=false;                                        // phone: following shows a slim strip until you tap it open
-const slimCard=()=>isNarrow()&&!cardOpen&&(riding(selected)||following===selected);
+const slimCard=()=>isNarrow()&&!cardOpen&&(riding(ridden())||following===ridden());
 function selectTrain(t){
   closeStationPop();closeBoardSheet();
   if(!card.classList.contains("on"))cardBack=document.activeElement;   // before re-stacking the train, which drops its focus
@@ -2511,7 +2512,7 @@ function renderCard(){
   const fold=card.querySelector(".sl,.mn");if(fold)fold.onclick=()=>{cardOpen=slim;renderCard();const b=card.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
   if(!slim)card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
-let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
+let cardWH=[0,0],popWH=[0,0];const sized=new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight];popWH=[spop.offsetWidth,spop.offsetHeight]});sized.observe(card);sized.observe($("spop"));const cardSize=()=>spopRec?popWH:cardWH;   // measured when it changes, not every frame
 function placeCard(){
   if(!selected)return;
   if(chase&&(chase.card||chase.manual)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride")&&!isNarrow()){            // riding along: the train sits at the middle, 62% down
@@ -2760,17 +2761,24 @@ function refit(){FIT_W=fitAll().w;syncZoom();labelsDirty=true}
 const spop=$("spop");let spopRec=null;
 let spopBack=null;
 function openStationPop(rec){if(spopRec===rec){closeStationPop();return}
-  if(!spopRec)spopBack=document.activeElement;
+  leaveTrain();cardOpen=false;if(!spopRec)spopBack=document.activeElement;
   hideTip();closeAlerts();closeBoardSheet();if(selected)closeCard();
   spopRec=rec;spop.classList.add("on");document.body.classList.add("pop");renderStationPop();placeStationPop();labelsDirty=true;arrivalsTick();atsOnStation(rec);
   spop.setAttribute("aria-labelledby","spopName");spop.focus({preventScroll:true});
   setTimeout(()=>{const b=spop.querySelector(".star");if(spopRec===rec&&b&&!b.disabled)showHint(`<b>☆ Save station</b> keeps it in Your stations, up to ${FAV_MAX}.`,
     ()=>{const b=spop.querySelector(".star");if(spopRec!==rec||!b)return null;const r=b.getBoundingClientRect();return r.width?{x:r.left+Math.min(60,r.width/2),y:r.top,yb:r.bottom}:null},{key:"save",below:true})},700)}       // keyboard and screen-reader users land in the sheet
-function closeStationPop(){if(!spopRec)return;const back=spop.contains(document.activeElement);spopRec=null;spop.classList.remove("on");document.body.classList.remove("pop");labelsDirty=true;
+function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's card closes: stop riding it
+function closeStationPop(){if(!spopRec)return;leaveTrain();const back=spop.contains(document.activeElement);spopRec=null;spop.classList.remove("on");document.body.classList.remove("pop");labelsDirty=true;
   if(back&&spopBack&&spopBack.isConnected&&spopBack.focus)spopBack.focus({preventScroll:true})}
 let spopSig="";
 function renderStationPop(){const rec=spopRec;if(!rec)return;
-  if(rec.ats){const html=atsPopHTML(rec);if(html!==spopSig){spopSig=html;spop.innerHTML=html;labelsDirty=true;spop.querySelector(".x").onclick=closeStationPop}return}
+  if(rec.ats){const html=atsPopHTML(rec),t=rec.t;spop.classList.toggle("slim",!!t&&slimCard());if(html===spopSig)return;
+    const had=spop.contains(document.activeElement);spopSig=html;spop.innerHTML=html;labelsDirty=true;spop.querySelector(".x").onclick=closeStationPop;
+    const fl=spop.querySelector(".fl"),fold=spop.querySelector(".sl,.mn");
+    if(fl)fl.onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(following===t)following=null;else{rideAlong(t);return}renderStationPop()};
+    if(fold)fold.onclick=()=>{cardOpen=!cardOpen;renderStationPop();const b=spop.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
+    if(had)(fl||spop).focus({preventScroll:true});return}
+  spop.classList.remove("slim");
   const lines=ORDER.filter(k=>rec.lines.has(k)),on=isFav(rec.id),full=!on&&FAV.ids.length>=FAV_MAX;   // CTA's full station name in the title
   const html=`<button class="x" aria-label="Close station">×</button><div class="nm" id="spopName">${esc(rec.full)}</div><div class="ln">${lines.map(bullet).join("")}</div>`
     +stationSchedule(rec,3)+xferHTML(rec)
@@ -2791,6 +2799,7 @@ function placeStationPop(){if(!spopRec)return;if(isNarrow()){spop.style.transfor
   const I=uiInsets(),W=cw(),H=ch(),mh=Math.max(160,H-I.top-I.cardBot-12)+"px";if(spop.style.maxHeight!==mh)spop.style.maxHeight=mh;   // a tall sheet scrolls inside the space between header and line bar
   const sx=cw()/vb.w,sy=ch()/vb.h,px=(spopRec.xy[0]-vb.x)*sx,py=(spopRec.xy[1]-vb.y)*sy,w=spop.offsetWidth,h=spop.offsetHeight;
   let x=px+18,y=py-24;if(x+w>W-12)x=px-18-w;if(ATS&&spopRec.id===ATS.hub&&atsAlpha>.5)x=12;   // at the airport: out of the way, on the left
+  if(spopRec.t&&riding(spopRec.t)){x=W/2+70;y=lowRide()?scr(spopRec.t.shown)[1]+34:H*.62-h/2}   // riding along: beside the train, like an L train's card
   x=Math.max(12,Math.min(W-w-12,x));y=Math.max(I.top,Math.min(H-I.cardBot-h-6,y));   // always inside the window, clear of the header and line bar
   const tf=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;if(tf!==spop.style.transform){spop.style.transform=tf;labelsDirty=true}}
 spop.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -2900,7 +2909,7 @@ let lastInput=Date.now();
 const AMBIENT_MS=90000,AMBIENT_PHONE_MS=15000;
 for(const ev of["pointermove","pointerdown","keydown","wheel","touchstart"])addEventListener(ev,()=>{lastInput=Date.now();
   if(document.body.classList.contains("idle")||document.body.classList.contains("ambient")){document.body.classList.remove("idle","ambient");labelsDirty=true}},{passive:true,capture:true});
-function tickIdle(){const busy=introOpen||welcomeOpen||$("apanel").classList.contains("on")||sndMenu.classList.contains("on")||$("search").classList.contains("on")||spopRec||document.body.classList.contains("boardsheet")||(selected&&!(chase&&selected===chase.t));
+function tickIdle(){const busy=introOpen||welcomeOpen||$("apanel").classList.contains("on")||sndMenu.classList.contains("on")||$("search").classList.contains("on")||(spopRec&&!rideCard())||document.body.classList.contains("boardsheet")||(selected&&!(chase&&selected===chase.t));
   const quiet=Date.now()-lastInput;
   document.body.classList.toggle("idle",!busy&&quiet>10000);
   const amb=!busy&&quiet>(matchMedia("(pointer:coarse)").matches?AMBIENT_PHONE_MS:AMBIENT_MS);
@@ -3060,31 +3069,33 @@ function placeStations(){const on=turned();if(!on&&!stood)return;stood=on;
   for(const x of XLINKS){const a=seen(x.a.xy),b=seen(x.b.xy),d=`M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;x.c.setAttribute("d",d);x.i.setAttribute("d",d)}}
 // the same, but from where the track goes over the next stretch (about a quarter of the screen ahead), so the
 // camera starts round a bend smoothly and ignores small kinks
-function chaseHeading(t,now){const r=t.L.routes[t.ri],p=poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
+function chaseHeading(t,now){const r=t.L.routes[t.ri],p=t.ats?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
   const d1=Math.max(0,Math.min(tot,p.d+t.dirSign*L)),d0=Math.max(0,Math.min(tot,p.d-t.dirSign*L*.25));
   if(!(Math.abs(d1-d0)>L*.3))return headingOf(t);
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
 function rideVB(t,dt=1){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),(glOn?rideWidth():Math.max(MIN_W*3,FIT_W*.24))*(chase&&chase.zf||1))),h=w*H/W,k=w/W;let sx=W/2,sy=lowRide()?H/2+W*.05:H*.62;   // wide enough to keep the neighbouring stations and streets in view
-  if(isNarrow()){const I=uiInsets(),full=card.classList.contains("on")&&!card.classList.contains("slim");   // phone: keep the train in the open map, clear of its card
+  if(isNarrow()){const I=uiInsets(),box=spopRec?spop:card,full=box.classList.contains("on")&&!box.classList.contains("slim");   // phone: keep the train in the open map, clear of its card
     if(lowRide()){const side=full&&sideSheet(),X=side?(cardSize()[0]+16+W)/2:W/2,D=1.5*H,
         v=(full&&!side?Math.min(H/2,(I.top+H-66-cardSize()[1])/2):H/2)+W*.05-H/2,u=v*D/(Math.cos(RIDE.PITCH)*D+v*Math.sin(RIDE.PITCH)),e=1-Math.exp(-dt*5);   // where on the flat map lands there once tilted
       const at=chase.at||(chase.at=[X,H/2+u]);at[0]+=(X-at[0])*e;at[1]+=(H/2+u-at[1])*e;[sx,sy]=at}   // glides when the card opens or folds
     else if(sideSheet()){const cwid=(cardSize()[0]||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
     else{const sh=card.classList.contains("on")&&cardSize()[1]||220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
   return{x:t.shown[0]-sx*k,y:t.shown[1]-sy*k,w,h}}
-function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||spopRec||document.body.classList.contains("boardsheet")}
+function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||(spopRec&&!(chase&&chase.manual&&spopRec.t===chase.t))||document.body.classList.contains("boardsheet")}
 function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:now};return}wakeOn();
   chaseLast=t;camAnim=null;following=null;ciPrep(t);nextStops(t,3);          // asks for its stops now, so they're there when the caption appears
   chase={phase:"in",t0:now,start:now,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
   document.body.classList.add("chasing")}
+const ridden=()=>selected||spopRec&&spopRec.t;                           // the train whose card is open (an airport train's is the station card)
+const redrawCard=()=>{renderCard();renderStationPop()};
 // Follow on a train's card: the same ride-along view, for that train, until you close its card
 function rideAlong(t){
-  cardOpen=false;if(reduceMotion()){following=t;renderCard();return}                  // no motion: just keep it centred, flat
-  const now=performance.now(),home=chase&&chase.home||fitAll();
+  cardOpen=false;if(reduceMotion()){following=t;redrawCard();return}                  // no motion: just keep it centred, flat
+  const now=performance.now(),home=t.ats?t.home():chase&&chase.home||fitAll();
   if(chase){hideChaseCard();ROT.a=0;setTilt(0)}
   camAnim=null;following=null;
-  chase={phase:"in",t0:now,start:now,t,manual:true,home:chaseTilt?home:fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
-  document.body.classList.add("chasing");renderCard()}
+  chase={phase:"in",t0:now,start:now,t,manual:true,home:chaseTilt||t.ats?home:fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
+  document.body.classList.add("chasing");redrawCard()}
 const riding=t=>!!(chase&&chase.manual&&chase.t===t&&(chase.phase==="in"||chase.phase==="ride"));
 function endChase(now,quick){if(!chase||chase.phase==="exit"||chase.phase==="out"&&!quick)return;
   if(quick)ciStop();else if(!chase.manual&&chase.phase==="ride")ciSay("end",chase.t);
@@ -3108,7 +3119,7 @@ function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap
 ridecap.addEventListener("pointerdown",e=>e.stopPropagation());
 ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard();else if(e.target.closest(".rc-x")&&chase){hideRideCap(true);endChase(performance.now(),false)}});
 // the card of the train being ridden right now: only its × closes it
-function rideCard(){return!!(chase&&(chase.manual||chase.card)&&selected===chase.t&&(chase.phase==="in"||chase.phase==="ride"))}
+function rideCard(){return!!(chase&&(chase.manual||chase.card)&&ridden()===chase.t&&(chase.phase==="in"||chase.phase==="ride"))}
 function hideChaseCard(){if(!chase)return;hideRideCap(true);if(!chase.card)return;chase.card=false;if(selected===chase.t)closeCard()}
 function finishChase(){hideChaseCard();ciStop();wakeOff();chase=null;ROT.a=0;setTilt(0);worldRotKey="";world.removeAttribute("transform");document.body.classList.remove("chasing");labelsDirty=true}
 function setTilt(k){chaseTilt=k;if(glOn){PITCH=k*RIDE.PITCH;horizon.style.opacity=k.toFixed(3);return}
@@ -3138,7 +3149,7 @@ function chaseFrame(now,dt){
     const d=chase.phase==="exit"?CH.EXIT:CH.OUT,k=Math.min(1,e/d),z=easeIO(k);
     if(t&&!t.gone){ROT.cx=t.shown[0];ROT.cy=t.shown[1]}
     Object.assign(vb,glide(chase.from,chase.home,z));ROT.a=chase.fromA*(1-z);setTilt(chase.fromTilt*(1-z));
-    if(k>=1){if(chase.phase==="exit"||chase.manual||chase.stop){const m=chase.manual;finishChase();if(m&&selected)renderCard()}else{ROT.a=0;setTilt(0);document.body.classList.remove("chasing");chase={phase:"rest",t0:now,home:chase.home};labelsDirty=true}}
+    if(k>=1){if(chase.phase==="exit"||chase.manual||chase.stop){const m=chase.manual;finishChase();if(m)redrawCard()}else{ROT.a=0;setTilt(0);document.body.classList.remove("chasing");chase={phase:"rest",t0:now,home:chase.home};labelsDirty=true}}
   }
   const rk=ROT.a?`rotate(${(ROT.a*180/Math.PI).toFixed(3)} ${ROT.cx.toFixed(2)} ${ROT.cy.toFixed(2)})`:"";
   if(!glOn&&rk!==worldRotKey){worldRotKey=rk;rk?world.setAttribute("transform",rk):world.removeAttribute("transform")}
@@ -3285,11 +3296,12 @@ function mciLines(kind,f){
    Multi-Modal Facility. Track and stations are real (OpenStreetMap, via tools/build_ats.py).
    The trains are SIMULATED: ATS publishes no live feed, so they follow its published service pattern
    (every 3-5 minutes, 24/7, about 10 minutes end to end). They are drawn hollow, every card says so, and
-   they never count as L trains (not in the ticker, the counts or train of the moment).
+   they never count as L trains (not in the ticker, the counts or train of the moment). Follow rides along with one,
+   on the new map as a see-through 3D train, and its card still says simulated.
    Shown only when you're zoomed in around the airport; clicking O'Hare zooms there.
    ===================================================================== */
 const ATS=NET.ats,ATS_RED="#E2231A";
-let atsAlpha=0;
+let atsAlpha=0;const atsTrains=[];
 function atsFrame(){}function atsTap(){return false}function atsOnStation(){}function atsPopHTML(){return""}
 if(ATS){(()=>{
   const SHOW_W=320,FULL_W=220;                                    // fades in between these view widths (map units: ~10 km to ~7 km across)
@@ -3323,14 +3335,14 @@ if(ATS){(()=>{
   function poseAtT(u){u=((u%C)+C)%C;let q=legs[0];for(const l of legs)if(u>=l.t0)q=l;const f=(u-q.t0)/q.dur;
     if(q.k==="run"){const t=T[q.tr],d=t.ds[q.a]+(t.ds[q.b]-t.ds[q.a])*ease(f),p=along(t.p,t.c,d),g=segAt(t.c,d),A=t.p[g],B=t.p[g+1];
       let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.b<q.a)ang+=Math.PI;
-      return{x:p[0],y:p[1],ang,dir:q.tr,at:-1,next:q.b,leg:q,f}}
+      return{x:p[0],y:p[1],d,ang,dir:q.tr,at:-1,next:q.b,leg:q,f}}
     if(q.k==="dwell"){const t=T[q.tr],p=along(t.p,t.c,t.ds[q.j]),g=segAt(t.c,t.ds[q.j]),A=t.p[g],B=t.p[g+1];
       let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.tr===1)ang+=Math.PI;
-      return{x:p[0],y:p[1],ang,dir:q.tr,at:q.j,next:q.tr?q.j-1:q.j+1,leg:q,f}}
+      return{x:p[0],y:p[1],d:t.ds[q.j],ang,dir:q.tr,at:q.j,next:q.tr?q.j-1:q.j+1,leg:q,f}}
     // turning back at an end: crosses over to the other track in the middle of its stop
     const a=T[q.from],b=T[q.to],pa=along(a.p,a.c,a.ds[q.j]),pb=along(b.p,b.c,b.ds[q.j]),m=ease(Math.max(0,Math.min(1,(f-.35)/.3)));
     const g=segAt(b.c,b.ds[q.j]),A=b.p[g],B=b.p[g+1];let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.to===1)ang+=Math.PI;
-    return{x:pa[0]+(pb[0]-pa[0])*m,y:pa[1]+(pb[1]-pa[1])*m,ang,dir:q.to,at:q.j,next:q.to?q.j-1:q.j+1,leg:q,f}}
+    return{x:pa[0]+(pb[0]-pa[0])*m,y:pa[1]+(pb[1]-pa[1])*m,d:b.ds[q.j],ang,dir:q.to,at:q.j,next:q.to?q.j-1:q.j+1,leg:q,f}}
   const clockS=()=>Date.now()/1000;
   // seconds until the next train is at station j heading dir (several)
   function nextAt(tab,j,dir,count){const at=tab[dir][j];if(at==null)return[];const u=clockS(),out=[];
@@ -3354,7 +3366,7 @@ if(ATS){(()=>{
     s.g.addEventListener("pointerleave",hideTip);
     s.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openStationPop(s.rec)}});
   }
-  const TR=[];
+  const TR=atsTrains,L={sys:"ats",key:"blue",api:"ATS",color:ATS_RED,routes:T.map(t=>({anc:t.p,off:t.p,ac:t.c}))};   // shown with every line, or the Blue Line alone
   for(let i=0;i<NTR;i++){
     const tg=el("g",{class:"atst"},tG),inner=el("g",{},tg);
     el("circle",{class:"atshit",r:15},tg);
@@ -3364,7 +3376,7 @@ if(ATS){(()=>{
     for(const x of[-12,-3.6,4.8]){el("rect",{x,y:-3.2,width:8,height:6.4,rx:1.8,fill:"#F6F8FA",stroke:ATS_RED,"stroke-width":.9,"stroke-dasharray":"2 1.2"},car)}
     el("rect",{x:-11,y:-.6,width:22.6,height:1.2,rx:.6,fill:ATS_RED,opacity:.8},car);
     el("path",{d:"M11.4,-2.2 Q12.6,0 11.4,2.2",stroke:"#0B1118","stroke-width":1.2,fill:"none","stroke-linecap":"round"},car);
-    const t={i,g:tg,inner,rec:null,pose:null};
+    const t={i,g:tg,inner,rec:null,pose:null,ats:true,known:true,hidden:true,L,home:atsView};
     t.rec={ats:"train",id:"ats:train"+i,t,xy:[0,0],full:"ATS train",label:"ATS train"};
     tg.addEventListener("pointerenter",e=>{if(!drag||!drag.moved)atsTip(trainTip(t),e)});
     tg.addEventListener("pointermove",e=>{if(!drag||!drag.moved)atsTip(trainTip(t),e)});
@@ -3380,6 +3392,7 @@ if(ATS){(()=>{
     const w=vb.w,a=focusKey&&focusKey!=="blue"?0:Math.max(0,Math.min(1,(SHOW_W-w)/(SHOW_W-FULL_W)));
     const onScreen=vb.x<BOXA.x1&&vb.x+vb.w>BOXA.x0&&vb.y<BOXA.y1&&vb.y+vb.h>BOXA.y0;
     followFit();atsAlpha=onScreen?a:0;
+    for(const t of TR)t.hidden=atsAlpha<=.5;
     if(!atsAlpha){if(shown){shown=false;g.style.display="none";if(spopRec&&spopRec.ats)closeStationPop()}return}
     if(!shown){shown=true;g.style.display="inline";lastW=-1}
     g.style.opacity=atsAlpha.toFixed(3);g.style.pointerEvents=atsAlpha>.5?"":"none";
@@ -3401,7 +3414,8 @@ if(ATS){(()=>{
     }
     const zf=Math.log2(Math.max(1,FIT_W/w)),ks=k*(newTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3)),u=clockS();
     for(const s of S)standUp(s.g,s.xy);
-    for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.rec.xy=[p.x,p.y];
+    for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.shown=t.rec.xy=[p.x,p.y];t.ri=p.dir;t.dirSign=p.dir?-1:1;t.rot=p.ang*180/Math.PI;
+      {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.o)t.inner.style.opacity=t.o=o}
       const q=seen(t.rec.xy),tf=`translate(${q[0].toFixed(2)},${q[1].toFixed(2)}) scale(${(ks*q[2]).toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
       const rs=`rotate(${seenAng(p.ang).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
       t.g.classList.toggle("sel",spopRec===t.rec)}
@@ -3416,7 +3430,7 @@ if(ATS){(()=>{
     if(atsAlpha<=.5)return false;
     if(phase===0){const sg=tgt&&tgt.closest&&tgt.closest(".atss"),s=sg&&S.find(q=>q.g===sg);if(s){hideTip();openStationPop(s.rec);return true}
       const own=tgt&&tgt.closest&&tgt.closest(".atst");if(!own)return false}
-    const t=pickTrain(tgt,e,touchy);if(!t)return false;hideTip();lastPick=performance.now();openStationPop(t.rec);return true};
+    const t=pickTrain(tgt,e,touchy);if(!t)return false;hideTip();lastPick=performance.now();if(!riding(t))openStationPop(t.rec);return true};
 
   // clicking O'Hare zooms in on the airport, leaving room for the station card
   function atsView(){const b=BOXA,W=cw(),H=ch(),I=uiInsets();
@@ -3451,15 +3465,15 @@ if(ATS){(()=>{
         +`<div class="ln">${badge}<span class="atssub">Airport Transit System · free</span></div>`
         +(MORE[s.name]?`<div class="note">${esc(MORE[s.name])}</div>`:"")+rows+SIMNOTE}
     const t=rec.t,p=t.pose||poseAtT(clockS()+t.i*HEAD);
+    const fol=riding(t)||following===t,u=(clockS()+t.i*HEAD)%C,stops=[];
+    for(let j=p.next;j>=0&&j<=last;j+=p.dir?-1:1){let w=ARR[p.dir][j]-u;while(w<0)w+=C;stops.push([S[j].name,w])}   // walk the cycle forward to each stop left
+    if(slimCard()){const[nm,w]=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${badge}<span class="sm"><b>to ${esc(dest(p.dir))}</b><span>Simulated · next: ${esc(nm)}</span></span><strong>${mins(w)}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
     let row="";
     if(p.at>=0)row=`<div class="arr">${badge}<span class="to">At ${esc(S[p.at].name)}</span><span class="when"><b>Now</b></span></div>`;
-    // time until it reaches its next stop: walk the cycle forward to that stop
-    const u=(clockS()+t.i*HEAD)%C,nx=p.next;
-    if(nx>=0&&nx<=last){let w=ARR[p.dir][nx]-u;while(w<0)w+=C;
-      row+=`<div class="arr">${badge}<span class="to">Next ${esc(S[nx].name)}</span><span class="when"><b>${mins(w)}</b>${at(w)}</span></div>`}
+    stops.forEach(([nm,w],i)=>row+=`<div class="arr">${badge}<span class="to">${i?"":"Next "}${esc(nm)}</span><span class="when"><b>${mins(w)}</b>${at(w)}</span></div>`);
     return`<button class="x" aria-label="Close">×</button><div class="nm">to ${esc(dest(p.dir))}</div>`
       +`<div class="ln">${badge}<span class="atssub">Airport Transit System · simulated train</span></div>`
-      +`<div class="sdir">${row}</div>`+SIMNOTE};
+      +`<div class="sdir">${row}</div><div class="flrow"><button class="fl" aria-pressed="${fol}" title="Ride along behind this train">${fol?"Following":"Follow"}</button>${fol&&isNarrow()?`<button class="mn" aria-label="Make this small again">▾</button>`:""}</div>`+SIMNOTE};
 })()}
 /* =====================================================================
    SATELLITE MAP (optional, button by the title, S)
@@ -3536,13 +3550,14 @@ satBtn.addEventListener("click",()=>setMap(nextMap()));
 addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if((e.key==="s"||e.key==="S")&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!introOpen)satBtn.click()});
 /* =====================================================================
    3D TRAINS for the new map: original models, built from boxes, with no agency marks. An 'L' train is stainless cars with a
-   coloured cab at each end; a Metra train is a diesel locomotive and taller two-level coaches. Sizes are in metres: x runs
+   coloured cab at each end; a Metra train is a diesel locomotive and taller two-level coaches; O'Hare's airport train is
+   three small white cars, see-through because where it is is simulated. Sizes are in metres: x runs
    along the car (front is +x), y across it, z up. Every train gets the same number of cars: neither feed says how long a
    train really is, and the guide says so.
    ===================================================================== */
-const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4}};
+const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3}};
 function trainModels(THREE){
-  const made=new Map(),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
+  const made=new Map(),ghost=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.72}),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
     shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
   function build(draw){const pos=[],nor=[],col=[];
     const add=(g,c)=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();const k=new THREE.Color(c),n=g.attributes.position.count;
@@ -3571,12 +3586,15 @@ function trainModels(THREE){
       box(L/2-4.2,y*(W/2+.02),3.75,2,.08,.8,"#101A23");box(L/2+.03,y*.75,2.1,.08,.4,.4,"#FFF3C2")}
     for(const x of[-8.6,-5.4,-2.2])box(x,0,4.45,2,1.7,.34,"#2A333B");                                              // roof fans
     box(L/2-1.57,0,3.95,.1,W*.7,.85,"#101A23")});
-  function parts(L){let p=made.get(L.key);if(p)return p;
-    if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
-    made.set(L.key,p);return p}
+  const mover=color=>build((box,body)=>{const L=12.8,W=2.9,H=3.7;body(-L/2,L/2,W,H,.5,"#F2F5F8",.6);box(0,0,.45,L*.8,W*.7,.5,"#2A333B");
+    for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.25,L-.1,.08,.42,color);for(const x of[-4.6,0,4.6])box(x,at,2.45,2.5,.08,1.2,"#1D2B38");for(const x of[-2.3,2.3])box(x,at,2.1,1.5,.08,2.2,"#9AA5AF")}
+    for(const x of[-1,1])box(x*(L/2+.03),0,2.4,.08,W*.75,1.3,"#101A23");box(0,0,H+.1,5,W*.5,.24,"#B4BEC7")});
+  function parts(L){let p=made.get(L.sys+L.key);if(p)return p;
+    if(L.sys==="ats"){const a=mover(L.color);p=[a,a,a]}else if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
+    made.set(L.sys+L.key,p);return p}
   const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
   return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
-    parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,lit),sh=new THREE.Mesh(flat,shade);if(L.sys!=="metra"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
+    parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,L.sys==="ats"?ghost:lit),sh=new THREE.Mesh(flat,shade);if(L.sys==="cta"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
     return train}}
 /* =====================================================================
@@ -3665,10 +3683,12 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
   /* two-way track is one line on the map, so each train keeps to its own side of it and trains pass side by side: to the right,
      as they really run, or to the left on the Union Pacific lines */
-  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
-    for(let i=0;i<cars;i++){const f=t.pose.d-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
+  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
+    let front=t.pose.d,ox=0,oy=0;
+    if(t.ats){const half=(cars*(len+gap)-gap)*s/2,o=alongOff(r,front);ox=t.shown[0]-o[0];oy=t.shown[1]-o[1];front=Math.max(half*1.001,Math.min(end-half*1.001,front))+t.dirSign*half}   // the airport's two tracks are both real, and its trains stop at the very ends: centred on its spot, all of it on the track, and moved over while it changes tracks
+    for(let i=0;i<cars;i++){const f=front-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
       const p=alongOff(r,f),q=alongOff(r,b),l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l;
-      out.push({x:(p[0]+q[0])/2-uy*side,y:(p[1]+q[1])/2+ux*side,ux,uy,l:len*s/2,w:1.7*s})}
+      out.push({x:(p[0]+q[0])/2-uy*side+ox,y:(p[1]+q[1])/2+ux*side+oy,ux,uy,l:len*s/2,w:1.7*s})}
     return out}
   function touching(a,b){const dx=b.x-a.x,dy=b.y-a.y,c=Math.abs(a.ux*b.ux+a.uy*b.uy),n=Math.abs(a.ux*b.uy-a.uy*b.ux);   // two cars seen from above: apart if they're apart along either one's length or width
     return Math.abs(dx*a.ux+dy*a.uy)<a.l+b.l*c+b.w*n&&Math.abs(dy*a.ux-dx*a.uy)<a.w+b.l*n+b.w*c&&Math.abs(dx*b.ux+dy*b.uy)<b.l+a.l*c+a.w*n&&Math.abs(dy*b.ux-dx*b.uy)<b.w+a.l*n+a.w*c}
@@ -3676,7 +3696,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink toward their real size until there's a little room between them
   let fitAt=0,placedAt=0;
   function fitTrains(big){const now=performance.now();if(now-fitAt<250)return;fitAt=now;
-    const on=trains.filter(t=>t.in3d&&t.pose),reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
+    const on=[...trains,...atsTrains].filter(t=>t.in3d&&t.pose),reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
     const size=t=>Math.max(MM,big*t.fitTo),near=[];on.forEach((a,i)=>{for(const b of on.slice(i+1))if(Math.hypot(a.shown[0]-b.shown[0],a.shown[1]-b.shown[1])<reach.get(a)+reach.get(b))near.push([a,b])});
     for(let again=true,n=0;again&&n<4;n++){again=false;                        // shrinking for one neighbour can bring a train up against another: look again
       for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05))){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=MM)break;t.fitTo-=.05;again=true}}}
@@ -3684,7 +3704,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     const big=Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);if(near>.01)fitTrains(big);
     const now=performance.now(),ease=1-Math.exp((placedAt-now)/150);placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
-    for(const t of trains){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
+    for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
       if(!t.in3d){t.fit=null;if(m)m.visible=false;continue}
       if(!m){models.set(t,m=model(t.L));scene.add(m)}m.visible=true;
@@ -3910,7 +3930,7 @@ function frame(now){
   radarFrame(now);fadeCTA();                                                 // cheap: returns at once unless the fade changed
   if(following&&!camAnim&&!drag){
     const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;
-    let ox=0,oy=0;if(isNarrow()&&card.classList.contains("on")){if(sideSheet())ox=-(card.offsetWidth+16)/2*(vb.w/cw());else oy=card.offsetHeight/2*(vb.h/ch())}
+    let ox=0,oy=0;const box=spopRec?spop:card;if(isNarrow()&&box.classList.contains("on")){if(sideSheet())ox=-(box.offsetWidth+16)/2*(vb.w/cw());else oy=box.offsetHeight/2*(vb.h/ch())}
     const f=reduceMotion()?1:1-Math.pow(.95,dt*60);                 // same feel at 60 Hz, 120 Hz or 144 Hz
     vb.x+=(following.shown[0]+ox-cx)*f;vb.y+=(following.shown[1]+oy-cy)*f;
   }
