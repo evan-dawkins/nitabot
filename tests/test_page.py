@@ -277,6 +277,10 @@ def main():
         check("Adams/Wabash shows no transfer (CTA's page names none)", "transfer" not in txt.lower(), txt.replace("\n", " | ")[:80])
         pg.evaluate("document.querySelector('#spop .x').click()")
         stats = pg.evaluate("__cta.liveStats(__cta.trains.filter(t=>t.L.sys!=='metra'),__cta.trains.filter(t=>t.L.sys==='metra'))")
+        tk = pg.evaluate("(()=>{const m=document.getElementById('mood'),b=m.getBoundingClientRect(),t=document.querySelector('.top').getBoundingClientRect();return[m.checkVisibility(),b.width>150&&b.bottom<=t.bottom+1,m.innerText.trim().length>10,m.querySelector('.mt').style.transform]})()"); pg.wait_for_timeout(700)
+        check("the ticker runs along the top bar", tk[0] and tk[1] and tk[2] and pg.evaluate("document.querySelector('#mood .mt').style.transform") != tk[3], str(tk))
+        ti = pg.evaluate("""(()=>{const t=__cta.trains.find(t=>t.L.key==='red'),k=t.cta.delayed,f=__cta.FAV.ids;t.cta.delayed=true;const id=[...__cta.ARR.keys()][0];if(id)__cta.FAV.ids=[id];const r=__cta.tickerItems();t.cta.delayed=k;__cta.FAV.ids=f;return r})()""")
+        check("the ticker puts delays first, and nothing in it is blank or broken", "Red Line: CTA reports" in ti[0] and all(len(x) > 8 and "undefined" not in x and "NaN" not in x for x in ti), " / ".join(ti)[:300])
         check("ticker has Metra lines from Metra's feed", any("Metra train" in s for s in stats) and any("6 or more minutes late" in s for s in stats), " / ".join(stats)[:200])
         # voice: every Metra station MetraBot recorded has a clip; a Metra ride's sentences are all recorded pieces
         cov = pg.evaluate("""async()=>{const m=await (await fetch('voice/metra/manifest.json')).json();

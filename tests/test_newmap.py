@@ -163,7 +163,7 @@ def main():
 
         # O'Hare's airport train (simulated): Follow rides along with it too, and it always says it's simulated
         for name, kw in (("computer", {}), ("phone", dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True))):
-            pg2, e2 = open_at(br, port, setup=lambda pg: pg.add_init_script("Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8})"), **kw); E2 = pg2.evaluate
+            pg2, e2 = open_at(br, port, **kw); E2 = pg2.evaluate
             E2("()=>{Object.assign(__cta.vb,__ats.atsView())}"); pg2.wait_for_timeout(700); E2("()=>{window.__t=__ats.TR.find(t=>t.pose.at<0)||__ats.TR[0];__cta.openStationPop(__t.rec)}"); pg2.wait_for_timeout(500)
             E2("document.querySelector('#spop .fl').click()"); pg2.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(3000)
             r = E2("(()=>{const q=__gl.scr(__t.shown),c=document.getElementById('spop');return{pitch:__gl.map.getPitch(),whole:__t.in3d&&__t.cars.every(Boolean),on:q[0]>0&&q[0]<innerWidth&&q[1]>0&&q[1]<innerHeight,says:/simulated/i.test(c.innerText),slim:c.classList.contains('slim'),counted:__cta.trains.includes(__t)}})()")

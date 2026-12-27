@@ -175,11 +175,11 @@ function tickIdle(){const busy=introOpen||welcomeOpen||$("apanel").classList.con
   if(amb!==document.body.classList.contains("ambient")){document.body.classList.toggle("ambient",amb);labelsDirty=true}}
 renderBoard();
 
-/* ---- the line under the title: what the L is doing right now (Chicago time) ----
-   A new line every 10 minutes, drifting across the top bar like a calm ticker. Two kinds take turns:
-   numbers read live off the map (how many trains, which line has the most, trains around the Loop...) and lines
-   about the time of day that are true by CTA's schedule (Purple Line Express runs only at weekday rush;
-   the Red and Blue Lines run all night). Delays CTA reports always come first. Nothing here is guessed. */
+/* ---- the ticker along the top bar ----
+   News first, then what the map shows, then a line about the time of day: delays CTA reports, serious alerts in the
+   agencies' own words, the next train at each saved station, counts read off the live map, and what's true by CTA's
+   schedule at this hour (Purple Line Express runs only at weekday rush; the Red and Blue Lines run all night).
+   Nothing here is guessed. Each item is worked out as it comes on, so it's never more than a pass old. */
 const MOOD_WEEKDAY=[
   [240,330,["The first trains of the morning are rolling out.", "Most lines are making their first runs of the day.", "Early trains, quiet platforms.", "The Red and Blue Lines ran all night. Everything else is waking up."]],
   [330,420,["The morning rush is building.", "More trains joining the map every few minutes.", "Commuters are starting to head downtown.", "Purple Line Express is starting its morning runs."]],
@@ -197,77 +197,52 @@ const MOOD_WEEKEND=[
   [1080,1380,["A weekend evening on the L.", "Trains heading in for the night out.", "Evening trains, lighter service."]],
   [1380,1470,["Late weekend night. Most lines wrap up soon.", "Owl service soon: only the Red and Blue Lines run all night.", "The last trains on several lines are heading out."]]];
 const MOOD_NIGHT=["Owl service: only the Red and Blue Lines run all night.", "Overnight on the L: the Red and Blue are still running.", "Everything else is parked until morning.", "A quiet night on the L."];
-const moodEl=$("mood"),moodPick={},dayFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short"});
-let moodText="";
+const moodEl=$("mood"),moodTxt=moodEl.querySelector(".mt"),dayFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short"});
 const chiFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
 function chiParts(ms){const p={};for(const x of chiFmt.formatToParts(new Date(ms)))p[x.type]=x.value;return p}
-const SIT={
-  nothing:["No trains reporting right now.","Quiet tracks until the first trains.","Most lines are parked for the night."],
-  late:["Delays on several lines right now.","CTA is reporting delays across the system.","A slow stretch. Several lines are running late."],
-  line:["Delays on the {L} right now.","The {L} is running behind. Other lines look normal.","Heads up: CTA reports delays on the {L}."]};
 const LOOP_C=(()=>{const c=geo(41.8818,-87.6298),e=geo(41.8818,-87.6250);return{c,r:Math.hypot(e[0]-c[0],e[1]-c[1])*1.25}})();
-let moodSit={key:"",why:""},sitCache=null,sitAt=0,statSlot=-1,statLines=null;
-// numbers straight off the live map, worked out once per 10-minute slot so the line doesn't flicker
+// numbers straight off the live map
 function liveStats(live,mlive=[]){
   const by={};for(const t of live)by[t.L.key]=(by[t.L.key]||0)+1;
   const top=ORDER.filter(k=>by[k]).sort((a,b)=>by[b]-by[a])[0];
   const loop=live.filter(t=>Math.hypot(t.shown[0]-LOOP_C.c[0],t.shown[1]-LOOP_C.c[1])<LOOP_C.r).length;
   const ohare=live.filter(t=>t.L.key==="blue"&&t.cta&&/o'?hare/i.test(t.cta.dest||"")).length;
   const out=[`${live.length} trains on the L right now.`];
-  if(top&&by[top]>=3)out.push(`The ${LINES[top].name} has the most trains out: ${by[top]}.`);
-  if(loop>=12)out.push(`A busy moment in the Loop: ${loop} trains circling it.`);else if(loop>=4)out.push(`${loop} trains around the Loop right now.`);
-  if(ohare>=2)out.push(`${ohare} Blue Line trains heading to O'Hare.`);
+  if(top&&by[top]>=3){const to={};for(const t of live)if(t.L.key===top&&t.cta&&t.cta.dest)to[t.cta.dest]=(to[t.cta.dest]||0)+1;   // the busiest line, by where its trains are headed
+    out.push(`The ${LINES[top].name} is the busiest: ${by[top]} trains`+(Object.keys(to).length===2?`, ${Object.entries(to).map(([d,n])=>`${n} to ${d}`).join(" and ")}.`:"."))}
+  if(loop>=12)out.push(`A busy moment in the Loop: ${loop} trains in and around it.`);else if(loop>=4)out.push(`${loop} trains around the Loop right now.`);
+  if(ohare>=2&&top!=="blue")out.push(`${ohare} Blue Line trains heading to O'Hare.`);
   // Metra, from its own feed: how many are out, the busiest line, and how many are 6+ minutes late (Metra's on-time line)
   if(mEverLoaded&&Date.now()-mLastOk<3*METRA_POLL&&mlive.length){
     const mb={};for(const t of mlive)mb[t.L.key]=(mb[t.L.key]||0)+1;
     const mtop=METRA_ORDER.filter(k=>mb[k]).sort((a,b)=>mb[b]-mb[a])[0];
-    const late=mlive.filter(t=>t.cta&&t.cta.delay>=360).length;
+    const lates=mlive.filter(t=>t.cta&&t.cta.delay>=360).sort((a,b)=>b.cta.delay-a.cta.delay),late=lates.length,worst=late&&`${Math.round(lates[0].cta.delay/60)} min on ${lates[0].L.name}`;
     out.push(mlive.length===1?"One Metra train out across the region.":`${mlive.length} Metra trains out across the region.`);
-    if(mtop&&mb[mtop]>=3)out.push(`Metra's ${LINES[mtop].name} has the most trains out: ${mb[mtop]}.`);
-    out.push(late===0?"Every Metra train reporting is within 6 minutes of its time.":late===1?"One Metra train is running 6 or more minutes late.":`${late} Metra trains are running 6 or more minutes late.`)}
+    if(mtop&&mb[mtop]>=3)out.push(`${LINES[mtop].name} has the most Metra trains out: ${mb[mtop]}.`);
+    out.push(late===0?"Every Metra train reporting is within 6 minutes of its time.":late===1?`One Metra train is running 6 or more minutes late: ${worst}.`:`${late} Metra trains are running 6 or more minutes late, the most ${worst}.`)}
   return out}
-function liveSituation(now){
-  if(mode==="sim"||!feedHealthy())return null;
-  const hr=+chiParts(now).hour,live=trains.filter(t=>!t.stale&&t.L.sys!=="metra"),N=live.length;   // the delay phrases are about the L (CTA's delay flag)
-  const mlive=trains.filter(t=>!t.stale&&t.L.sys==="metra");
-  if(N===0)return hr>=1&&hr<5?{key:"nothing"}:null;                    // no trains in the day: don't trust it, use the clock
-  // 1. delays CTA reports
-  const dl=live.filter(t=>t.cta&&t.cta.delayed);
-  if(N>=20&&dl.length/N>=.25)return{key:"late"};
-  const by={};for(const t of dl)by[t.L.key]=(by[t.L.key]||0)+1;let worst=null;
-  for(const k in by){const tot=live.filter(t=>t.L.key===k).length;if(by[k]>=3&&by[k]/tot>=.3&&(!worst||by[k]>by[worst]))worst=k}
-  if(worst)return{key:"line",line:LINES[worst].name};
-  // 2. every other 10 minutes: what the live map shows
-  const slot=Math.floor(now/600e3);if(slot%2)return null;
-  if(slot!==statSlot||!statLines){statSlot=slot;statLines=liveStats(live,mlive)}
-  return{key:"stats"+slot,lines:statLines}}
-function tickMood(){
-  const now=window.__moodNow||Date.now();if(now-sitAt>30e3||sitAt>now||window.__moodNow){sitCache=liveSituation(now);sitAt=now}const sit=sitCache;let key,lines;   // re-read the trains every 30 s
-  if(sit){key="s:"+sit.key+(sit.line||"");lines=sit.lines||SIT[sit.key].map(x=>x.replaceAll("{L}",sit.line||""));moodSit=sit}
-  else{const p=chiParts(now);let m=+p.hour*60+ +p.minute;
-    // after midnight still counts as the night before until 12:30 AM
-    const late=m<30,wd=dayFmt.format(new Date(late?now-3600e3:now)),weekend=wd==="Sat"||wd==="Sun";if(late)m+=1440;
-    key="night";lines=MOOD_NIGHT;moodSit={key:"clock"};
-    for(const[a,b,l]of weekend?MOOD_WEEKEND:MOOD_WEEKDAY)if(m>=a&&m<b){key=(weekend?"we":"wd")+a;lines=l;break}}
-  if(!(key in moodPick)){const order=lines.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-    moodPick[key]={order,i:0,at:now}}
-  const P=moodPick[key];if(now-P.at>=600e3){P.i=(P.i+1)%P.order.length;P.at=now}     // a new line every 10 minutes (or right away when the situation changes)
-  const t=lines[P.order[P.i]];if(t===moodText)return;
-  const first=!moodText;moodText=t;
-  if(first){moodTxt.textContent=t;moodX=null;return}
-  moodEl.classList.add("swap");setTimeout(()=>{moodTxt.textContent=moodText;moodX=null;moodEl.classList.remove("swap")},800)}
-// a slow ticker: the line drifts right to left across the empty part of the top bar, then comes around again
-const moodTxt=moodEl.querySelector(".mt"),MOOD_SPEED=26;   // pixels per second; longer lines move a little faster
-let moodX=null;
-let moodFit="";
-new ResizeObserver(()=>document.documentElement.style.setProperty("--toph",Math.round(document.querySelector(".top").getBoundingClientRect().height)+"px")).observe(document.querySelector(".top"));
+function clockLine(now){const p=chiParts(now);let m=+p.hour*60+ +p.minute;
+  const late=m<30,wd=dayFmt.format(new Date(late?now-3600e3:now)),weekend=wd==="Sat"||wd==="Sun";if(late)m+=1440;   // after midnight still counts as the night before until 12:30 AM
+  const q=(weekend?MOOD_WEEKEND:MOOD_WEEKDAY).find(([a,b])=>m>=a&&m<b),l=q?q[2]:MOOD_NIGHT;return l[Math.floor(Math.random()*l.length)]}
+function tickerItems(){const now=Date.now();if(mode==="sim"||!feedHealthy())return[clockLine(now)];
+  const out=[],live=trains.filter(t=>!t.stale&&!t.gone&&t.L.sys!=="metra"),mlive=trains.filter(t=>!t.stale&&!t.gone&&t.L.sys==="metra");
+  for(const k of ORDER){const n=live.filter(t=>t.L.key===k&&t.cta&&t.cta.delayed).length;if(n)out.push(`${LINES[k].name}: CTA reports ${n===1?"a train":n+" trains"} delayed.`)}
+  for(const a of(alerts||[]).filter(a=>a.serious&&a.header&&!(a.start>now/1000)).slice(0,2))out.push(`${SYS_NAME[a.sys]} alert: ${a.header.length>110?a.header.slice(0,108).replace(/\s+\S*$/,"")+"…":a.header}`);
+  for(const rec of FAV.ids.map(id=>STN.get(id)).filter(Boolean)){const a=upcoming(rec),e=a&&!a.err&&a.etas&&a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);   // the time, not the minutes: those would be wrong by the time it has crossed the screen
+    if(k&&e.arrives_at)out.push(`★ ${rec.label}: next is the ${LINES[k].name}${e.dest?` to ${e.dest}`:""}, ${fmtClock(e.arrives_at/1000)}.`)}
+  if(live.length)out.push(...liveStats(live,mlive));out.push(clockLine(now));return out}
+// a real ticker: items come on at the right, cross to the left and drop off, one after another
+const TICK_SPEED=42,TICK_STILL=9000;                                      // pixels a second; how long each one stays put with reduced motion
+let tickQ=[],tickX=0,tickW=0,tickAt=0;
+function nextTick(){if(!tickQ.length)tickQ=tickerItems();const x=tickQ.shift(),k=ORDER.find(k=>x.includes(LINES[k].name)),s=document.createElement("span");
+  s.className="ti";s.innerHTML=(k?`<i style="background:${LINES[k].color}"></i>`:"")+esc(x);moodTxt.appendChild(s);return s.w=s.offsetWidth}
 function moodFrame(dt){
-  const W=moodEl.clientWidth;if(!W)return;let w=moodTxt.offsetWidth;
-  if(moodFit!==moodText+"|"+W){moodFit=moodText+"|"+W;moodTxt.style.fontSize="";w=moodTxt.offsetWidth;    // shrink a little (up to 12%) rather than move
-    if(w>W&&w*.88<=W){moodTxt.style.fontSize=(parseFloat(getComputedStyle(moodEl).fontSize)*W/w*.98).toFixed(2)+"px";w=moodTxt.offsetWidth}
-    moodEl.classList.toggle("still",w<=W)}
-  if(w<=W||reduceMotion()){moodTxt.style.transform=`translateX(${Math.max(0,(W-w)/2).toFixed(1)}px)`;return}   // whole and still
-  if(moodX==null)moodX=W*.55;
-  moodX-=MOOD_SPEED*Math.max(1,Math.min(1.7,w/420))*dt;if(moodX<-w)moodX=W;
-  moodTxt.style.transform=`translateX(${moodX.toFixed(1)}px)`}
-tickMood();
+  const W=moodEl.clientWidth;if(!W||document.hidden)return;
+  if(reduceMotion()){const now=performance.now();if(now-tickAt<TICK_STILL&&moodTxt.firstChild)return;tickAt=now;tickW=tickX=0;moodTxt.textContent="";moodTxt.style.transform="";nextTick();return}
+  if(!moodTxt.firstChild)tickX=W*.6;
+  if(!hoverStop.matches||!moodEl.matches(":hover"))tickX-=TICK_SPEED*dt;   // hold it with the mouse to read it
+  while(tickX+tickW<W+40)tickW+=nextTick();
+  for(let f=moodTxt.firstChild;f&&tickX+f.w<0;f=moodTxt.firstChild){tickX+=f.w;tickW-=f.w;f.remove()}
+  moodTxt.style.transform=`translateX(${tickX.toFixed(1)}px)`}
+const hoverStop=matchMedia("(hover:hover)");
+new ResizeObserver(()=>document.documentElement.style.setProperty("--toph",Math.round(document.querySelector(".top").getBoundingClientRect().height)+"px")).observe(document.querySelector(".top"));
