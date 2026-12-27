@@ -144,12 +144,32 @@ def main():
         check("light mode recolours the map", E("(()=>{const s=getComputedStyle(document.documentElement);return __gl.map.getPaintProperty('lake','fill-color')===s.getPropertyValue('--lake').trim()&&document.documentElement.dataset.theme==='light'})()"))
         check("no page errors", not errs, "; ".join(errs[:3]))
 
-        # reduced motion: Follow keeps the train centred on a flat, unturned map. A phone rides flat too
+        # reduced motion: Follow keeps the train centred on a flat, unturned map. A phone rides like a computer
         RIDE = "(q)=>{const t=__cta.trains.find(t=>t.known&&!t.stale&&!t.held&&!t.hidden&&t.rot!=null);if(q)__cta.selectTrain(t);else __cta.startRide()}"
         pg2, e2 = open_at(br, port, reduced_motion="reduce"); pg2.evaluate(RIDE, True); pg2.wait_for_timeout(400); pg2.evaluate("document.querySelector('#card .fl').click()"); pg2.wait_for_timeout(1500)
         check("reduced motion: Follow stays flat and still", pg2.evaluate("__gl.map.getPitch()===0&&__gl.map.getBearing()===0&&!__cta.chase") and not e2, "; ".join(e2[:2])); pg2.context.close()
-        pg2, e2 = open_at(br, port, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg2.evaluate(RIDE, False); pg2.wait_for_function("__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(500)
-        check("phone: a ride stays flat, close enough for the 3D train", pg2.evaluate("__gl.map.getPitch()===0&&__cta.chase.t.in3d") and not e2, "; ".join(e2[:2])); pg2.context.close()
+        pg2, e2 = open_at(br, port, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg2.evaluate(RIDE, False); pg2.wait_for_function("__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(8000)   # it eases closer for 9 s
+        check("phone: a ride tilts and shows the 3D train, as on a computer", pg2.evaluate("__gl.map.getPitch()>55&&__cta.chase.t.in3d") and not e2, "; ".join(e2[:2])); pg2.context.close()
+        # phone, upright and on its side: Follow leaves a slim strip; tapped, it opens to the stops and the train moves clear of it
+        ON = "(()=>{const c=document.getElementById('card'),r=c.getBoundingClientRect(),q=__gl.scr(__cta.chase.t.shown);return{h:r.height,slim:c.classList.contains('slim'),clear:q[1]>90&&(q[1]<r.top-20||q[0]>r.right+20||q[0]<r.left-20),on:q[0]>0&&q[0]<innerWidth&&q[1]<innerHeight,riding:__cta.chase.phase}})()"
+        for name, w, h in (("phone", 390, 844), ("phone on its side", 844, 390)):
+            pg2, e2 = open_at(br, port, viewport={"width": w, "height": h}, has_touch=True, is_mobile=True); pg2.evaluate(RIDE, True); pg2.wait_for_timeout(900)
+            big = pg2.evaluate("document.getElementById('card').offsetHeight"); pg2.evaluate("document.querySelector('#card .fl').click()"); pg2.wait_for_function("__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(800)
+            a = pg2.evaluate(ON); pg2.evaluate("document.querySelector('#card .sl').click()"); pg2.wait_for_timeout(2500); b = pg2.evaluate(ON); pg2.evaluate("document.querySelector('#card .mn').click()"); pg2.wait_for_timeout(300); c = pg2.evaluate(ON)
+            check(f"{name}: following shows a slim strip", a["slim"] and a["h"] < 70 < big and a["on"] and c["slim"], f"{big} -> {a}, folded again {c}")
+            check(f"{name}: tapping the strip opens the stops, the train clear of them, still riding", not b["slim"] and b["h"] > 120 and b["clear"] and b["on"] and b["riding"] == "ride", str(b))
+            pg2.evaluate("document.querySelector('#card .x').click()"); pg2.wait_for_function("!__cta.chase", timeout=15000)
+            check(f"{name}: its x stops following, back to the flat map", pg2.evaluate("__gl.map.getPitch()===0&&!document.getElementById('card').classList.contains('on')") and not e2, "; ".join(e2[:2])); pg2.context.close()
+
+        # O'Hare's airport train (simulated): Follow rides along with it too, and it always says it's simulated
+        for name, kw in (("computer", {}), ("phone", dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True))):
+            pg2, e2 = open_at(br, port, **kw); E2 = pg2.evaluate
+            E2("()=>{Object.assign(__cta.vb,__ats.atsView())}"); pg2.wait_for_timeout(700); E2("()=>{window.__t=__ats.TR.find(t=>t.pose.at<0)||__ats.TR[0];__cta.openStationPop(__t.rec)}"); pg2.wait_for_timeout(500)
+            E2("document.querySelector('#spop .fl').click()"); pg2.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg2.wait_for_timeout(3000)
+            r = E2("(()=>{const q=__gl.scr(__t.shown),c=document.getElementById('spop');return{pitch:__gl.map.getPitch(),whole:__t.in3d&&__t.cars.every(Boolean),on:q[0]>0&&q[0]<innerWidth&&q[1]>0&&q[1]<innerHeight,says:/simulated/i.test(c.innerText),slim:c.classList.contains('slim'),counted:__cta.trains.includes(__t)}})()")
+            check(f"airport train, {name}: Follow rides along in 3D, still marked simulated and not counted", r["pitch"] > 55 and r["whole"] and r["on"] and r["says"] and r["slim"] == (name == "phone") and not r["counted"], str(r))
+            E2("document.querySelector('#spop .x').click()"); pg2.wait_for_function("!__cta.chase", timeout=15000)
+            check(f"airport train, {name}: closing it goes back to the airport, flat", E2("__gl.map.getPitch()===0&&!__cta.spopRec&&__ats.alpha>.5") and not e2, "; ".join(e2[:2])); pg2.context.close()
 
         # Christmas: one upright hat on top of each sign, or on the arrow
         pg2, e2 = open_at(br, port, "?xmas=1"); pg2.wait_for_timeout(500)

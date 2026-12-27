@@ -1,12 +1,13 @@
 /* =====================================================================
    3D TRAINS for the new map: original models, built from boxes, with no agency marks. An 'L' train is stainless cars with a
-   coloured cab at each end; a Metra train is a diesel locomotive and taller two-level coaches. Sizes are in metres: x runs
+   coloured cab at each end; a Metra train is a diesel locomotive and taller two-level coaches; O'Hare's airport train is
+   three small white cars, see-through because where it is is simulated. Sizes are in metres: x runs
    along the car (front is +x), y across it, z up. Every train gets the same number of cars: neither feed says how long a
    train really is, and the guide says so.
    ===================================================================== */
-const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4}};
+const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3}};
 function trainModels(THREE){
-  const made=new Map(),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
+  const made=new Map(),ghost=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.72}),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
     shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
   function build(draw){const pos=[],nor=[],col=[];
     const add=(g,c)=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();const k=new THREE.Color(c),n=g.attributes.position.count;
@@ -35,11 +36,14 @@ function trainModels(THREE){
       box(L/2-4.2,y*(W/2+.02),3.75,2,.08,.8,"#101A23");box(L/2+.03,y*.75,2.1,.08,.4,.4,"#FFF3C2")}
     for(const x of[-8.6,-5.4,-2.2])box(x,0,4.45,2,1.7,.34,"#2A333B");                                              // roof fans
     box(L/2-1.57,0,3.95,.1,W*.7,.85,"#101A23")});
-  function parts(L){let p=made.get(L.key);if(p)return p;
-    if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
-    made.set(L.key,p);return p}
+  const mover=color=>build((box,body)=>{const L=12.8,W=2.9,H=3.7;body(-L/2,L/2,W,H,.5,"#F2F5F8",.6);box(0,0,.45,L*.8,W*.7,.5,"#2A333B");
+    for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.25,L-.1,.08,.42,color);for(const x of[-4.6,0,4.6])box(x,at,2.45,2.5,.08,1.2,"#1D2B38");for(const x of[-2.3,2.3])box(x,at,2.1,1.5,.08,2.2,"#9AA5AF")}
+    for(const x of[-1,1])box(x*(L/2+.03),0,2.4,.08,W*.75,1.3,"#101A23");box(0,0,H+.1,5,W*.5,.24,"#B4BEC7")});
+  function parts(L){let p=made.get(L.sys+L.key);if(p)return p;
+    if(L.sys==="ats"){const a=mover(L.color);p=[a,a,a]}else if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
+    made.set(L.sys+L.key,p);return p}
   const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
   return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
-    parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,lit),sh=new THREE.Mesh(flat,shade);if(L.sys!=="metra"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
+    parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,L.sys==="ats"?ghost:lit),sh=new THREE.Mesh(flat,shade);if(L.sys==="cta"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
     return train}}

@@ -71,7 +71,7 @@ const endDrag=e=>{ptrs.delete(e.pointerId);
   if(atsTap(tgt,e,touchy,0)||tapPick(tgt,e,touchy)||atsTap(tgt,e,touchy,1))return;
   const g=tgt&&tgt.closest&&tgt.closest("g"),rec=g&&gRec.get(g);
   if(rec){openStationPop(rec);return}
-  closeStationPop();closeBoardSheet();if(selected&&!rideCard())closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
+  if(rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
 let lastPick=0;
 function tapPick(tgt,e,touchy){
   const R=touchy&&!rideCard()?22:0,x=e.clientX,y=e.clientY,own=tgt&&tgt.closest&&tgt.closest(".train"),ownT=own&&trains.find(t=>t.g===own);
@@ -315,7 +315,7 @@ function introAtButton(){   // transform that puts the panel's top-left corner o
 let introBack=null;
 function openIntro(){
   if(introOpen||introBusy)return;introOpen=true;introBusy=true;introBack=document.activeElement;
-  intro.hidden=false;hideTip();helpBtn.setAttribute("aria-expanded","true");
+  for(const d of intro.querySelectorAll("details"))d.open=false;intro.hidden=false;hideTip();helpBtn.setAttribute("aria-expanded","true");
   if(reduceMotion()){intro.style.transform=introRest();intro.style.opacity=1;introVeil.classList.add("on");introBusy=false;intro.querySelector(".go").focus();return}
   intro.classList.remove("anim");intro.style.transform=introAtButton();intro.style.opacity=0;intro.style.borderRadius="40px";
   void intro.offsetWidth;intro.classList.add("anim");
@@ -335,7 +335,7 @@ function closeIntro(){
 intro.querySelector(".go").onclick=closeIntro;intro.querySelector(".x").onclick=closeIntro;
 introVeil.addEventListener("pointerdown",e=>{e.stopPropagation();closeIntro()});
 // keep Tab inside the guide while it's open (it's a modal dialog)
-intro.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const f=[...intro.querySelectorAll("button,a[href]")].filter(x=>!x.disabled);
+intro.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const f=[...intro.querySelectorAll("button,a[href],summary")].filter(x=>!x.disabled);
   if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}});
 helpBtn.onclick=e=>{e.stopPropagation();if(welcomeOpen){closeWelcome("tour");return}introOpen?closeIntro():openIntro()};
@@ -376,11 +376,17 @@ function hideHint(){if(!hintNow)return;const h=hintNow;hintNow=null;clearTimeout
 function showHint(html,at,o={}){
   if(!o.force&&(!onboarding()||(o.key&&hintList().includes(o.key))))return;
   if(welcomeOpen||introOpen||document.body.classList.contains("ambient")||document.body.classList.contains("chasing"))return;
+  if(!o.force&&isNarrow()&&sndNote.classList.contains("on"))return;          // phone: one message at a time; this one comes up next time
   if(o.key)hintMark(o.key);hideHint();
   hintEl.querySelector(".ht").innerHTML=html;hintEl.style.cursor=o.onClick?"pointer":"";
   const place=()=>{const p=at&&at(),w=hintEl.offsetWidth,h=hintEl.offsetHeight,tb=document.querySelector(".top").getBoundingClientRect().bottom;
     if(at&&!p){hideHint();return}
     if(!p){hintEl.classList.add("free");hintEl.classList.remove("below");hintEl.style.left=Math.round((innerWidth-w)/2)+"px";hintEl.style.top=Math.round(tb+12)+"px";return}
+    const sheet=isNarrow()&&document.querySelector("#card.on,#spop.on"),sr=sheet&&sheet.getBoundingClientRect();
+    if(sr&&p.y>=sr.top){                                               // phone: over the map beside the open sheet, never on its times
+      hintEl.classList.toggle("free",sideSheet());hintEl.classList.remove("below");
+      const l=sideSheet()?sr.right+10:Math.max(8,Math.min(innerWidth-w-8,p.x-26));hintEl.style.left=Math.round(l)+"px";hintEl.style.top=Math.round(sideSheet()?tb+12:sr.top-h-10)+"px";
+      hintEl.style.setProperty("--hx",Math.max(12,Math.min(w-22,p.x-l-5))+"px");return}
     hintEl.classList.remove("free");const left=Math.max(8,Math.min(innerWidth-w-8,p.x-26));let top=p.y-h-10;
     const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panel
     hintEl.classList.toggle("below",below);

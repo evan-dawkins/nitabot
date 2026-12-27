@@ -5,11 +5,12 @@
    Multi-Modal Facility. Track and stations are real (OpenStreetMap, via tools/build_ats.py).
    The trains are SIMULATED: ATS publishes no live feed, so they follow its published service pattern
    (every 3-5 minutes, 24/7, about 10 minutes end to end). They are drawn hollow, every card says so, and
-   they never count as L trains (not in the ticker, the counts or train of the moment).
+   they never count as L trains (not in the ticker, the counts or train of the moment). Follow rides along with one,
+   on the new map as a see-through 3D train, and its card still says simulated.
    Shown only when you're zoomed in around the airport; clicking O'Hare zooms there.
    ===================================================================== */
 const ATS=NET.ats,ATS_RED="#E2231A";
-let atsAlpha=0;
+let atsAlpha=0;const atsTrains=[];
 function atsFrame(){}function atsTap(){return false}function atsOnStation(){}function atsPopHTML(){return""}
 if(ATS){(()=>{
   const SHOW_W=320,FULL_W=220;                                    // fades in between these view widths (map units: ~10 km to ~7 km across)
@@ -43,14 +44,14 @@ if(ATS){(()=>{
   function poseAtT(u){u=((u%C)+C)%C;let q=legs[0];for(const l of legs)if(u>=l.t0)q=l;const f=(u-q.t0)/q.dur;
     if(q.k==="run"){const t=T[q.tr],d=t.ds[q.a]+(t.ds[q.b]-t.ds[q.a])*ease(f),p=along(t.p,t.c,d),g=segAt(t.c,d),A=t.p[g],B=t.p[g+1];
       let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.b<q.a)ang+=Math.PI;
-      return{x:p[0],y:p[1],ang,dir:q.tr,at:-1,next:q.b,leg:q,f}}
+      return{x:p[0],y:p[1],d,ang,dir:q.tr,at:-1,next:q.b,leg:q,f}}
     if(q.k==="dwell"){const t=T[q.tr],p=along(t.p,t.c,t.ds[q.j]),g=segAt(t.c,t.ds[q.j]),A=t.p[g],B=t.p[g+1];
       let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.tr===1)ang+=Math.PI;
-      return{x:p[0],y:p[1],ang,dir:q.tr,at:q.j,next:q.tr?q.j-1:q.j+1,leg:q,f}}
+      return{x:p[0],y:p[1],d:t.ds[q.j],ang,dir:q.tr,at:q.j,next:q.tr?q.j-1:q.j+1,leg:q,f}}
     // turning back at an end: crosses over to the other track in the middle of its stop
     const a=T[q.from],b=T[q.to],pa=along(a.p,a.c,a.ds[q.j]),pb=along(b.p,b.c,b.ds[q.j]),m=ease(Math.max(0,Math.min(1,(f-.35)/.3)));
     const g=segAt(b.c,b.ds[q.j]),A=b.p[g],B=b.p[g+1];let ang=Math.atan2(B[1]-A[1],B[0]-A[0]);if(q.to===1)ang+=Math.PI;
-    return{x:pa[0]+(pb[0]-pa[0])*m,y:pa[1]+(pb[1]-pa[1])*m,ang,dir:q.to,at:q.j,next:q.to?q.j-1:q.j+1,leg:q,f}}
+    return{x:pa[0]+(pb[0]-pa[0])*m,y:pa[1]+(pb[1]-pa[1])*m,d:b.ds[q.j],ang,dir:q.to,at:q.j,next:q.to?q.j-1:q.j+1,leg:q,f}}
   const clockS=()=>Date.now()/1000;
   // seconds until the next train is at station j heading dir (several)
   function nextAt(tab,j,dir,count){const at=tab[dir][j];if(at==null)return[];const u=clockS(),out=[];
@@ -74,7 +75,7 @@ if(ATS){(()=>{
     s.g.addEventListener("pointerleave",hideTip);
     s.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openStationPop(s.rec)}});
   }
-  const TR=[];
+  const TR=atsTrains,L={sys:"ats",key:"blue",api:"ATS",color:ATS_RED,routes:T.map(t=>({anc:t.p,off:t.p,ac:t.c}))};   // shown with every line, or the Blue Line alone
   for(let i=0;i<NTR;i++){
     const tg=el("g",{class:"atst"},tG),inner=el("g",{},tg);
     el("circle",{class:"atshit",r:15},tg);
@@ -84,7 +85,7 @@ if(ATS){(()=>{
     for(const x of[-12,-3.6,4.8]){el("rect",{x,y:-3.2,width:8,height:6.4,rx:1.8,fill:"#F6F8FA",stroke:ATS_RED,"stroke-width":.9,"stroke-dasharray":"2 1.2"},car)}
     el("rect",{x:-11,y:-.6,width:22.6,height:1.2,rx:.6,fill:ATS_RED,opacity:.8},car);
     el("path",{d:"M11.4,-2.2 Q12.6,0 11.4,2.2",stroke:"#0B1118","stroke-width":1.2,fill:"none","stroke-linecap":"round"},car);
-    const t={i,g:tg,inner,rec:null,pose:null};
+    const t={i,g:tg,inner,rec:null,pose:null,ats:true,known:true,hidden:true,L,home:atsView};
     t.rec={ats:"train",id:"ats:train"+i,t,xy:[0,0],full:"ATS train",label:"ATS train"};
     tg.addEventListener("pointerenter",e=>{if(!drag||!drag.moved)atsTip(trainTip(t),e)});
     tg.addEventListener("pointermove",e=>{if(!drag||!drag.moved)atsTip(trainTip(t),e)});
@@ -100,6 +101,7 @@ if(ATS){(()=>{
     const w=vb.w,a=focusKey&&focusKey!=="blue"?0:Math.max(0,Math.min(1,(SHOW_W-w)/(SHOW_W-FULL_W)));
     const onScreen=vb.x<BOXA.x1&&vb.x+vb.w>BOXA.x0&&vb.y<BOXA.y1&&vb.y+vb.h>BOXA.y0;
     followFit();atsAlpha=onScreen?a:0;
+    for(const t of TR)t.hidden=atsAlpha<=.5;
     if(!atsAlpha){if(shown){shown=false;g.style.display="none";if(spopRec&&spopRec.ats)closeStationPop()}return}
     if(!shown){shown=true;g.style.display="inline";lastW=-1}
     g.style.opacity=atsAlpha.toFixed(3);g.style.pointerEvents=atsAlpha>.5?"":"none";
@@ -121,7 +123,8 @@ if(ATS){(()=>{
     }
     const zf=Math.log2(Math.max(1,FIT_W/w)),ks=k*(newTrains?Math.min(1,.6+.4*zf/3):Math.min(1,.75+.25*zf/3)),u=clockS();
     for(const s of S)standUp(s.g,s.xy);
-    for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.rec.xy=[p.x,p.y];
+    for(const t of TR){const p=poseAtT(u+t.i*HEAD);t.pose=p;t.shown=t.rec.xy=[p.x,p.y];t.ri=p.dir;t.dirSign=p.dir?-1:1;t.rot=p.ang*180/Math.PI;
+      {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.o)t.inner.style.opacity=t.o=o}
       const q=seen(t.rec.xy),tf=`translate(${q[0].toFixed(2)},${q[1].toFixed(2)}) scale(${(ks*q[2]).toFixed(4)})`;if(tf!==t.tf){t.tf=tf;t.g.setAttribute("transform",tf)}
       const rs=`rotate(${seenAng(p.ang).toFixed(1)})`;if(rs!==t.rs){t.rs=rs;t.inner.setAttribute("transform",rs)}
       t.g.classList.toggle("sel",spopRec===t.rec)}
@@ -136,7 +139,7 @@ if(ATS){(()=>{
     if(atsAlpha<=.5)return false;
     if(phase===0){const sg=tgt&&tgt.closest&&tgt.closest(".atss"),s=sg&&S.find(q=>q.g===sg);if(s){hideTip();openStationPop(s.rec);return true}
       const own=tgt&&tgt.closest&&tgt.closest(".atst");if(!own)return false}
-    const t=pickTrain(tgt,e,touchy);if(!t)return false;hideTip();lastPick=performance.now();openStationPop(t.rec);return true};
+    const t=pickTrain(tgt,e,touchy);if(!t)return false;hideTip();lastPick=performance.now();if(!riding(t))openStationPop(t.rec);return true};
 
   // clicking O'Hare zooms in on the airport, leaving room for the station card
   function atsView(){const b=BOXA,W=cw(),H=ch(),I=uiInsets();
@@ -171,12 +174,12 @@ if(ATS){(()=>{
         +`<div class="ln">${badge}<span class="atssub">Airport Transit System · free</span></div>`
         +(MORE[s.name]?`<div class="note">${esc(MORE[s.name])}</div>`:"")+rows+SIMNOTE}
     const t=rec.t,p=t.pose||poseAtT(clockS()+t.i*HEAD);
+    const fol=riding(t)||following===t,u=(clockS()+t.i*HEAD)%C,stops=[];
+    for(let j=p.next;j>=0&&j<=last;j+=p.dir?-1:1){let w=ARR[p.dir][j]-u;while(w<0)w+=C;stops.push([S[j].name,w])}   // walk the cycle forward to each stop left
+    if(slimCard()){const[nm,w]=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${badge}<span class="sm"><b>to ${esc(dest(p.dir))}</b><span>Simulated · next: ${esc(nm)}</span></span><strong>${mins(w)}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
     let row="";
     if(p.at>=0)row=`<div class="arr">${badge}<span class="to">At ${esc(S[p.at].name)}</span><span class="when"><b>Now</b></span></div>`;
-    // time until it reaches its next stop: walk the cycle forward to that stop
-    const u=(clockS()+t.i*HEAD)%C,nx=p.next;
-    if(nx>=0&&nx<=last){let w=ARR[p.dir][nx]-u;while(w<0)w+=C;
-      row+=`<div class="arr">${badge}<span class="to">Next ${esc(S[nx].name)}</span><span class="when"><b>${mins(w)}</b>${at(w)}</span></div>`}
+    stops.forEach(([nm,w],i)=>row+=`<div class="arr">${badge}<span class="to">${i?"":"Next "}${esc(nm)}</span><span class="when"><b>${mins(w)}</b>${at(w)}</span></div>`);
     return`<button class="x" aria-label="Close">×</button><div class="nm">to ${esc(dest(p.dir))}</div>`
       +`<div class="ln">${badge}<span class="atssub">Airport Transit System · simulated train</span></div>`
-      +`<div class="sdir">${row}</div>`+SIMNOTE};
+      +`<div class="sdir">${row}</div><div class="flrow"><button class="fl" aria-pressed="${fol}" title="Ride along behind this train">${fol?"Following":"Follow"}</button>${fol&&isNarrow()?`<button class="mn" aria-label="Make this small again">▾</button>`:""}</div>`+SIMNOTE};
