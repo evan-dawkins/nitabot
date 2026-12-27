@@ -205,6 +205,7 @@ def main():
         pg.wait_for_timeout(1500); E = pg.evaluate
         E("document.querySelector('#welcome .tour').click()"); pg.wait_for_timeout(900)
         r = E("(()=>{const b=document.getElementById('intro').getBoundingClientRect();const g=document.querySelector('#intro .go').getBoundingClientRect();return[b.left,b.right,b.top,b.bottom,g.bottom,innerWidth,innerHeight]})()")
+        check("phone: the guide's x is in its right corner", E("document.querySelector('#intro .x').getBoundingClientRect().left>innerWidth/2"))
         check("phone: the guide fits the screen and its button is reachable", r[0] >= 0 and r[1] <= r[5] and r[2] >= 0 and r[3] <= r[6] + 1, str([round(v) for v in r]))
         pg.screenshot(path=os.path.join(T.OUT, "phone-tutorial.png"))
         E("document.querySelector('#intro .go').click()"); pg.wait_for_timeout(1000)

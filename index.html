@@ -159,10 +159,9 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro h2{margin:2px 0 8px;font-size:24px;line-height:1.12;font-weight:700;padding-right:24px;text-wrap:balance}
 #intro p{margin:0 0 12px;font-size:15.5px;line-height:1.45;text-wrap:pretty}
 #intro .lede{color:var(--ink)}
-#intro ol.steps{list-style:none;margin:2px 0 14px;padding:0;display:grid;gap:9px}
-#intro ol.steps li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.38;color:var(--muted)}
-#intro ol.steps b{color:var(--ink);font-weight:700}
-#intro ol.steps .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--ink);margin-top:-1px}
+#intro .steps{list-style:none;margin:4px 0 16px;padding:0;display:grid;gap:10px}
+#intro .steps li{font-size:16px;line-height:1.4;color:var(--muted)}
+#intro .steps b{color:var(--ink);font-weight:700}
 #intro .key{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;margin:0 0 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--edge);font-size:13px;color:var(--muted)}
 #intro .key span{display:inline-flex;align-items:center;gap:6px}
 #intro .key svg{width:24px;height:15px;flex:none;overflow:visible}
@@ -171,12 +170,15 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #intro .go{height:38px;padding:0 20px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700;cursor:pointer}
 #intro .go:hover{opacity:.9}
-#intro .hint{font-size:13px;color:var(--muted)}
+#intro .more{border-top:1px solid var(--edge);font-size:15px}
+#intro .more summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none;font-weight:600;border-radius:6px}
+#intro .more summary::-webkit-details-marker{display:none} #intro .more summary::after{content:"▾";color:var(--muted)} #intro .more[open] summary::after{content:"▴"}
+#intro .more summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 #intro .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px 14px;margin:0 0 12px;font-size:13px;color:var(--muted)}
 #intro .keys span{display:flex;align-items:center;gap:4px}
 #intro kbd,#hint kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;border:1px solid var(--edge);box-shadow:inset 0 -1px 0 var(--edge);
   background:var(--panel2);color:var(--ink);font:600 12px/1 var(--sans);margin-right:2px}
-@media (pointer:coarse){#intro .keys{display:none}}   /* no keyboard, no shortcut list */
+@media (pointer:coarse){#intro .keys,#intro .ks{display:none}}   /* no keyboard, no shortcut list */
 /* first visit: a small card low on the screen, so the live map keeps moving above it */
 #welcome{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;width:min(430px,calc(100vw - 24px));
   translate:-50% 0;padding:18px 20px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow);color:var(--ink)}
@@ -209,7 +211,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 .train.aha .ring{animation:ping 1.6s ease-out infinite}
 #intro .x{position:absolute;right:10px;top:10px;background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:3px 7px;border-radius:6px}
 #intro .x:hover{color:var(--ink);background:var(--hover)}
-@media (max-width:760px),(max-height:500px){#intro{padding:18px 18px 14px}#intro h2{font-size:21px}#intro ol.steps li{font-size:14.5px}}
+@media (max-width:760px),(max-height:500px){#intro{padding:18px 18px 14px}#intro h2{font-size:21px}#intro .steps li{font-size:15px}}
 .ops{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--muted);white-space:nowrap}
 .ops b{color:var(--ink);font-weight:600}
 .state{display:flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;font-size:14px;height:28px;padding:0 11px 0 9px;border-radius:14px;
@@ -719,6 +721,15 @@ button{touch-action:manipulation}
   /* train details become a sheet above the line picker */
   #card,#spop{left:8px;right:8px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));transform:none!important;
     max-height:56vh;overflow-y:auto}
+  /* following: one slim strip; tap it for all the stops */
+  #card.slim{overflow:hidden;display:flex;align-items:center}
+  #card .sl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 4px 6px 12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+  #card .sm{flex:1;min-width:0;display:grid;font-size:13px;line-height:1.3;color:var(--muted)}
+  #card .sm>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #card .sm b{font-size:16px;color:var(--ink)}
+  #card .sm i{font-style:normal;color:var(--warn)}
+  #card .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} #card .sl .up{color:var(--muted)}
+  #card.slim .x,#card .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
+  #card .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} #card .mn+.x{margin-left:0} #card .mn:focus-visible,#card .sl:focus-visible{outline-offset:-5px}
   #notice{left:8px;right:8px;transform:none;max-width:none;top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
@@ -755,19 +766,21 @@ button{touch-action:manipulation}
   #card,#spop,#board,#rcard,#apanel{left:calc(8px + env(safe-area-inset-left,0px))!important;right:auto!important;width:min(340px,46vw)!important;
     top:calc(50px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
     max-height:calc(100% - 108px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}
+  body:has(#card.on:not(.slim)) #mood{opacity:0!important}   /* the drifting line would cross the open card */
+  #card.slim{left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;width:min(420px,60vw)!important}
   #card.pnl,#spop.pnl{translate:-24px 0} #card.pnl.on,#spop.pnl.on{translate:0 0}
   #board{translate:-24px 0}
   #fstrip{right:auto;width:min(420px,60vw)}
   #intro{width:min(660px,calc(100vw - 24px));max-height:calc(100vh - 16px);padding:14px 18px 12px}
-  #intro h2{margin:4px 0 6px} #intro p{font-size:14.5px;margin-bottom:6px} #intro .key{display:none}
-  #intro ol.steps{grid-template-columns:1fr 1fr;gap:6px 16px;margin:4px 0 8px}
+  #intro h2{margin:4px 0 6px} #intro p{font-size:14.5px;margin-bottom:6px}
+  #intro .steps{gap:4px;margin:4px 0 8px} #intro .more summary{min-height:36px}
 }
 /* small, short phones: a tighter welcome guide that fits without scrolling */
-@media (max-width:760px) and (max-height:760px){#intro .key{display:none} #intro p{font-size:14.5px;margin-bottom:9px} #intro ol.steps{gap:7px}}
+@media (max-width:760px) and (max-height:760px){#intro p{font-size:14.5px;margin-bottom:9px} #intro .steps{gap:7px}}
 @media (hover:none){ #tip{display:none} }
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease}
 @media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
-@media (pointer:coarse){#helpBtn,.ibtn,#card .x,.fl,#intro .x,.ctog,#sndnote .sn-x,#hint .hx{position:relative}
+@media (pointer:coarse){#helpBtn,.ibtn,#card .x,.fl,.ctog,#sndnote .sn-x,#hint .hx{position:relative}
   #helpBtn::after,.ibtn::after{content:"";position:absolute;inset:-8px -3px}
   #card .x::after,#spop .x::after,#intro .x::after{content:"";position:absolute;inset:-11px}
   .ctog::after,#sndnote .sn-x::after,#hint .hx::after{content:"";position:absolute;inset:-8px}
@@ -819,7 +832,7 @@ body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.no
 #satBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 #satcred{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:1;pointer-events:none;font-size:11px;color:var(--muted);background:var(--panel);padding:2px 8px;border-radius:6px;white-space:nowrap}
 #satcred[hidden]{display:none}
-@media (max-width:760px){#satcred{z-index:auto;left:10px;transform:none;bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:760px),(max-height:500px){#satcred{z-index:auto;left:auto;right:calc(8px + env(safe-area-inset-right,0px));transform:none;bottom:auto;top:calc(var(--toph,90px) + 6px)} body.ambient #satcred{top:calc(var(--toph,90px) + 38px)}}   /* phone: up here no card, strip or button covers it */
 @media (max-width:360px){#satBtn{display:none}}
 /* Christmas theme (see holiday/christmas.js): on December 24 and 25 only. Nothing here takes clicks or moves the layout. */
 #xsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -916,13 +929,13 @@ body.chasing .xmerry{display:none}
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introLede" hidden>
   <button class="x" aria-label="Close the guide">×</button>
   <h2 id="introTitle">Every CTA &lsquo;L&rsquo; and Metra train, on one map</h2>
-  <p class="lede" id="introLede">Each sign is a real train, drawn where it last reported. Leave it running like a fish tank, or dig in.</p>
-  <ol class="steps">
-    <li><span class="n">1</span><span><b>Drag, scroll or pinch</b> to move and zoom. Zoom out for all of Metra.</span></li>
-    <li><span class="n">2</span><span><b>Tap a train</b> for where it&rsquo;s headed. <b>Follow</b> rides along.</span></li>
-    <li><span class="n">3</span><span><b>Tap a station</b> for its next trains. <b>☆ Save station</b> keeps it.</span></li>
-    <li><span class="n">4</span><span><b>Alerts</b> (top right) has service notices. The <b>line bar</b> (bottom) shows one line at a time.</span></li>
-  </ol>
+  <p class="lede" id="introLede">Each sign is a real train, drawn where it last reported.</p>
+  <ul class="steps">
+    <li><b>Tap a train</b> to see its stops and ride along.</li>
+    <li><b>Tap a station</b> for its next trains. <b>☆</b> saves it.</li>
+    <li><b>Drag or pinch</b> to move and zoom.</li>
+  </ul>
+  <details class="more"><summary>Map key</summary>
   <div class="key" aria-label="Map key">
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7h20" stroke="#C60C30" stroke-width="4"/><circle cx="11" cy="7" r="3.4" fill="var(--stnfill)" stroke="#C60C30" stroke-width="1.6"/></svg>Station</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 4h20" stroke="#C60C30" stroke-width="3.4"/><path d="M1 10h20" stroke="#00A1DE" stroke-width="3.4"/><rect x="7" y="1.2" width="8" height="11.6" rx="4" fill="var(--stnfill)" stroke="var(--ink)" stroke-width="1.8"/></svg>Transfer</span>
@@ -931,16 +944,18 @@ body.chasing .xmerry{display:none}
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#C60C30" stroke="var(--ink)" stroke-width="1.1" stroke-dasharray="2.2 1.6"/></svg>Odd report, being checked</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="none" stroke="var(--stalec)" stroke-width="1.5"/></svg>Out of date</span>
   </div>
-  <p class="extras">Leave it alone and the buttons fade away, then it rides along with a train. Sound (brown noise and spoken check-ins) starts with your first click or tap; the View menu by the title changes or mutes it, and holds the trains, street and satellite maps, and dark mode. A 3D train&rsquo;s length is for show: the feeds don&rsquo;t give it.</p>
+  </details>
+  <details class="more"><summary><span>Sound<span class="ks"> and shortcuts</span></span></summary>
+  <p class="extras">Sound starts with your first tap or click. The View menu by the title turns it off, and has the maps and dark mode. Leave the page alone and it rides along with a train. A 3D train&rsquo;s length is for show: the feeds don&rsquo;t give it.</p>
   <div class="keys" aria-label="Keyboard shortcuts">
     <span><kbd>/</kbd>Find a station</span><span><kbd>?</kbd>This guide</span><span><kbd>T</kbd>Light or dark</span><span><kbd>S</kbd>Street or satellite map</span>
     <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
     <span><kbd>&larr;</kbd><kbd>&rarr;</kbd>Stations and trains on the map</span><span><kbd>Esc</kbd>Close</span>
   </div>
+  </details>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn&rsquo;t affiliated with the CTA or Metra either: train positions and times come from CTA&rsquo;s public Train Tracker data and Metra&rsquo;s public GTFS feeds.</p>
   <div class="foot">
     <button class="go">Got it</button>
-    <span class="hint">Open this again any time with <b>?</b> by the title.</span>
   </div>
 </div>
 <div id="welcome" role="dialog" aria-modal="false" aria-labelledby="welTitle" aria-describedby="welLede" hidden>
@@ -1541,7 +1556,7 @@ function introAtButton(){   // transform that puts the panel's top-left corner o
 let introBack=null;
 function openIntro(){
   if(introOpen||introBusy)return;introOpen=true;introBusy=true;introBack=document.activeElement;
-  intro.hidden=false;hideTip();helpBtn.setAttribute("aria-expanded","true");
+  for(const d of intro.querySelectorAll("details"))d.open=false;intro.hidden=false;hideTip();helpBtn.setAttribute("aria-expanded","true");
   if(reduceMotion()){intro.style.transform=introRest();intro.style.opacity=1;introVeil.classList.add("on");introBusy=false;intro.querySelector(".go").focus();return}
   intro.classList.remove("anim");intro.style.transform=introAtButton();intro.style.opacity=0;intro.style.borderRadius="40px";
   void intro.offsetWidth;intro.classList.add("anim");
@@ -1561,7 +1576,7 @@ function closeIntro(){
 intro.querySelector(".go").onclick=closeIntro;intro.querySelector(".x").onclick=closeIntro;
 introVeil.addEventListener("pointerdown",e=>{e.stopPropagation();closeIntro()});
 // keep Tab inside the guide while it's open (it's a modal dialog)
-intro.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const f=[...intro.querySelectorAll("button,a[href]")].filter(x=>!x.disabled);
+intro.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const f=[...intro.querySelectorAll("button,a[href],summary")].filter(x=>!x.disabled);
   if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}});
 helpBtn.onclick=e=>{e.stopPropagation();if(welcomeOpen){closeWelcome("tour");return}introOpen?closeIntro():openIntro()};
@@ -1602,11 +1617,17 @@ function hideHint(){if(!hintNow)return;const h=hintNow;hintNow=null;clearTimeout
 function showHint(html,at,o={}){
   if(!o.force&&(!onboarding()||(o.key&&hintList().includes(o.key))))return;
   if(welcomeOpen||introOpen||document.body.classList.contains("ambient")||document.body.classList.contains("chasing"))return;
+  if(!o.force&&isNarrow()&&sndNote.classList.contains("on"))return;          // phone: one message at a time; this one comes up next time
   if(o.key)hintMark(o.key);hideHint();
   hintEl.querySelector(".ht").innerHTML=html;hintEl.style.cursor=o.onClick?"pointer":"";
   const place=()=>{const p=at&&at(),w=hintEl.offsetWidth,h=hintEl.offsetHeight,tb=document.querySelector(".top").getBoundingClientRect().bottom;
     if(at&&!p){hideHint();return}
     if(!p){hintEl.classList.add("free");hintEl.classList.remove("below");hintEl.style.left=Math.round((innerWidth-w)/2)+"px";hintEl.style.top=Math.round(tb+12)+"px";return}
+    const sheet=isNarrow()&&document.querySelector("#card.on,#spop.on"),sr=sheet&&sheet.getBoundingClientRect();
+    if(sr&&p.y>=sr.top){                                               // phone: over the map beside the open sheet, never on its times
+      hintEl.classList.toggle("free",sideSheet());hintEl.classList.remove("below");
+      const l=sideSheet()?sr.right+10:Math.max(8,Math.min(innerWidth-w-8,p.x-26));hintEl.style.left=Math.round(l)+"px";hintEl.style.top=Math.round(sideSheet()?tb+12:sr.top-h-10)+"px";
+      hintEl.style.setProperty("--hx",Math.max(12,Math.min(w-22,p.x-l-5))+"px");return}
     hintEl.classList.remove("free");const left=Math.max(8,Math.min(innerWidth-w-8,p.x-26));let top=p.y-h-10;
     const roomBelow=(p.yb||p.y)+10+h<innerHeight-70,below=(o.below&&roomBelow)||top<tb+6;if(below)top=(p.yb||p.y)+10;   // below when asked and there's room: it then covers the map, not the panel
     hintEl.classList.toggle("below",below);
@@ -2387,12 +2408,13 @@ function bindTrain(t){
   t.g.addEventListener("click",e=>{e.stopPropagation();if(performance.now()-lastPick>500)pick()});   // the map already handled a real tap
   t.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
 }
-let cardBack=null;
+let cardBack=null,cardOpen=false;                                        // phone: following shows a slim strip until you tap it open
+const slimCard=()=>isNarrow()&&!cardOpen&&(riding(selected)||following===selected);
 function selectTrain(t){
   closeStationPop();closeBoardSheet();
   if(!card.classList.contains("on"))cardBack=document.activeElement;   // before re-stacking the train, which drops its focus
   if(selected)selected.g.classList.remove("sel");
-  selected=t;t.g.classList.add("sel");t.g.parentNode.appendChild(t.g);
+  cardOpen=false;selected=t;t.g.classList.add("sel");t.g.parentNode.appendChild(t.g);
   card.classList.add("on");document.body.classList.add("sheet");renderCard();card.focus({preventScroll:true});
   // picking a train opens its card and leaves the camera alone (Follow is what rides along). Only a train that's
   // off-screen, or hidden under the phone's bottom sheet, gets panned into view, at the same zoom
@@ -2458,7 +2480,7 @@ function renderCard(){
       +(tm?`<span class="t"><b>${v.approaching||m<=1?"Due":m+" min"}</b> ${fmtClock(tm/1000)}</span>`:"<span></span>")+`</div>`}
   else if(gpsNext)nextRow=`<div class="row"><span class="kick2">Next</span><span class="v">${esc(stnName(gpsNext))}</span><span></span></div>`;
   // the next few stops with their predicted times
-  let upRows="",lastLate=null;const list=nextStops(t,4);
+  let upRows="",lastLate=null;const fol=riding(t)||following===t,list=nextStops(t,isNarrow()&&fol?99:4);   // phone: the strip opens to every stop left
   if(list.length)upRows=`<div class="ups"><span class="kick2 uh">Next stops</span>`+list.map((x,i)=>{
     const dm=Math.round(x.delay/60),show=x.delay>=60&&(lastLate==null||Math.abs(dm-lastLate)>=2);if(show)lastLate=dm;
     const late=show?` <span class="st${x.delay>=360?" late":""}" title="${dm} minutes late, per Metra">+${dm} min</span>`:"";   // once, then only where it changes
@@ -2472,15 +2494,22 @@ function renderCard(){
     :t.L.sys==="metra"?(v.delayed?`<span class="wn">Running ${Math.round(v.delay/60)} min late, per Metra</span>`:`<span>GPS position from Metra, ${ago(age)}</span>`)
     :v.delayed?`<span class="wn">CTA reports a delay</span>`:`<span>Position from CTA's signals, ${ago(age)}</span>`;
   const sub=[trainLabel(t),r.branch].filter(Boolean).join(" · ");
-  const next=document.createElement("div");next.innerHTML=
+  const next=document.createElement("div"),slim=slimCard(),had=card.contains(document.activeElement)&&document.activeElement!==card;
+  const n1=list[0]||(nx&&nx!==lastRec?{name:stnName(nx),away:v.arrives_at||v.approaching?(v.approaching||+v.arrives_at-nowMs<9e4?"Due":Math.round((v.arrives_at-nowMs)/60000)+" min"):""}:gpsNext&&{name:stnName(gpsNext),away:""});
+  card.classList.toggle("slim",slim);
+  if(slim)next.innerHTML=`<button class="sl" aria-expanded="false" title="Show all its stops">${bullet(t.L.key)}<span class="sm"><b>${headline}</b><span>${n1?`Next: ${esc(n1.name)}`:esc(t.L.name)}${v.delayed?` <i class="wn">Delayed</i>`:""}</span></span>`
+    +`<strong>${n1?n1.away:""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`;
+  else next.innerHTML=
    `<div class="hd">${bullet(t.L.key)}<div><div class="ttl">${t.L.name}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>`
-   +`<button class="x" aria-label="Close train details">×</button></div>`
+   +(isNarrow()&&fol?`<button class="mn" aria-label="Make this small again">▾</button>`:"")+`<button class="x" aria-label="Close train details">×</button></div>`
    +`<div class="dest"><b>${headline}</b></div>`
    +`<div class="rows">${nowRow}${upRows?"":nextRow}</div><div>${upRows}</div>`
    +`<div class="ft">${foot}<button class="fl" aria-pressed="${riding(t)||(reduceMotion()&&following===t)}" title="Ride along behind this train">${riding(t)||(reduceMotion()&&following===t)?"Following":"Follow"}</button></div>`;
   patch(card,next);                                                      // redrawn every second
+  if(had&&!card.contains(document.activeElement))card.focus({preventScroll:true});
   card.querySelector(".x").onclick=closeCard;
-  card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
+  const fold=card.querySelector(".sl,.mn");if(fold)fold.onclick=()=>{cardOpen=slim;renderCard();const b=card.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
+  if(!slim)card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
 let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
 function placeCard(){
@@ -2981,8 +3010,8 @@ tickMood();
    so the train points up the screen, and tilts back in 3D), rides along for about a minute, then
    pulls back to the whole map and rests before picking another. Any mouse move, touch, scroll or
    key brings the normal map straight back. Only trains with a known direction and fresh GPS are
-   picked, so the camera never guesses. Tilt is skipped on phones and small devices; the whole thing
-   is off with reduced motion.
+   picked, so the camera never guesses. Tilt is skipped on small computers, and on phones showing the simple map; the
+   whole thing is off with reduced motion.
    ===================================================================== */
 const ROT={a:0,cx:0,cy:0};                 // world turn (radians) around a pivot; the label layout uses it too
 function rotPt(p){if(!ROT.a)return p;const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=p[0]-ROT.cx,dy=p[1]-ROT.cy;return[ROT.cx+dx*c-dy*s,ROT.cy+dx*s+dy*c]}
@@ -2998,7 +3027,7 @@ function seen(p){if(!turned())return[p[0],p[1],1];const q=scr(p),k=vb.w/cw();ret
 const CH={IDLE:120000,IN:3200,RIDE:50000,OUT:2800,REST:25000,EXIT:550},PHONE_IDLE=20000,isTouch=()=>matchMedia("(pointer:coarse)").matches;let wakeLock=null;function wakeOn(){if(wakeLock||!navigator.wakeLock||!isTouch())return;wakeLock="wait";navigator.wakeLock.request("screen").then(l=>{if(chase&&wakeLock==="wait")wakeLock=l;else l.release()}).catch(()=>{wakeLock=null})}function wakeOff(){const l=wakeLock;wakeLock=null;if(l&&l!=="wait")l.release().catch(()=>{})}   // phones lock themselves within a minute: start sooner, and keep the screen on while it rides
 let chase=null,chaseLast=null,chaseTilt=0,worldRotKey="";
 const horizon=$("horizon");
-const canTilt=()=>!isNarrow()&&(navigator.hardwareConcurrency||8)>4;
+const canTilt=()=>isNarrow()?glOn:(navigator.hardwareConcurrency||8)>4;   // iPhones report few cores whatever they can do; the new map drops pixels if one can't keep up
 const easeIO=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
 const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
 /* The new map's ride: low, behind the train and to one side. It swings in to FAR across, then eases down to NEAR (a little
@@ -3008,7 +3037,8 @@ const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHON
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
 function rideWidth(){const near=mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR;if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
-  const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*GP.k}
+  const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
+  const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
 const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?(1-Math.pow(q,k))/(1-q):k)};
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
@@ -3034,9 +3064,12 @@ function chaseHeading(t,now){const r=t.L.routes[t.ri],p=poseAt(r,curS(t,now)),L=
   const d1=Math.max(0,Math.min(tot,p.d+t.dirSign*L)),d0=Math.max(0,Math.min(tot,p.d-t.dirSign*L*.25));
   if(!(Math.abs(d1-d0)>L*.3))return headingOf(t);
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
-function rideVB(t){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),(glOn?rideWidth():Math.max(MIN_W*3,FIT_W*.24))*(chase&&chase.zf||1))),h=w*H/W,k=w/W;let sx=W/2,sy=lowRide()?H/2+W*.05:H*.62;   // wide enough to keep the neighbouring stations and streets in view
-  if(isNarrow()){const I=uiInsets();                                 // phone: keep the train in the open map, clear of its card
-    if(sideSheet()){const cwid=(cardSize()[0]||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
+function rideVB(t,dt=1){const W=cw(),H=ch(),w=Math.max(MIN_W,Math.min(maxW(),(glOn?rideWidth():Math.max(MIN_W*3,FIT_W*.24))*(chase&&chase.zf||1))),h=w*H/W,k=w/W;let sx=W/2,sy=lowRide()?H/2+W*.05:H*.62;   // wide enough to keep the neighbouring stations and streets in view
+  if(isNarrow()){const I=uiInsets(),full=card.classList.contains("on")&&!card.classList.contains("slim");   // phone: keep the train in the open map, clear of its card
+    if(lowRide()){const side=full&&sideSheet(),X=side?(cardSize()[0]+16+W)/2:W/2,D=1.5*H,
+        v=(full&&!side?Math.min(H/2,(I.top+H-66-cardSize()[1])/2):H/2)+W*.05-H/2,u=v*D/(Math.cos(RIDE.PITCH)*D+v*Math.sin(RIDE.PITCH)),e=1-Math.exp(-dt*5);   // where on the flat map lands there once tilted
+      const at=chase.at||(chase.at=[X,H/2+u]);at[0]+=(X-at[0])*e;at[1]+=(H/2+u-at[1])*e;[sx,sy]=at}   // glides when the card opens or folds
+    else if(sideSheet()){const cwid=(cardSize()[0]||Math.min(340,W*.46))+16;sx=cwid+(W-cwid)/2;sy=I.top+(H-I.top-I.bot)*.58}
     else{const sh=card.classList.contains("on")&&cardSize()[1]||220,bot=66+sh;sy=I.top+Math.max(40,H-I.top-bot)*.62}}
   return{x:t.shown[0]-sx*k,y:t.shown[1]-sy*k,w,h}}
 function chaseBusy(){return introOpen||welcomeOpen||(selected&&!(chase&&(chase.card||chase.manual)&&selected===chase.t))||spopRec||document.body.classList.contains("boardsheet")}
@@ -3046,7 +3079,7 @@ function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:n
   document.body.classList.add("chasing")}
 // Follow on a train's card: the same ride-along view, for that train, until you close its card
 function rideAlong(t){
-  if(reduceMotion()){following=t;renderCard();return}                  // no motion: just keep it centred, flat
+  cardOpen=false;if(reduceMotion()){following=t;renderCard();return}                  // no motion: just keep it centred, flat
   const now=performance.now(),home=chase&&chase.home||fitAll();
   if(chase){hideChaseCard();ROT.a=0;setTilt(0)}
   camAnim=null;following=null;
@@ -3096,9 +3129,9 @@ function chaseFrame(now,dt){
      chase.av=Math.max(-.45,Math.min(.45,chase.av));chase.a+=chase.av*dt}
     if(chase.phase==="in"){const k=Math.min(1,e/(CH.IN*swoop())),z=easeIO(k),r=easeIO(Math.max(0,(k-.2)/.8));
       if(k===0||chase.a===0)chase.a=want;
-      Object.assign(vb,glide(chase.from,rideVB(t),z));ROT.a=chase.a*r;setTilt(chase.goTilt?r:0);
+      Object.assign(vb,glide(chase.from,rideVB(t,dt),z));ROT.a=chase.a*r;setTilt(chase.goTilt?r:0);
       if(k>=1){chase.phase="ride";chase.t0=now;if(!chase.manual){showChaseCard(t);ciSay("start",t)}}}
-    else{Object.assign(vb,rideVB(t));ROT.a=chase.a;if(chase.goTilt)setTilt(1);
+    else{Object.assign(vb,rideVB(t,dt));ROT.a=chase.a;if(chase.goTilt)setTilt(1);
       if(!chase.manual&&!chase.ciMid&&e>CH.RIDE*.5){chase.ciMid=true;ciSay("mid",t)}
       if(e>CH.RIDE&&!chase.manual)endChase(now,false)}
   }else{                                                                // "out" (ride over) or "exit" (you moved): back to the flat, whole map
@@ -3450,7 +3483,7 @@ function satLayer(z){let g=satLayers.get(z);if(!g){g=el("g",{});satLayers.set(z,
 function satView(){const c=chase&&chase.phase;
   if(c==="out"||c==="exit")return{v:chase.home,a:0,mag:1,moving:true};
   const mag=(c==="in"||c==="ride")&&chase.goTilt?1.55:1;                     // the tilt enlarges the map this much (setTilt)
-  return c==="in"?{v:rideVB(chase.t),a:chase.a,mag,moving:true}:{v:vb,a:ROT.a,mag,moving:!!camAnim}}
+  return c==="in"?{v:rideVB(chase.t,0),a:chase.a,mag,moving:true}:{v:vb,a:ROT.a,mag,moving:!!camAnim}}
 // the tiles at zoom z that touch the view, with a little to spare; the view is turned during a ride, so each is checked against the turned view
 function satPick(z,v,a){
   const c=Math.cos(a),s=Math.sin(a),px=ROT.cx,py=ROT.cy,m=.1,X0=v.x-v.w*m,X1=v.x+v.w*(1+m),Y0=v.y-v.h*m,Y1=v.y+v.h*(1+m),

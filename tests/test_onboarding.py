@@ -73,6 +73,9 @@ def main():
         # ---- Show me around: the full guide, then the live train once it closes
         pg, errs = first(br, port); E = pg.evaluate
         E("document.querySelector('#welcome .tour').click()"); pg.wait_for_timeout(900)
+        E("document.querySelector('#intro .go').focus()"); short = E("(()=>{const i=document.getElementById('intro');return[i.innerText,i.scrollHeight<=i.clientHeight]})()")
+        check("the guide opens short: the key and shortcuts folded away, no scrolling", "Find a station" not in short[0] and "being checked" not in short[0] and short[1])
+        for q in E("[...document.querySelectorAll('#intro summary')].map((s,i)=>i)"): pg.locator("#intro summary").nth(q).click()
         txt = E("document.getElementById('intro').innerText")
         check("Show me around opens the full guide", E("__cta.introOpen") and not E("__cta.welcomeOpen"))
         check("the guide lists keyboard shortcuts", all(k in txt for k in ("Find a station", "Light or dark", "satellite map", "Whole map")))
@@ -111,6 +114,11 @@ def main():
         E("document.querySelector('#welcome .go').click()"); pg.wait_for_timeout(1200)
         b = E("(()=>{const h=document.getElementById('hint').getBoundingClientRect();return[__cta.hintTag,h.left>=0,h.right<=innerWidth]})()")
         check("phone: the live-train tip shows on screen", b[0] == "aha" and b[1] and b[2], str(b))
+        # a tip never lies on an open sheet's times
+        TIP = "(()=>{const h=document.getElementById('hint'),a=h.getBoundingClientRect(),s=document.querySelector('#card.on,#spop.on').getBoundingClientRect();return[__cta.hintTag,h.classList.contains('on'),a.bottom<=s.top,a.top>0]})()"
+        for tag, js in (("follow", "__cta.selectTrain(__cta.trains.find(t=>t.known&&!t.hidden))"), ("save", "__cta.openStationPop(__cta.STN.get('40380'))")):
+            E("()=>{" + js + "}"); pg.wait_for_timeout(1300); b = E(TIP)
+            check(f"phone: the {tag} tip sits above the sheet", b == [tag, True, True, True], str(b))
         check("no page errors (phone)", not errs, "; ".join(errs[:3]))
         pg.context.close(); br.close()
     srv.shutdown()

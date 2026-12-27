@@ -21,7 +21,7 @@ function satLayer(z){let g=satLayers.get(z);if(!g){g=el("g",{});satLayers.set(z,
 function satView(){const c=chase&&chase.phase;
   if(c==="out"||c==="exit")return{v:chase.home,a:0,mag:1,moving:true};
   const mag=(c==="in"||c==="ride")&&chase.goTilt?1.55:1;                     // the tilt enlarges the map this much (setTilt)
-  return c==="in"?{v:rideVB(chase.t),a:chase.a,mag,moving:true}:{v:vb,a:ROT.a,mag,moving:!!camAnim}}
+  return c==="in"?{v:rideVB(chase.t,0),a:chase.a,mag,moving:true}:{v:vb,a:ROT.a,mag,moving:!!camAnim}}
 // the tiles at zoom z that touch the view, with a little to spare; the view is turned during a ride, so each is checked against the turned view
 function satPick(z,v,a){
   const c=Math.cos(a),s=Math.sin(a),px=ROT.cx,py=ROT.cy,m=.1,X0=v.x-v.w*m,X1=v.x+v.w*(1+m),Y0=v.y-v.h*m,Y1=v.y+v.h*(1+m),

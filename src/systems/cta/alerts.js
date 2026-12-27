@@ -285,12 +285,13 @@ function bindTrain(t){
   t.g.addEventListener("click",e=>{e.stopPropagation();if(performance.now()-lastPick>500)pick()});   // the map already handled a real tap
   t.g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
 }
-let cardBack=null;
+let cardBack=null,cardOpen=false;                                        // phone: following shows a slim strip until you tap it open
+const slimCard=()=>isNarrow()&&!cardOpen&&(riding(selected)||following===selected);
 function selectTrain(t){
   closeStationPop();closeBoardSheet();
   if(!card.classList.contains("on"))cardBack=document.activeElement;   // before re-stacking the train, which drops its focus
   if(selected)selected.g.classList.remove("sel");
-  selected=t;t.g.classList.add("sel");t.g.parentNode.appendChild(t.g);
+  cardOpen=false;selected=t;t.g.classList.add("sel");t.g.parentNode.appendChild(t.g);
   card.classList.add("on");document.body.classList.add("sheet");renderCard();card.focus({preventScroll:true});
   // picking a train opens its card and leaves the camera alone (Follow is what rides along). Only a train that's
   // off-screen, or hidden under the phone's bottom sheet, gets panned into view, at the same zoom
@@ -356,7 +357,7 @@ function renderCard(){
       +(tm?`<span class="t"><b>${v.approaching||m<=1?"Due":m+" min"}</b> ${fmtClock(tm/1000)}</span>`:"<span></span>")+`</div>`}
   else if(gpsNext)nextRow=`<div class="row"><span class="kick2">Next</span><span class="v">${esc(stnName(gpsNext))}</span><span></span></div>`;
   // the next few stops with their predicted times
-  let upRows="",lastLate=null;const list=nextStops(t,4);
+  let upRows="",lastLate=null;const fol=riding(t)||following===t,list=nextStops(t,isNarrow()&&fol?99:4);   // phone: the strip opens to every stop left
   if(list.length)upRows=`<div class="ups"><span class="kick2 uh">Next stops</span>`+list.map((x,i)=>{
     const dm=Math.round(x.delay/60),show=x.delay>=60&&(lastLate==null||Math.abs(dm-lastLate)>=2);if(show)lastLate=dm;
     const late=show?` <span class="st${x.delay>=360?" late":""}" title="${dm} minutes late, per Metra">+${dm} min</span>`:"";   // once, then only where it changes
@@ -370,15 +371,22 @@ function renderCard(){
     :t.L.sys==="metra"?(v.delayed?`<span class="wn">Running ${Math.round(v.delay/60)} min late, per Metra</span>`:`<span>GPS position from Metra, ${ago(age)}</span>`)
     :v.delayed?`<span class="wn">CTA reports a delay</span>`:`<span>Position from CTA's signals, ${ago(age)}</span>`;
   const sub=[trainLabel(t),r.branch].filter(Boolean).join(" · ");
-  const next=document.createElement("div");next.innerHTML=
+  const next=document.createElement("div"),slim=slimCard(),had=card.contains(document.activeElement)&&document.activeElement!==card;
+  const n1=list[0]||(nx&&nx!==lastRec?{name:stnName(nx),away:v.arrives_at||v.approaching?(v.approaching||+v.arrives_at-nowMs<9e4?"Due":Math.round((v.arrives_at-nowMs)/60000)+" min"):""}:gpsNext&&{name:stnName(gpsNext),away:""});
+  card.classList.toggle("slim",slim);
+  if(slim)next.innerHTML=`<button class="sl" aria-expanded="false" title="Show all its stops">${bullet(t.L.key)}<span class="sm"><b>${headline}</b><span>${n1?`Next: ${esc(n1.name)}`:esc(t.L.name)}${v.delayed?` <i class="wn">Delayed</i>`:""}</span></span>`
+    +`<strong>${n1?n1.away:""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`;
+  else next.innerHTML=
    `<div class="hd">${bullet(t.L.key)}<div><div class="ttl">${t.L.name}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>`
-   +`<button class="x" aria-label="Close train details">×</button></div>`
+   +(isNarrow()&&fol?`<button class="mn" aria-label="Make this small again">▾</button>`:"")+`<button class="x" aria-label="Close train details">×</button></div>`
    +`<div class="dest"><b>${headline}</b></div>`
    +`<div class="rows">${nowRow}${upRows?"":nextRow}</div><div>${upRows}</div>`
    +`<div class="ft">${foot}<button class="fl" aria-pressed="${riding(t)||(reduceMotion()&&following===t)}" title="Ride along behind this train">${riding(t)||(reduceMotion()&&following===t)?"Following":"Follow"}</button></div>`;
   patch(card,next);                                                      // redrawn every second
+  if(had&&!card.contains(document.activeElement))card.focus({preventScroll:true});
   card.querySelector(".x").onclick=closeCard;
-  card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
+  const fold=card.querySelector(".sl,.mn");if(fold)fold.onclick=()=>{cardOpen=slim;renderCard();const b=card.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
+  if(!slim)card.querySelector(".fl").onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(reduceMotion()&&following===t){following=null;renderCard()}else rideAlong(t)};
 }
 let cardWH=[0,0];new ResizeObserver(()=>{cardWH=[card.offsetWidth,card.offsetHeight]}).observe(card);const cardSize=()=>cardWH;   // measured when it changes, not every frame
 function placeCard(){
