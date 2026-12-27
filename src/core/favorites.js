@@ -152,20 +152,34 @@ function setBoardMin(min){clearTimeout(boardAnim);
 favBtn.onclick=e=>{e.stopPropagation();if(isNarrow()){closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard();return}
   if(!favRecs().length){boardOpenEmpty=!boardOpenEmpty;if(boardOpenEmpty&&FAV.min){FAV.min=false;saveFav()}boardSig="";renderBoard();refit();return}setBoardMin(!FAV.min)};
 
-/* phone: one favorite at a time on a strip; tap for the whole board */
+/* phone: your saved stations and stops along the bottom, each with its next trains each way, no taps needed (more than
+   fit take turns); tap for the whole board. With none saved it is one big button that opens the search. */
 let stripIdx=0,stripT=0;
-function tickStrip(){if(!isNarrow())return;const favs=favRecs();if(!favs.length)return;
-  if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=rec.stop?stopTimes(rec,60000):upcoming(rec),nowMs=serverNow();let info="";
-  if(mode==="sim")info="Arrival times show for live trains only";
-  else if(rec.stop){const n=(a.next||[]).find(n=>busDue(n.t));info=n?`<b>${busMins(n.t)}</b> · ${esc(n.rt)} to ${esc(n.to)}`:a.err?"Bus times aren&rsquo;t answering":a.next?"No buses on the way":"Getting bus times…"}
-  else if(!a)info="Getting arrival times…";else if(a.err||metraOut(rec))info="Arrival times aren't answering";
-  else{const e=a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
-  const html=`<span class="s">★ ${esc(rec.label)}</span><span class="i">${info}</span>${favs.length>1?`<span class="n">${stripIdx%favs.length+1}/${favs.length}</span>`:""}`;
-  if(fstrip.dataset.h!==html){const first=!fstrip.dataset.h;fstrip.dataset.h=html;
-    if(first||reduceMotion()){fstrip.innerHTML=html;return}
-    fstrip.classList.add("swap");setTimeout(()=>{fstrip.innerHTML=fstrip.dataset.h;fstrip.classList.remove("swap")},200)}}
+function stripTimes(rec,cap){if(mode==="sim")return{msg:"Arrival times show for live trains only"};
+  const cell=(badge,to,when,pred)=>`<span class="arr${pred?" pred":""}">${badge}<span class="to">${esc(to||"")}</span><span class="when"><b>${when}</b></span></span>`;
+  if(rec.stop){const f=stopTimes(rec,60000),next=(f.next||[]).filter(n=>busDue(n.t));
+    return next.length?{cells:next.slice(0,2).map(n=>cell(rtBadge(n.rt),n.to,busMins(n.t)))}:{msg:f.err?"Bus times aren&rsquo;t answering":f.next?"No buses on the way":"Getting bus times…"}}
+  if(rec.sys==="metra"&&M_DOWNTOWN.has(rec.id)){const now=serverNow()/1000,b=departuresAt(rec,now,30);if(!b)return{msg:"Getting Metra&rsquo;s timetable…"};   // a downtown terminal: its departures
+    const go=b.filter(x=>!x.cx).slice(0,cap);return go.length?{cells:go.map(x=>{const m=Math.round((x.tm-now)/60);return cell(bullet(x.key),x.dest,m<=0?"Due":m+" min",!x.pred)})}:{msg:"No Metra departures in the next 3 hours"}}
+  const a=upcoming(rec),nowMs=serverNow();if(!a)return{msg:"Getting arrival times…"};if(a.err||metraOut(rec))return{msg:"Arrival times aren&rsquo;t answering"};
+  let ways=new Map();for(const e of a.etas){const k=API_KEY[e.line]||METRA_KEY[e.line];if(!k)continue;const way=ORDER.indexOf(k)+100+platformHead(e.platform);if(!ways.has(way))ways.set(way,[]);ways.get(way).push({...e,k,way})}
+  const leaving=[...ways].filter(([w])=>!w.endsWith("Arriving here"));if(leaving.length)ways=new Map(leaving);     // trains ending their run here are no use to someone waiting
+  const each=[...ways.values()],show=each.length===1?each[0].slice(0,2):each.map(w=>w[0]).sort((x,y)=>x.arrives_at-y.arrives_at).slice(0,cap).sort((x,y)=>x.way<y.way?-1:1);   // the soonest ones, always in the same order
+  return show.length?{cells:show.map(e=>cell(bullet(e.k),e.dest,etaWhen(e,nowMs),e.scheduled)),more:Math.max(0,each.length-cap)}:{msg:"No trains on the way"}}
+function tickStrip(){if(!isNarrow())return;const favs=favRecs(),per=sideSheet()?1:ch()<700?2:3,cap=sideSheet()||cw()<360?2:4,pages=Math.ceil(favs.length/per)||1;
+  if(pages>1&&++stripT>=8){stripT=0;stripIdx++}const page=stripIdx%pages;fstrip.classList.toggle("find",!favs.length);
+  const html=!favs.length?searchBtn.innerHTML+"<b>Find my station</b>":favs.slice(page*per,page*per+per).map((rec,i)=>{const r=stripTimes(rec,cap);
+    return`<span class="fs"><span class="s">★ ${esc(rec.label)}${rec.dir?` <small>${rec.dir}</small>`:""}${r.more?` <small>+${r.more} more</small>`:""}${pages>1&&!i?`<small class="n">${page+1}/${pages}</small>`:""}</span>${r.msg?`<span class="i">${r.msg}</span>`:`<span class="cs">${r.cells.join("")}</span>`}</span>`}).join("");
+  if(fstrip.dataset.h===html)return;const turned=fstrip.dataset.p&&fstrip.dataset.p!==String(page);fstrip.dataset.h=html;fstrip.dataset.p=page;
+  if(!turned||reduceMotion()){fstrip.innerHTML=html;return}
+  fstrip.classList.add("swap");setTimeout(()=>{fstrip.innerHTML=fstrip.dataset.h;fstrip.classList.remove("swap")},200)}
+// the buttons sit on top of it, whatever its height; the map makes room too, unless you've already moved it
+let stripH=0,homeView=null;
+function goHome(){homeView=fitAll();FIT_W=homeView.w;Object.assign(vb,homeView)}
+new ResizeObserver(()=>{const h=fstrip.offsetHeight;document.body.style.setProperty("--fsh",(h?h+8:0)+"px");labelsDirty=true;
+  if(!h||h===stripH||!homeView)return;stripH=h;insets=null;if(!chase&&!camAnim&&["x","y","w"].every(k=>vb[k]===homeView[k]))goHome();else refit()}).observe(fstrip);
 fstrip.addEventListener("pointerdown",e=>e.stopPropagation());
-fstrip.onclick=()=>{closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard()};
+fstrip.onclick=()=>{if(!favRecs().length){openSearch();return}closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard()};
 
 /* ---- ambient: after 10 s with no input the controls step back (idle); after 90 s (15 s on a phone) they go away
    altogether (ambient mode): what stays is the map, the trains, the name, Live and the data-as-of stamp, plus the train

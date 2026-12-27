@@ -27,16 +27,17 @@ setGroup(lineGroup);
 /* the line bar folds down to just the current choice; remembered in this browser */
 const ctog=document.createElement("button");ctog.className="ctog";consoleEl.appendChild(ctog);
 const LINES_MIN_KEY="nitabot.linesMin";
-let linesMin=(()=>{try{return localStorage.getItem(LINES_MIN_KEY)==="1"}catch(_){return false}})();
+let linesMin=isNarrow()||(()=>{                                             // a phone starts with it tucked away, every visit
+ try{return localStorage.getItem(LINES_MIN_KEY)==="1"}catch(_){return false}})();
 function syncLineBar(){consoleEl.classList.toggle("min",linesMin);
   const cur=focusKey?`<i style="background:${LINES[focusKey].color}"></i>${LINES[focusKey].code}`:"All lines";
   ctog.innerHTML=`<span class="cur">${cur}</span><span aria-hidden="true">${linesMin?"▸":"◂"}</span>`;
   ctog.setAttribute("aria-expanded",String(!linesMin));
-  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true}
+  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
 const moreHint=()=>{const m=consoleEl.scrollWidth-consoleEl.clientWidth-consoleEl.scrollLeft>6;consoleEl.classList.toggle("more",m&&isNarrow())};
 consoleEl.addEventListener("scroll",moreHint,{passive:true});addEventListener("resize",moreHint);setTimeout(moreHint,300);   // phone: fade the right edge while more lines are off-screen
 let foldT=0;
-ctog.onclick=()=>{linesMin=!linesMin;try{linesMin?localStorage.setItem(LINES_MIN_KEY,"1"):localStorage.removeItem(LINES_MIN_KEY)}catch(_){}
+ctog.onclick=()=>{linesMin=!linesMin;if(!isNarrow())try{linesMin?localStorage.setItem(LINES_MIN_KEY,"1"):localStorage.removeItem(LINES_MIN_KEY)}catch(_){}
   const el=consoleEl;clearTimeout(foldT);el.classList.remove("folding","shut");el.style.width="";
   if(reduceMotion()){syncLineBar();return}
   const w0=el.offsetWidth;el.classList.toggle("min",linesMin);const w1=el.offsetWidth;el.classList.toggle("min",!linesMin);   // measure both ends

@@ -16,7 +16,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
 - **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
-- **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations.
+- **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.
 - **See what's wrong.** CTA and Metra alerts are sorted into delays, disruptions, elevators and planned work.
 - **Focus on one line** with the bar at the bottom.
 - **Plan a transfer.** White markers show where you can change trains. Dotted paths are short walks between stations.

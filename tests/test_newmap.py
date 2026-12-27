@@ -139,7 +139,7 @@ def main():
         off = E("(()=>{const t=__cta.chase.t,b=t.dot.parentNode.querySelector('.hit').getBoundingClientRect(),q=__gl.scr(t.shown);return Math.hypot(b.x+b.width/2-q[0],b.y+b.height/2-q[1])})()")
         check("in a ride: the train's tap area is on the train", off < 2, f"{off:.1f} px")
         E("document.querySelector('.rc-x').click()"); pg.wait_for_function("__cta.chase.phase==='rest'", timeout=15000); pg.wait_for_timeout(400)
-        check("closing it goes back to the flat map", E("__gl.map.getPitch()===0&&!__cta.STATIONS.some(r=>r.g.hasAttribute('transform')||r.g.style.display==='none')"))
+        check("closing it goes back to the flat map", E("__gl.map.getPitch()===0&&!__cta.STATIONS.some(r=>r.g.hasAttribute('transform')||r.g.style.display==='none')"), str(E("[__gl.map.getPitch(),__cta.chase&&__cta.chase.phase,__cta.STATIONS.filter(r=>r.g.hasAttribute('transform')||r.g.style.display==='none').length]")))
         pg.keyboard.press("t"); pg.wait_for_timeout(900)
         check("light mode recolours the map", E("(()=>{const s=getComputedStyle(document.documentElement);return __gl.map.getPaintProperty('lake','fill-color')===s.getPropertyValue('--lake').trim()&&document.documentElement.dataset.theme==='light'})()"))
         check("no page errors", not errs, "; ".join(errs[:3]))

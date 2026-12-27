@@ -58,7 +58,7 @@ def stops(br, port):
     check("five stops is the limit, and it says so", pg.locator("#spop .star").is_disabled() and "up to 5 bus stops" in pg.inner_text("#spop")); pg.context.close()
 
     pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, setup=keep("[" + row(8946) + "]")); E = pg.evaluate
-    pg.wait_for_function("/50 to Foster/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("phone: the strip shows a saved stop's next bus", "3 min" in pg.text_content("#fstrip"))
+    pg.wait_for_function("/50Foster3 min/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("phone: the strip shows a saved stop's next bus", "3 min" in pg.text_content("#fstrip"))
     pg.tap("#busBtn"); pg.wait_for_function("__cta.buses.length===1&&__cta.busAlpha===1"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_selector("#spop button.arr"); check("phone: next stops are big enough for a finger", E("document.querySelector('#spop button.arr').offsetHeight>=36"))
     pg.tap("#spop .fl"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.tap("#spop .sl"); pg.wait_for_timeout(300); pg.locator("#spop button.arr").first.tap(); pg.wait_for_function("!__cta.chase", timeout=15000); pg.wait_for_timeout(300)
     s = E("()=>({nm:document.getElementById('spopName').textContent,flat:__gl.map.getPitch()===0,w:__cta.vb.w,dx:Math.abs(__cta.vb.x+__cta.vb.w/2-__cta.spopRec.xy[0])})"); check("a next stop tapped mid-ride: the ride ends, flat, at that stop", s["nm"] == "Damen & Addison" and s["flat"] and 15 < s["w"] < 40 and s["dx"] < 2, str(s))
