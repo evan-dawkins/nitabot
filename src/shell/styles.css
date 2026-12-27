@@ -27,7 +27,7 @@
   --wave:#8DB8D8;     /* water glints */
   --wmul:.68;
   --term:#22384A;
-  --stalec:#8FA1B1;--bus:#8FA6BB;--busink:#0F1B26;
+  --stalec:#8FA1B1;--bus:#8FA6BB;--busink:#0F1B26;--pace:#5B8CFF;--paceink:#0F1B26;
   --city:#1E3242;--town:#162634;--townedge:#2B4356;--grid:rgba(150,180,205,.07);
   --hover:rgba(255,255,255,.06);
   --pressed:rgba(255,255,255,.09);
@@ -60,7 +60,7 @@
   --wave:#FFFFFF;
   --wmul:1;
   --term:#FFFFFF;
-  --stalec:#5E7080;--bus:#5B6E82;--busink:#fff;
+  --stalec:#5E7080;--bus:#5B6E82;--busink:#fff;--pace:#1F4FD0;--paceink:#fff;
   --city:#F7F9FB;--town:#DCE3E9;--townedge:#C3CED8;--grid:rgba(40,62,84,.07);
   --hover:rgba(20,34,46,.06);
   --pressed:rgba(20,34,46,.09);
@@ -808,7 +808,7 @@ body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.no
 #busBtn svg *{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #busBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
 body:not(.gl) :is(#busBtn,[data-v="buses"]){visibility:hidden}
-.busb{background:var(--bus);color:var(--busink)}
+.busb{background:var(--bus);color:var(--busink)} .busb.pace{background:var(--pace);color:var(--paceink)}
 button.arr{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 button.arr .to:first-child{grid-column:1/3} button.arr:hover .to{text-decoration:underline;text-underline-offset:3px}
 #sres .sn small,.fav .fn small{display:block;font-size:12px;font-weight:400;color:var(--muted)} .fav .fn small{flex:none} #sres .sb small{color:var(--muted);align-self:center}

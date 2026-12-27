@@ -14,7 +14,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 
 - **Find your train.** Tap one to see where it's headed and its next stops.
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
-- **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
+- **Add the buses.** The bus button shows every CTA bus, and Pace's suburban buses in blue: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
 - **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.
 - **See what's wrong.** CTA and Metra alerts are sorted into delays, disruptions, elevators and planned work.
@@ -34,7 +34,7 @@ The View button at the top changes how it looks and sounds:
 | --- | --- | --- |
 | Map | Streets or satellite photos | `S` |
 | Trains | Line signs that turn into 3D trains up close, or plain arrows | `C` |
-| CTA buses | On or off | `B` |
+| Buses | On or off | `B` |
 | Theme | Light or dark | `T` |
 | Sound | Brown noise, water, sonar or off | `M` mutes |
 
@@ -57,7 +57,7 @@ NITABot was two projects: MetraBot, a live Metra map, and CTABot, a live map of 
 
 ## The fine print
 
-NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn't affiliated with the CTA, Metra or the RTA either. Train positions and times come from CTA's public Train Tracker data and Metra's public data feeds, and buses from CTA's public Bus Tracker data, provided as-is.
+NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn't affiliated with the CTA, Metra, Pace or the RTA either. Train positions and times come from CTA's public Train Tracker data and Metra's public data feeds, and buses from CTA's public Bus Tracker data and Pace's public data, provided as-is.
 
 Map data: Chicago Transit Authority; Metra; US Census Bureau; OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). The screenshots show the real page with sample trains.
 

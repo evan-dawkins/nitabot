@@ -1,9 +1,13 @@
 // NITABot's bus feed: a Cloudflare Worker that asks CTA Bus Tracker for buses and keeps the key out of the page.
+// Pace's buses come through here too: its feed needs no key, but a web page isn't allowed to read it directly.
 // Paste this whole file into the Worker "nitabot-bus". The key lives there as the secret CTA_BUS_KEY, never here.
+//   /all              every CTA and Pace bus running now, each null if that agency didn't answer
 //   /buses            every CTA bus running now
 //   /pattern?pid=954  one route's path and stops
 //   /next?vid=8184    a bus's next stops      /next?stop=456  a stop's next buses
+//   /next?trip=159    a Pace bus's next stops, by its trip number
 const CTA = "https://www.ctabustracker.com/bustime/api/v3/";
+const PACE = "https://tmweb.pacebus.com/TMGTFSRealTimeWebService/";
 const SITE = "https://evan-dawkins.github.io";
 const DAY = 86400;
 const memory = new Map();   // finished public answers only, shared by every visitor
@@ -87,6 +91,97 @@ async function next(env, params) {
   return { t: Date.now(), next: (r.prd || []).map(p => ({ id: String(p.vid), rt: p.rtdd || p.rt, dir: p.rtdir, to: p.des, stop: p.stpid, name: p.stpnm, t: when(p.prdtm), leaves: p.typ === "D", late: p.dly === true || p.dly === "true" })) };
 }
 
+// Pace's feed is GTFS-realtime (protobuf): numbered fields, some holding more fields. This reads only the few
+// NITABot shows and steps over the rest. It is written to be quick: Cloudflare's free plan allows about 10 ms a request.
+class Reader {
+  constructor(b) { this.b = b; this.v = new DataView(b.buffer); this.i = 0; this.end = b.length; this.stop = 0; }
+  num() { const b = this.b; let c = b[this.i]; if (c < 128) { this.i++; return c; } let n = 0, m = 1; do { if (this.i >= b.length) throw new Trouble("Pace sent something odd"); c = b[this.i++]; n += (c & 127) * m; m *= 128; } while (c > 127); return n; }
+  // the next field's number, 0 at the end; for text and nested fields, `stop` is where it ends
+  next(end) {
+    if (this.i >= end) return 0;
+    const tag = this.num(), kind = tag & 7;
+    this.kind = kind;
+    this.stop = kind === 2 ? this.num() + this.i : kind === 5 ? this.i + 4 : kind === 1 ? this.i + 8 : -1;
+    if (this.stop > end || kind === 3 || kind === 4 || kind > 5) throw new Trouble("Pace sent something odd");
+    return tag >>> 3;
+  }
+  skip() { if (this.stop < 0) this.num(); else this.i = this.stop; }
+  float() { const x = this.v.getFloat32(this.i, true); this.i += 4; return x; }
+  text() { const s = String.fromCharCode.apply(null, this.b.subarray(this.i, this.stop)); this.i = this.stop; return s; }   // ids only: plain letters and digits
+}
+
+async function pace(file) {
+  try {
+    // without a changing ending Pace's server hands out a copy from hours ago; the same ending for 25 s lets Cloudflare share one answer
+    const res = await fetch(`${PACE}${file}.pb?t=${Math.floor(Date.now() / 25000)}`, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 25, cacheEverything: true } });
+    if (!res.ok) throw 0;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch { throw new Trouble("Pace did not answer"); }
+}
+
+async function paceBuses() {
+  const r = new Reader(await pace("vehicle/VehiclePositions")), out = [];
+  let made = 0, n;
+  while (n = r.next(r.end)) {
+    const end = r.stop;
+    if (n === 1) while (n = r.next(end)) { if (n === 3) made = r.num(); else r.skip(); }
+    else if (n === 2) while (n = r.next(end)) {
+      if (n !== 4) { r.skip(); continue; }
+      const o = { hdg: null }, e = r.stop;
+      while (n = r.next(e)) {
+        const z = r.stop;
+        if (n === 1) while (n = r.next(z)) { if (n === 1) o.trip = r.text(); else if (n === 5) o.rt = r.text(); else r.skip(); }
+        else if (n === 2) while (n = r.next(z)) { if (n === 1) o.lat = Math.round(r.float() * 1e5) / 1e5; else if (n === 2) o.lon = Math.round(r.float() * 1e5) / 1e5; else if (n === 3) o.hdg = Math.round(r.float()); else r.skip(); }
+        else if (n === 5) o.t = r.num() * 1000;
+        else if (n === 7) o.stop = r.text();
+        else if (n === 8) while (n = r.next(z)) { if (n === 1) o.id = "p" + r.text(); else r.skip(); }
+        else r.skip();
+      }
+      if (o.id && o.rt && o.lat && o.lon && o.t) out.push(o);
+    }
+    else r.skip();
+  }
+  if (Date.now() - made * 1000 > 600000) throw new Trouble("Pace's feed has stopped");
+  return { buses: out };
+}
+
+async function paceNext(trip) {
+  const r = new Reader(await pace("tripupdate/TripUpdates")), out = [];
+  let n;
+  while (n = r.next(r.end)) {
+    const end = r.stop;
+    if (n !== 2) { r.skip(); continue; }
+    if (r.next(end) !== 1 || r.text() !== trip) { r.i = end; continue; }      // each trip starts with its number: step over all the others
+    while (n = r.next(end)) {
+      const u = r.stop;
+      if (n !== 3) { r.skip(); continue; }
+      while (n = r.next(u)) {
+        const z = r.stop, t = [0, 0], due = [0, 0];                          // arriving, leaving
+        let stop = "", skipped = 0;
+        if (n !== 2) { r.skip(); continue; }
+        while (n = r.next(z)) {
+          if (n === 2 || n === 3) { const k = n - 2, y = r.stop; while (n = r.next(y)) { if (n === 2) t[k] = r.num() * 1000; else if (n === 4) due[k] = r.num() * 1000; else r.skip(); } }
+          else if (n === 4) stop = r.text();
+          else if (n === 5) skipped = r.num();
+          else r.skip();
+        }
+        const k = t[0] ? 0 : 1;
+        if (stop && t[k] && !skipped) out.push({ stop, t: t[k], late: !!due[k] && t[k] - due[k] >= 360000 });
+      }
+    }
+    break;
+  }
+  return { t: Date.now(), next: out };
+}
+
+// both agencies in one answer; one that fails doesn't take the other down
+async function all(request, env, ctx) {
+  const got = await Promise.allSettled([kept(request, ctx, "/buses", 25, () => buses(request, env, ctx)), kept(request, ctx, "/pace", 25, paceBuses)]);
+  for (const g of got) if (g.status === "rejected") console.error(JSON.stringify({ path: "/all", error: g.reason instanceof Trouble ? g.reason.message : "Something went wrong" }));
+  if (got.every(g => g.status === "rejected")) throw got[0].reason;
+  return `{"t":${Date.now()},"cta":${got[0].value || null},"pace":${got[1].value || null}}`;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": SITE, "Vary": "Origin", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -96,15 +191,16 @@ export default {
     if (from && from !== SITE) return say(403, "This feed is for NITABot");
     const { pathname, searchParams } = new URL(request.url);
     const num = k => /^\d{1,6}$/.test(searchParams.get(k) || "") ? searchParams.get(k) : null;
-    const pid = num("pid"), vid = num("vid"), stop = num("stop");
+    const pid = num("pid"), vid = num("vid"), stop = num("stop"), trip = /^\d{1,12}$/.test(searchParams.get("trip") || "") ? searchParams.get("trip") : null;
     const job = pathname === "/buses" ? ["/buses", 25, () => buses(request, env, ctx)]
       : pathname === "/pattern" && pid ? [`/pattern?pid=${pid}`, 6 * 3600, () => pattern(env, pid)]
       : pathname === "/next" && vid ? [`/next?vid=${vid}`, 25, () => next(env, { vid })]
       : pathname === "/next" && stop ? [`/next?stop=${stop}`, 25, () => next(env, { stpid: stop })]
+      : pathname === "/next" && trip ? [`/next?trip=${trip}`, 25, () => paceNext(trip)]
       : null;
-    if (!job) return say(404, "Ask for /buses, /pattern?pid=, /next?vid= or /next?stop=");
+    if (!job && pathname !== "/all") return say(404, "Ask for /all, /buses, /pattern?pid=, /next?vid=, /next?stop= or /next?trip=");
     try {
-      return new Response(await kept(request, ctx, ...job), { headers });
+      return new Response(await (job ? kept(request, ctx, ...job) : all(request, env, ctx)), { headers });
     } catch (e) {
       const error = e instanceof Trouble ? e.message : "Something went wrong";
       console.error(JSON.stringify({ path: pathname, error }));

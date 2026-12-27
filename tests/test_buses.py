@@ -1,9 +1,9 @@
-"""CTA buses: off until asked for, on during rides, drawn from real reports only. Headless Chromium against the MOCK
+"""CTA and Pace buses: off until asked for, on during rides, drawn from real reports only. Headless Chromium against the MOCK
 Worker (tests/test_page.py); the live feed and real phones are not tested here.
 
 Run from the repo root:   python3 tests/test_buses.py
 """
-import os, random, sys
+import json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_page as T
 import test_newmap as N
@@ -23,7 +23,7 @@ SPOT = "()=>{const b=__cta.buses.find(b=>b.id==='1'),s=__gl.scr(b.in3d&&b.cars?[
 
 
 def asks():
-    return T.hits.get("/buses", 0)
+    return T.hits.get("/all", 0)
 
 
 SAVED = "JSON.parse(localStorage.getItem('nitabot.busstops')||'[]').map(s=>s[0]).join()"
@@ -69,8 +69,30 @@ def stops(br, port):
     check("the stop list won't load: it says so, and stations still work", pg.locator("#sres [role=option]").count() >= 3 and not errs, "; ".join(errs[:2])); pg.context.close()
 
 
+def pace(br, port):
+    """Pace's buses beside CTA's, on a real trip of its Halsted route (pace/352.json)."""
+    f = json.load(open(os.path.join(T.ROOT, "pace", "352.json"))); p = f["paths"][0]; k = p["stops"][6]; ids = [f["stops"][i] for i in p["stops"]]
+    on = lambda n, **o: {"id": "p1", "rt": "352", "trip": f["trips"][0].split()[0], "lat": ids[n][2], "lon": ids[n][3], "hdg": None, "stop": ids[n][4], "age": 10000, **o}
+    T.BUS.update(list=[bus(1), bus(5, 41.70, -87.70, "352")], missing=[], down=False, quiet="", pace=[on(6), on(2, id="p5", rt="9999", trip="1")], trip=[ids[7][0], "nowhere", ids[8][0]])
+    got = []; pg, errs = N.open_at(br, port); E = pg.evaluate; pg.on("request", lambda r: got.append(r.url)); pg.click("#busBtn"); pg.wait_for_function("__cta.buses.length===4&&__cta.busAlpha===1")
+    check("Pace: its buses come in the same answer, and no route file is fetched from far out", E("__cta.buses.filter(b=>b.pace).length===2") and not any("/pace/" in u for u in got))
+    E("__cta.openStationPop(__cta.buses.find(b=>b.id==='p1').rec)"); pg.wait_for_selector("#spop .arr"); pg.wait_for_function("__gl.busGL.drawn.line"); t = pg.inner_text("#spop")
+    check("Pace: its card says Pace, where it's headed, its next stops by name, and that it's late", all(x in t for x in ("Pace bus", "to " + p["to"], ids[7][1], ids[8][1], "running late")) and "nowhere" not in t and "CTA" not in t and pg.locator("#spop .arr").count() == 2, t.replace("\n", " ")[:160])
+    check("Pace: it follows its route's streets", E("()=>{const b=__cta.buses.find(b=>b.id==='p1');return b.d1!=null&&b.L.routes.length===1&&b.pid.startsWith('352/')}"))
+    E("__cta.openStationPop(__cta.buses.find(b=>b.id==='p5').rec)"); pg.wait_for_function("/answering/.test(document.getElementById('spop').innerText)", timeout=8000); t = pg.inner_text("#spop"); check("Pace: a route we have no file for still shows its number", "Route 9999" in t and "to " not in t.split("Pace bus")[0], t.replace("\n", " ")[:90]); pg.click("#spop .x")
+    T.BUS.update(quiet="Pace", list=[bus(1)])
+    for _ in range(2): n = asks(); E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.wait_for_timeout(1200)
+    pg.wait_for_function("document.getElementById('hint').classList.contains('on')", timeout=8000); t = pg.inner_text("#hint")
+    check("Pace goes quiet: it says so, its buses stay, CTA's carry on", "Pace’s bus feed isn’t" in t and "CTA" not in t and E("__cta.buses.map(b=>b.id).sort().join()") == "1,p1,p5", t + E("__cta.buses.map(b=>b.id).join()"))
+    T.BUS.update(quiet="CTA", list=[], pace=[on(7)]); E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.wait_for_function("__cta.buses.length===2", timeout=8000)
+    check("CTA goes quiet: its buses stay, Pace's carry on", E("__cta.buses.map(b=>b.id).sort().join()") == "1,p1" and not errs, "; ".join(errs[:2])); pg.context.close(); T.BUS.update(quiet="", pace=[], trip=[])
+    T.BUS.update(list=[], pace=[on(6)], trip=[ids[7][0]]); pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); E = pg.evaluate; pg.tap("#busBtn"); pg.wait_for_function("__cta.buses.length===1&&__cta.busAlpha===1")
+    E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_selector("#spop .arr"); pg.tap("#spop .fl"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.wait_for_timeout(1500); d = E(DRAWN)
+    check("phone: riding along with a Pace bus, its stops on the map", "352" in pg.inner_text("#spop") and d["cars"] == 1 and d["stops"] > 20 and E("__gl.map.getPitch()>55") and not errs, str(d) + "; ".join(errs[:2])); pg.context.close(); T.BUS.update(pace=[], trip=[])
+
+
 def asks_none(got):
-    return not any(u.endswith("/buses") for u in got)
+    return not any(u.endswith("/all") for u in got)
 
 
 def main():

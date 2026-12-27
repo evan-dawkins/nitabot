@@ -39,7 +39,7 @@ function trainModels(THREE){
   const mover=color=>build((box,body)=>{const L=12.8,W=2.9,H=3.7;body(-L/2,L/2,W,H,.5,"#F2F5F8",.6);box(0,0,.45,L*.8,W*.7,.5,"#2A333B");
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.25,L-.1,.08,.42,color);for(const x of[-4.6,0,4.6])box(x,at,2.45,2.5,.08,1.2,"#1D2B38");for(const x of[-2.3,2.3])box(x,at,2.1,1.5,.08,2.2,"#9AA5AF")}
     for(const x of[-1,1])box(x*(L/2+.03),0,2.4,.08,W*.75,1.3,"#101A23");box(0,0,H+.1,5,W*.5,.24,"#B4BEC7")});
-  const coachBus=()=>build((box,body)=>{const L=12.2,W=2.6,H=3.2,C="#5B6E82";body(-L/2,L/2,W,H,.35,"#E9EEF2",.4);   // a city bus: windows, two doors on the right, a sign at the front
+  const coachBus=C=>build((box,body)=>{const L=12.2,W=2.6,H=3.2;body(-L/2,L/2,W,H,.35,"#E9EEF2",.4);   // a city bus: windows, two doors on the right, a sign at the front
     for(const x of[-3.4,3.7])box(x,0,.5,1.05,W+.06,1,"#1C252D");box(0,0,H+.1,5.4,W*.6,.3,"#B9C4CD");
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.2,L-.1,.06,.34,C);for(let i=0;i<5;i++)box(-4.5+i*2.05,at,2.15,1.75,.06,1,"#1D2B38")}
     for(const x of[4.9,-.9])box(x,-W/2-.04,1.65,1.1,.06,2.2,"#2C3B48");
@@ -53,5 +53,5 @@ function trainModels(THREE){
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
     return train};
   // buses can be many: one body and one shadow, drawn n times over
-  make.bus=n=>[[flats.bus,shade],[coachBus(),lit]].map(([g,mat],i)=>{const m=new THREE.InstancedMesh(g,mat,n);m.count=0;m.frustumCulled=false;m.renderOrder=i;return m});
+  make.bus=(n,color)=>[[flats.bus,shade],[coachBus(color),lit]].map(([g,mat],i)=>{const m=new THREE.InstancedMesh(g,mat,n);m.count=0;m.frustumCulled=false;m.renderOrder=i;return m});
   return make}

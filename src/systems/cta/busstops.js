@@ -11,7 +11,7 @@ let busSkew=Infinity;                                                       // t
 async function busGet(path){const r=await fetch(BUS_URL+path,{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)}),d=await r.json();if(!r.ok||d.error)throw new Error(d.error||"error "+r.status);
   if(d.t)busSkew=Math.min(busSkew,Date.now()-d.t);return d}                 // an answer can be up to 25 s old: the quickest one sets the clock
 const busMins=t=>{const m=Math.round((t+busSkew-Date.now())/60000);return m<1?"Due":m+" min"},busDue=t=>t+busSkew>Date.now()-45000;
-const rtBadge=rt=>`<span class="bullet busb">${esc(rt)}</span>`;
+const rtBadge=(rt,pace)=>`<span class="bullet busb${pace===true?" pace":""}">${esc(rt)}</span>`;
 
 const BDIR={N:"Northbound",S:"Southbound",E:"Eastbound",W:"Westbound",NE:"Northeastbound",NW:"Northwestbound",SE:"Southeastbound",SW:"Southwestbound"};
 const stopRec=r=>({stop:true,id:"bus:"+r[0],row:r,full:r[1],label:r[1],dir:BDIR[r[2]]||"",xy:geo(r[3],r[4]),rts:r[5].split(","),lines:new Set});
