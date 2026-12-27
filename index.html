@@ -161,7 +161,6 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .key{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;margin:0 0 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--edge);font-size:13px;color:var(--muted)}
 #intro .key span{display:inline-flex;align-items:center;gap:6px}
 #intro .key svg{width:24px;height:15px;flex:none;overflow:visible}
-#intro .extras{font-size:14px;color:var(--muted)}
 #intro .about{font-size:13px;line-height:1.45;color:var(--muted);padding-top:11px;border-top:1px solid var(--edge);margin-bottom:14px}
 #intro .foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #intro .go{height:38px;padding:0 20px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700;cursor:pointer}
@@ -174,7 +173,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .keys span{display:flex;align-items:center;gap:4px}
 #intro kbd,#hint kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;border:1px solid var(--edge);box-shadow:inset 0 -1px 0 var(--edge);
   background:var(--panel2);color:var(--ink);font:600 12px/1 var(--sans);margin-right:2px}
-@media (pointer:coarse){#intro .keys,#intro .ks{display:none}}   /* no keyboard, no shortcut list */
+@media (pointer:coarse){#intro .ks{display:none}}   /* no keyboard, no shortcut list */
 /* first visit: a small card low on the screen, so the live map keeps moving above it */
 #welcome{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;width:min(430px,calc(100vw - 24px));
   translate:-50% 0;padding:18px 20px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow);color:var(--ink)}
@@ -694,7 +693,8 @@ button{touch-action:manipulation}
   .asof .day,.asof i:last-of-type{display:none}
   /* the train of the moment's caption sits above the line bar (and the saved-stations strip); the zoom buttons step
      aside while it shows, since pinching still zooms */
-  body{--bst:60px} body.hasfav{--bst:100px}
+  /* --fsh: how tall the saved stations along the bottom are (0 while they hide), set by favorites.js */
+  body{--bst:calc(56px + var(--fsh,0px))} body:has(.console.min){--bst:calc(46px + var(--fsh,0px))}
   body:not(.ambient) #ridecap{bottom:calc(var(--bst) + 8px + env(safe-area-inset-bottom,0px))}
   body:has(#ridecap.on) .zoom{opacity:0!important;pointer-events:none}
   .mark b{font-size:19px}
@@ -702,7 +702,7 @@ button{touch-action:manipulation}
   .ops{gap:11px;font-size:13px}
   .state{font-size:14px}
   /* line picker: one swipeable row across the bottom */
-  .console.min{right:auto;left:calc(8px + env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:10px;border-width:1px}
+  .console.min{right:auto;left:calc(8px + env(safe-area-inset-left,0px));bottom:calc(8px + var(--fsh,0px) + env(safe-area-inset-bottom,0px));border-radius:10px;border-width:1px}
   .ctog{height:36px;order:-1}
   .console.min{padding:4px}
   .console{left:0;right:0;bottom:0;max-width:none;border-radius:0;border-width:1px 0 0;flex-wrap:nowrap;overflow-x:auto;
@@ -712,7 +712,8 @@ button{touch-action:manipulation}
   .chip{height:36px;flex:none}
   body.focused .focusnote{display:none}
   /* zoom sits just above the line picker */
-  .zoom{right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  .zoom{right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(62px + var(--fsh,0px) + env(safe-area-inset-bottom,0px))}
+  body:has(.console.min) .zoom{bottom:calc(8px + var(--fsh,0px) + env(safe-area-inset-bottom,0px))}
   .zoom button{height:36px;min-width:38px}
   /* train details become a sheet above the line picker */
   #card,#spop{left:8px;right:8px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));transform:none!important;
@@ -731,23 +732,24 @@ button{touch-action:manipulation}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
   #card.pnl.on,#spop.pnl.on{translate:0 0}
-  /* favorites: a one-line strip above the line picker; tap it for the full board */
+  /* favorites: along the bottom; tap for the full board */
   #board{left:8px;right:8px;top:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));width:auto!important;max-height:56vh;z-index:6;
     visibility:hidden;opacity:0;translate:0 24px;pointer-events:none;
     transition:opacity var(--t-base) var(--ease),translate var(--t-base) var(--ease),visibility 0s linear var(--t-base)}
   body.boardsheet #board{visibility:visible;opacity:1;translate:0 0;pointer-events:auto;
     transition:opacity var(--t-base) var(--ease),translate var(--t-base) var(--ease),visibility 0s}
   #board.min{display:none} #favBtn{display:inline-flex}
-  #fstrip{position:absolute;left:8px;right:8px;bottom:calc(56px + env(safe-area-inset-bottom,0px));height:38px;align-items:center;gap:8px;
-    padding:0 10px 0 11px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;font-size:14px;z-index:2;cursor:pointer;text-align:left;width:auto}
-  body.hasfav #fstrip{display:flex}
+  #fstrip{position:absolute;left:8px;right:8px;bottom:calc(56px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;padding:9px 12px 10px;color:var(--ink);box-shadow:var(--shadow);background:var(--panel);border:1px solid var(--edge);border-radius:10px;font-size:14px;z-index:2;cursor:pointer;text-align:left;width:auto}
+  body:has(.console.min) #fstrip{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #fstrip.find{grid-auto-flow:column;justify-content:center;align-items:center;gap:10px;height:54px;font-size:17px}
+  #fstrip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
   body.sheet #fstrip,body.pop #fstrip,body.boardsheet #fstrip{display:none}
-  #fstrip .s{font-weight:700;white-space:nowrap;flex:none}
+  #fstrip .fs{display:grid;gap:3px;min-width:0} #fstrip .fs+.fs{border-top:1px solid var(--edge);padding-top:7px}
+  #fstrip .s{display:flex;align-items:baseline;gap:6px;font-weight:700;white-space:nowrap;min-width:0} #fstrip small{font-size:12px;font-weight:400;color:var(--muted)}
+  #fstrip .cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:2px 14px} #fstrip .arr{margin:0;gap:6px} #fstrip .arr .when b{margin:0}
   #fstrip>span{transition:opacity .2s ease} #fstrip.swap>span{opacity:0}
-  #fstrip .i{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-  #fstrip .i b{color:var(--ink)}
-  #fstrip .n{font-size:12px;color:var(--muted);flex:none}
-  body.hasfav .zoom{bottom:calc(102px + env(safe-area-inset-bottom,0px))}
+  #fstrip .i{min-width:0;line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  #fstrip .n{margin-left:auto}
 }
 @media (max-width:760px){.mark .tools{padding-left:0;margin-left:0;border-left:0}.mark{gap:7px}
   .gtab{height:34px}.aseg button,.acats button{height:34px}.aitem .amap{height:36px}#mbanner button{height:34px}
@@ -766,7 +768,8 @@ button{touch-action:manipulation}
   :is(#card,#spop).slim{left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;width:min(420px,60vw)!important}
   #card.pnl,#spop.pnl{translate:-24px 0} #card.pnl.on,#spop.pnl.on{translate:0 0}
   #board{translate:-24px 0}
-  #fstrip{right:auto;width:min(420px,60vw)}
+  #fstrip{right:auto;width:min(420px,60vw)} #fstrip.find{width:auto;height:44px;padding:0 16px}
+  body:has(.console.min) .zoom{bottom:calc(8px + env(safe-area-inset-bottom,0px))}   /* on its side they have room beside the stations */
   #intro{width:min(660px,calc(100vw - 24px));max-height:calc(100vh - 16px);padding:14px 18px 12px}
   #intro h2{margin:4px 0 6px} #intro p{font-size:14.5px;margin-bottom:6px}
   #intro .steps{gap:4px;margin:4px 0 8px} #intro .more summary{min-height:36px}
@@ -907,7 +910,7 @@ body.chasing .xmerry{display:none}
 <div id="card" class="pnl" role="dialog" aria-label="Train details" tabindex="-1"></div>
 <div id="spop" class="pnl" role="dialog" aria-label="Station" tabindex="-1"></div>
 <section id="board" aria-label="Your stations"></section>
-<button id="fstrip" aria-label="Open your stations"></button>
+<button id="fstrip"></button>
 <div id="sndmenu" class="pnl" role="menu" aria-label="View">
   <div class="mh2" aria-hidden="true">Sound</div>
   <button role="menuitemradio" data-m="brown" aria-checked="false"><span class="ck" aria-hidden="true"></span><span>Brown noise</span></button>
@@ -954,8 +957,7 @@ body.chasing .xmerry{display:none}
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1.5" y="1" width="19" height="12" rx="3.4" fill="var(--bus)"/><text x="11" y="9.8" text-anchor="middle" font-size="8" font-weight="700" fill="var(--busink)">22</text></svg>CTA bus</span>
   </div>
   </details>
-  <details class="more"><summary><span>Sound<span class="ks"> and shortcuts</span></span></summary>
-  <p class="extras">Sound starts with your first tap or click. The View menu by the title turns it off, and has the maps and dark mode. CTA buses show on every ride; the bus button keeps them on. Leave the page alone and it rides along with a train. A 3D train&rsquo;s length is for show: the feeds don&rsquo;t give it.</p>
+  <details class="more ks"><summary><span>Keyboard shortcuts</span></summary>
   <div class="keys" aria-label="Keyboard shortcuts">
     <span><kbd>/</kbd>Find a station or stop</span><span><kbd>?</kbd>This guide</span><span><kbd>T</kbd>Light or dark</span><span><kbd>S</kbd>Street or satellite map</span>
     <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>B</kbd>CTA buses</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
@@ -1726,9 +1728,11 @@ function layoutLabels(){
   const hit=(b,list)=>{for(const p of list)if(b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0)return true;return false};
   const cands=[];
   const ctaGone=document.body.classList.contains("ctafaded");
+  const few=isNarrow()&&!focusKey&&vb.w>FIT_W*.55;                              // a phone zoomed out: only line ends, interchanges and your own stations
   for(const rec of STATIONS){
     if(focusKey&&!rec.lines.has(focusKey))continue;
     if(ctaGone&&rec.sys!=="metra")continue;                                  // zoomed out to Metra: the L's names go with it
+    if(few&&rec.tier>1&&!isFav(rec.id))continue;
     const c=toS(rec.xy);if(c[0]<-60||c[0]>W+60||c[1]<-30||c[1]>H+30)continue;
     cands.push({rec,c});
   }
@@ -1828,16 +1832,17 @@ setGroup(lineGroup);
 /* the line bar folds down to just the current choice; remembered in this browser */
 const ctog=document.createElement("button");ctog.className="ctog";consoleEl.appendChild(ctog);
 const LINES_MIN_KEY="nitabot.linesMin";
-let linesMin=(()=>{try{return localStorage.getItem(LINES_MIN_KEY)==="1"}catch(_){return false}})();
+let linesMin=isNarrow()||(()=>{                                             // a phone starts with it tucked away, every visit
+ try{return localStorage.getItem(LINES_MIN_KEY)==="1"}catch(_){return false}})();
 function syncLineBar(){consoleEl.classList.toggle("min",linesMin);
   const cur=focusKey?`<i style="background:${LINES[focusKey].color}"></i>${LINES[focusKey].code}`:"All lines";
   ctog.innerHTML=`<span class="cur">${cur}</span><span aria-hidden="true">${linesMin?"▸":"◂"}</span>`;
   ctog.setAttribute("aria-expanded",String(!linesMin));
-  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true}
+  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
 const moreHint=()=>{const m=consoleEl.scrollWidth-consoleEl.clientWidth-consoleEl.scrollLeft>6;consoleEl.classList.toggle("more",m&&isNarrow())};
 consoleEl.addEventListener("scroll",moreHint,{passive:true});addEventListener("resize",moreHint);setTimeout(moreHint,300);   // phone: fade the right edge while more lines are off-screen
 let foldT=0;
-ctog.onclick=()=>{linesMin=!linesMin;try{linesMin?localStorage.setItem(LINES_MIN_KEY,"1"):localStorage.removeItem(LINES_MIN_KEY)}catch(_){}
+ctog.onclick=()=>{linesMin=!linesMin;if(!isNarrow())try{linesMin?localStorage.setItem(LINES_MIN_KEY,"1"):localStorage.removeItem(LINES_MIN_KEY)}catch(_){}
   const el=consoleEl;clearTimeout(foldT);el.classList.remove("folding","shut");el.style.width="";
   if(reduceMotion()){syncLineBar();return}
   const w0=el.offsetWidth;el.classList.toggle("min",linesMin);const w1=el.offsetWidth;el.classList.toggle("min",!linesMin);   // measure both ends
@@ -2958,20 +2963,34 @@ function setBoardMin(min){clearTimeout(boardAnim);
 favBtn.onclick=e=>{e.stopPropagation();if(isNarrow()){closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard();return}
   if(!favRecs().length){boardOpenEmpty=!boardOpenEmpty;if(boardOpenEmpty&&FAV.min){FAV.min=false;saveFav()}boardSig="";renderBoard();refit();return}setBoardMin(!FAV.min)};
 
-/* phone: one favorite at a time on a strip; tap for the whole board */
+/* phone: your saved stations and stops along the bottom, each with its next trains each way, no taps needed (more than
+   fit take turns); tap for the whole board. With none saved it is one big button that opens the search. */
 let stripIdx=0,stripT=0;
-function tickStrip(){if(!isNarrow())return;const favs=favRecs();if(!favs.length)return;
-  if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=rec.stop?stopTimes(rec,60000):upcoming(rec),nowMs=serverNow();let info="";
-  if(mode==="sim")info="Arrival times show for live trains only";
-  else if(rec.stop){const n=(a.next||[]).find(n=>busDue(n.t));info=n?`<b>${busMins(n.t)}</b> · ${esc(n.rt)} to ${esc(n.to)}`:a.err?"Bus times aren&rsquo;t answering":a.next?"No buses on the way":"Getting bus times…"}
-  else if(!a)info="Getting arrival times…";else if(a.err||metraOut(rec))info="Arrival times aren't answering";
-  else{const e=a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
-  const html=`<span class="s">★ ${esc(rec.label)}</span><span class="i">${info}</span>${favs.length>1?`<span class="n">${stripIdx%favs.length+1}/${favs.length}</span>`:""}`;
-  if(fstrip.dataset.h!==html){const first=!fstrip.dataset.h;fstrip.dataset.h=html;
-    if(first||reduceMotion()){fstrip.innerHTML=html;return}
-    fstrip.classList.add("swap");setTimeout(()=>{fstrip.innerHTML=fstrip.dataset.h;fstrip.classList.remove("swap")},200)}}
+function stripTimes(rec,cap){if(mode==="sim")return{msg:"Arrival times show for live trains only"};
+  const cell=(badge,to,when,pred)=>`<span class="arr${pred?" pred":""}">${badge}<span class="to">${esc(to||"")}</span><span class="when"><b>${when}</b></span></span>`;
+  if(rec.stop){const f=stopTimes(rec,60000),next=(f.next||[]).filter(n=>busDue(n.t));
+    return next.length?{cells:next.slice(0,2).map(n=>cell(rtBadge(n.rt),n.to,busMins(n.t)))}:{msg:f.err?"Bus times aren&rsquo;t answering":f.next?"No buses on the way":"Getting bus times…"}}
+  if(rec.sys==="metra"&&M_DOWNTOWN.has(rec.id)){const now=serverNow()/1000,b=departuresAt(rec,now,30);if(!b)return{msg:"Getting Metra&rsquo;s timetable…"};   // a downtown terminal: its departures
+    const go=b.filter(x=>!x.cx).slice(0,cap);return go.length?{cells:go.map(x=>{const m=Math.round((x.tm-now)/60);return cell(bullet(x.key),x.dest,m<=0?"Due":m+" min",!x.pred)})}:{msg:"No Metra departures in the next 3 hours"}}
+  const a=upcoming(rec),nowMs=serverNow();if(!a)return{msg:"Getting arrival times…"};if(a.err||metraOut(rec))return{msg:"Arrival times aren&rsquo;t answering"};
+  let ways=new Map();for(const e of a.etas){const k=API_KEY[e.line]||METRA_KEY[e.line];if(!k)continue;const way=ORDER.indexOf(k)+100+platformHead(e.platform);if(!ways.has(way))ways.set(way,[]);ways.get(way).push({...e,k,way})}
+  const leaving=[...ways].filter(([w])=>!w.endsWith("Arriving here"));if(leaving.length)ways=new Map(leaving);     // trains ending their run here are no use to someone waiting
+  const each=[...ways.values()],show=each.length===1?each[0].slice(0,2):each.map(w=>w[0]).sort((x,y)=>x.arrives_at-y.arrives_at).slice(0,cap).sort((x,y)=>x.way<y.way?-1:1);   // the soonest ones, always in the same order
+  return show.length?{cells:show.map(e=>cell(bullet(e.k),e.dest,etaWhen(e,nowMs),e.scheduled)),more:Math.max(0,each.length-cap)}:{msg:"No trains on the way"}}
+function tickStrip(){if(!isNarrow())return;const favs=favRecs(),per=sideSheet()?1:ch()<700?2:3,cap=sideSheet()||cw()<360?2:4,pages=Math.ceil(favs.length/per)||1;
+  if(pages>1&&++stripT>=8){stripT=0;stripIdx++}const page=stripIdx%pages;fstrip.classList.toggle("find",!favs.length);
+  const html=!favs.length?searchBtn.innerHTML+"<b>Find my station</b>":favs.slice(page*per,page*per+per).map((rec,i)=>{const r=stripTimes(rec,cap);
+    return`<span class="fs"><span class="s">★ ${esc(rec.label)}${rec.dir?` <small>${rec.dir}</small>`:""}${r.more?` <small>+${r.more} more</small>`:""}${pages>1&&!i?`<small class="n">${page+1}/${pages}</small>`:""}</span>${r.msg?`<span class="i">${r.msg}</span>`:`<span class="cs">${r.cells.join("")}</span>`}</span>`}).join("");
+  if(fstrip.dataset.h===html)return;const turned=fstrip.dataset.p&&fstrip.dataset.p!==String(page);fstrip.dataset.h=html;fstrip.dataset.p=page;
+  if(!turned||reduceMotion()){fstrip.innerHTML=html;return}
+  fstrip.classList.add("swap");setTimeout(()=>{fstrip.innerHTML=fstrip.dataset.h;fstrip.classList.remove("swap")},200)}
+// the buttons sit on top of it, whatever its height; the map makes room too, unless you've already moved it
+let stripH=0,homeView=null;
+function goHome(){homeView=fitAll();FIT_W=homeView.w;Object.assign(vb,homeView)}
+new ResizeObserver(()=>{const h=fstrip.offsetHeight;document.body.style.setProperty("--fsh",(h?h+8:0)+"px");labelsDirty=true;
+  if(!h||h===stripH||!homeView)return;stripH=h;insets=null;if(!chase&&!camAnim&&["x","y","w"].every(k=>vb[k]===homeView[k]))goHome();else refit()}).observe(fstrip);
 fstrip.addEventListener("pointerdown",e=>e.stopPropagation());
-fstrip.onclick=()=>{closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard()};
+fstrip.onclick=()=>{if(!favRecs().length){openSearch();return}closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard()};
 
 /* ---- ambient: after 10 s with no input the controls step back (idle); after 90 s (15 s on a phone) they go away
    altogether (ambient mode): what stays is the map, the trains, the name, Live and the data-as-of stamp, plus the train
@@ -4088,7 +4107,7 @@ applySat();
 /* =====================================================================
    MAIN LOOP
    ===================================================================== */
-FIT_W=fitAll().w;vb=fitAll();applyVB();syncZoom();
+vb={};tickStrip();goHome();applyVB();syncZoom();
 let lastFrame=performance.now(),labelT=0,cardT=0,statusT=0,lastVB="",lastMarkW=-1,lastTw="";
 /* the L fades out as you zoom out: fully faded by the zoom where Elburn and Big Timber Rd (Metra's far west) are both
    on screen from the Chicago view, starting at 70% of that zoom (never closer than the Chicago view itself). Its

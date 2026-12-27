@@ -69,9 +69,11 @@ function layoutLabels(){
   const hit=(b,list)=>{for(const p of list)if(b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0)return true;return false};
   const cands=[];
   const ctaGone=document.body.classList.contains("ctafaded");
+  const few=isNarrow()&&!focusKey&&vb.w>FIT_W*.55;                              // a phone zoomed out: only line ends, interchanges and your own stations
   for(const rec of STATIONS){
     if(focusKey&&!rec.lines.has(focusKey))continue;
     if(ctaGone&&rec.sys!=="metra")continue;                                  // zoomed out to Metra: the L's names go with it
+    if(few&&rec.tier>1&&!isFav(rec.id))continue;
     const c=toS(rec.xy);if(c[0]<-60||c[0]>W+60||c[1]<-30||c[1]>H+30)continue;
     cands.push({rec,c});
   }

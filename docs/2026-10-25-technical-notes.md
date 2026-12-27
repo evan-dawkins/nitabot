@@ -36,6 +36,7 @@ python3 tests/test_positions.py      # train-position rules: held jumps, confirm
 python3 tests/test_health_alerts.py  # Metra feed health (subtle mark, banner, recovery) and alert filters
 python3 tests/test_redesign.py       # drag never selects, crisp pings, transfers, state lines, welcome guide, favicon
 python3 tests/test_map_layers.py     # lake glints, satellite sharpness and reloading
+python3 tests/test_phone.py          # the phone's opening screen: saved stations, Find my station, fewer names, line buttons tucked away
 python3 tests/test_newmap.py         # the map: lines up with the markers, 3D trains, backgrounds, rides, and what happens without a graphics card
 ```
 

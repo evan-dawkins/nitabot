@@ -113,7 +113,7 @@ def main():
         # ---- phone: line groups, Metra card as a bottom sheet, departure board, idle ride
         pg, errs = T.open_page(br, port, phone=True)
         pg.wait_for_function(f"__cta.trains.length >= {T.N_TRAINS + T.N_METRA}", timeout=20000)
-        pg.tap(".gtab:nth-child(2)"); pg.wait_for_timeout(500)
+        pg.tap(".ctog"); pg.wait_for_timeout(800); pg.tap(".gtab:nth-child(2)"); pg.wait_for_timeout(500)
         vis = pg.evaluate("!document.getElementById('n-upn').closest('.chip').hidden")
         check("phone: Metra tab shows Metra's lines", vis)
         pg.evaluate("()=>{const t=__cta.trains.find(t=>t.L.sys==='metra'&&t.run.no==='2200');__cta.selectTrain(t)}"); pg.wait_for_timeout(900)

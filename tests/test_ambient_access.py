@@ -183,6 +183,7 @@ def main():
         # phone: stamp visible, line bar scroll hint
         pg, errs = T.open_page(br, port, phone=True)
         pg.wait_for_function("__cta.trains.length > 10", timeout=20000); pg.wait_for_timeout(1500)
+        pg.tap(".ctog"); pg.wait_for_timeout(800)                              # the line buttons start tucked away on a phone
         r = pg.evaluate("(()=>{const a=document.getElementById('asof').getBoundingClientRect();return[a.width>0&&a.bottom<=innerHeight&&a.top>0,document.getElementById('console').classList.contains('more')]})()")
         check("phone: data-as-of stamp on screen; line bar shows it scrolls", r[0] and r[1], str(r))
         pg.screenshot(path=os.path.join(T.OUT, "phone-asof.png"))

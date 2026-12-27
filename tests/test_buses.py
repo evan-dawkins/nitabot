@@ -58,7 +58,7 @@ def stops(br, port):
     check("five stops is the limit, and it says so", pg.locator("#spop .star").is_disabled() and "up to 5 bus stops" in pg.inner_text("#spop")); pg.context.close()
 
     pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, setup=keep("[" + row(8946) + "]")); E = pg.evaluate
-    pg.wait_for_function("/50 to Foster/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("phone: the strip shows a saved stop's next bus", "3 min" in pg.text_content("#fstrip"))
+    pg.wait_for_function("/50Foster3 min/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("phone: the strip shows a saved stop's next bus", "3 min" in pg.text_content("#fstrip"))
     pg.tap("#busBtn"); pg.wait_for_function("__cta.buses.length===1&&__cta.busAlpha===1"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_selector("#spop button.arr"); check("phone: next stops are big enough for a finger", E("document.querySelector('#spop button.arr').offsetHeight>=36"))
     pg.tap("#spop .fl"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.tap("#spop .sl"); pg.wait_for_timeout(300); pg.locator("#spop button.arr").first.tap(); pg.wait_for_function("!__cta.chase", timeout=15000); pg.wait_for_timeout(300)
     s = E("()=>({nm:document.getElementById('spopName').textContent,flat:__gl.map.getPitch()===0,w:__cta.vb.w,dx:Math.abs(__cta.vb.x+__cta.vb.w/2-__cta.spopRec.xy[0])})"); check("a next stop tapped mid-ride: the ride ends, flat, at that stop", s["nm"] == "Damen & Addison" and s["flat"] and 15 < s["w"] < 40 and s["dx"] < 2, str(s))
@@ -116,7 +116,7 @@ def main():
         E("Date.now=(o=>()=>o()+45000)(Date.now)"); pg.wait_for_function("document.body.classList.contains('ambient')", timeout=8000); pg.wait_for_timeout(500)   # the quiet screen first, then the feed stops
         T.BUS["missing"] = []; T.BUS["down"] = True; E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.wait_for_timeout(1500); E("Date.now=(o=>()=>o()+11000)(Date.now)"); pg.wait_for_timeout(1500)
         check("nobody there: no message on the quiet screen", E("document.body.classList.contains('ambient')&&!document.getElementById('hint').classList.contains('on')"))
-        pg.mouse.move(600, 400); pg.wait_for_function("!document.body.classList.contains('chasing')", timeout=8000); pg.mouse.move(605, 400); E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.mouse.move(610, 400);   # any ride that began by itself ends first
+        pg.mouse.move(600, 400); pg.wait_for_function("!document.body.classList.contains('chasing')||(__cta.chase&&__cta.chase.cap)", timeout=15000); pg.keyboard.press("Escape"); pg.wait_for_function("!document.body.classList.contains('chasing')", timeout=8000); pg.mouse.move(605, 400); E("Date.now=(o=>()=>o()+31000)(Date.now)"); pg.mouse.move(610, 400);   # any ride that began by itself ends first
         pg.wait_for_function("document.getElementById('hint').classList.contains('on')", timeout=8000)
         check("the feed stops: it says so, and the bus stays where it last reported", "bus feed" in pg.inner_text("#hint") and E("__cta.buses.length===1") and not errs, "; ".join(errs[:2])); T.BUS["down"] = False
         pg.context.close()
