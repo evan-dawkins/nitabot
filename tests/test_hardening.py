@@ -65,7 +65,10 @@ def main():
         if pg.evaluate("!!document.querySelector('#card.on .x')"):
             pg.click("#card .x")
         elif pg.evaluate("!!document.querySelector('#ridecap.on .rc-x')"):      # the ride's caption (its full card is one tap away)
-            pg.click("#ridecap .rc-x")
+            try:
+                pg.click("#ridecap .rc-x", timeout=4000)
+            except Exception:                                                   # fine only if the ride was just ending by itself
+                check("the ride's x can be pressed while it rides", pg.evaluate("!__cta.chase||!['in','ride'].includes(__cta.chase.phase)"))
         pg.wait_for_function("!document.body.classList.contains('chasing')", timeout=20000); pg.wait_for_timeout(500)
         pg.mouse.click(5, 300)
         pg.keyboard.press("-"); pg.wait_for_timeout(500); pg.keyboard.press("-"); pg.wait_for_timeout(700)
