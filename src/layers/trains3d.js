@@ -5,7 +5,7 @@
    along the car (front is +x), y across it, z up. Every train gets the same number of cars: neither feed says how long a
    train really is, and the guide says so.
    ===================================================================== */
-const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3}};
+const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3},bus:{len:12.2,gap:0,cars:1}};
 function trainModels(THREE){
   const made=new Map(),ghost=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.72}),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
     shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
@@ -39,11 +39,19 @@ function trainModels(THREE){
   const mover=color=>build((box,body)=>{const L=12.8,W=2.9,H=3.7;body(-L/2,L/2,W,H,.5,"#F2F5F8",.6);box(0,0,.45,L*.8,W*.7,.5,"#2A333B");
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.25,L-.1,.08,.42,color);for(const x of[-4.6,0,4.6])box(x,at,2.45,2.5,.08,1.2,"#1D2B38");for(const x of[-2.3,2.3])box(x,at,2.1,1.5,.08,2.2,"#9AA5AF")}
     for(const x of[-1,1])box(x*(L/2+.03),0,2.4,.08,W*.75,1.3,"#101A23");box(0,0,H+.1,5,W*.5,.24,"#B4BEC7")});
+  const coachBus=()=>build((box,body)=>{const L=12.2,W=2.6,H=3.2,C="#5B6E82";body(-L/2,L/2,W,H,.35,"#E9EEF2",.4);   // a city bus: windows, two doors on the right, a sign at the front
+    for(const x of[-3.4,3.7])box(x,0,.5,1.05,W+.06,1,"#1C252D");box(0,0,H+.1,5.4,W*.6,.3,"#B9C4CD");
+    for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.2,L-.1,.06,.34,C);for(let i=0;i<5;i++)box(-4.5+i*2.05,at,2.15,1.75,.06,1,"#1D2B38")}
+    for(const x of[4.9,-.9])box(x,-W/2-.04,1.65,1.1,.06,2.2,"#2C3B48");
+    box(L/2+.03,0,1.95,.08,W*.88,1.35,"#101A23");box(L/2+.05,0,2.86,.08,W*.62,.34,C);for(const y of[-.95,.95])box(L/2+.05,y,.85,.1,.36,.26,"#FFF3C2")});
   function parts(L){let p=made.get(L.sys+L.key);if(p)return p;
     if(L.sys==="ats"){const a=mover(L.color);p=[a,a,a]}else if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
     made.set(L.sys+L.key,p);return p}
   const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
-  return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
+  const make=L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
     parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,L.sys==="ats"?ghost:lit),sh=new THREE.Mesh(flat,shade);if(L.sys==="cta"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
-    return train}}
+    return train};
+  // buses can be many: one body and one shadow, drawn n times over
+  make.bus=n=>[[flats.bus,shade],[coachBus(),lit]].map(([g,mat],i)=>{const m=new THREE.InstancedMesh(g,mat,n);m.count=0;m.frustumCulled=false;m.renderOrder=i;return m});
+  return make}

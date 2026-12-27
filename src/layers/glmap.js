@@ -58,7 +58,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const band=()=>flat({uniforms:{m:uM,gap:uGap,w:{value:0},c:{value:new THREE.Color},o:{value:1}},
     vertexShader:"attribute vec2 n,v;uniform mat4 m;uniform float gap,w;void main(){gl_Position=m*vec4(position.xy+v*gap+n*w,0.,1.);}",
     fragmentShader:"uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c,o);}"});
-  const scene=new THREE.Scene(),add=(geo,mat,order)=>{geo.boundingSphere=new THREE.Sphere;const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
+  const scene=new THREE.Scene(),add=(geo,mat,order,Kind=THREE.Mesh)=>{geo.boundingSphere=new THREE.Sphere;const m=new Kind(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
   const tracks=ORDER.map((key,i)=>{const L=LINES[key],g=ribbon(L.routes.map(r=>({pts:r.anc,slot:r.slot}))),metra=L.sys==="metra",at=metra?100+i:10+i;
     return{key,metra,at,k:1,edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
   const airport=ATS?["edge","line"].map((q,i)=>add(ribbon(ATS.tracks.map(pts=>({pts}))),band(),200+i)):[];
@@ -84,7 +84,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
   /* two-way track is one line on the map, so each train keeps to its own side of it and trains pass side by side: to the right,
      as they really run, or to the left on the Union Pacific lines */
-  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
+  function carsAt(t,s){if(t.bus)return busCar(t,s);const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
     let front=t.pose.d,ox=0,oy=0;
     if(t.ats){const half=(cars*(len+gap)-gap)*s/2,o=alongOff(r,front);ox=t.shown[0]-o[0];oy=t.shown[1]-o[1];front=Math.max(half*1.001,Math.min(end-half*1.001,front))+t.dirSign*half}   // the airport's two tracks are both real, and its trains stop at the very ends: centred on its spot, all of it on the track, and moved over while it changes tracks
     for(let i=0;i<cars;i++){const f=front-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
@@ -95,15 +95,17 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     return Math.abs(dx*a.ux+dy*a.uy)<a.l+b.l*c+b.w*n&&Math.abs(dy*a.ux-dx*a.uy)<a.w+b.l*n+b.w*c&&Math.abs(dx*b.ux+dy*b.uy)<b.l+a.l*c+a.w*n&&Math.abs(dy*b.ux-dx*b.uy)<b.w+a.l*n+a.w*c}
   const clash=(A,B)=>A.some(a=>a&&B.some(b=>b&&touching(a,b)));
   // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink toward their real size until there's a little room between them
-  let fitAt=0,placedAt=0;
-  function fitTrains(big){const now=performance.now();if(now-fitAt<250)return;fitAt=now;
-    const on=[...trains,...atsTrains].filter(t=>t.in3d&&t.pose),reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
+  let fitAt=0,placedAt=0,busFitAt=0;
+  function fitTrains(on,big){const reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
     const size=t=>Math.max(MM,big*t.fitTo),near=[];on.forEach((a,i)=>{for(const b of on.slice(i+1))if(Math.hypot(a.shown[0]-b.shown[0],a.shown[1]-b.shown[1])<reach.get(a)+reach.get(b))near.push([a,b])});
     for(let again=true,n=0;again&&n<4;n++){again=false;                        // shrinking for one neighbour can bring a train up against another: look again
       for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05))){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=MM)break;t.fitTo-=.05;again=true}}}
+  const bigNow=upp=>Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);   // metres -> map units, as drawn
+  const busGL=busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model});
+  const fitBuses=(on,big)=>{const now=performance.now();if(on.length&&now-busFitAt>=250){busFitAt=now;fitTrains(on,big)}};
   function placeTrains(O,upp,near){warmNext();
-    const big=Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);if(near>.01)fitTrains(big);
-    const now=performance.now(),ease=1-Math.exp((placedAt-now)/150);placedAt=now;
+    const big=bigNow(upp);const now=performance.now();if(near>.01&&now-fitAt>=250){fitAt=now;fitTrains([...trains,...atsTrains].filter(t=>t.in3d&&t.pose),big)}
+    const ease=1-Math.exp((placedAt-now)/150);placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
@@ -121,7 +123,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
       set(t.edge,tw+(y?2.2:1.6));set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
       const up=focusKey===t.key?90:0;t.line.renderOrder=t.at+up;if(t.stripe)t.stripe.renderOrder=t.at+up+.5}
     airport.forEach((m,i)=>{m.visible=atsAlpha>.01;m.material.uniforms.w.value=(i?2.2:5)*upp/2;m.material.uniforms.o.value=atsAlpha});
-    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);
+    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),fit:fitBuses,MM,fade:1-e});
     cam.projectionMatrix.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX+O[0]*U,OY+O[1]*U,0)).multiply(new THREE.Matrix4().makeScale(U,-U,U));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   function ground(){const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=vb.x+vb.w/2-ROT.cx,dy=vb.y+vb.h/2-ROT.cy;return[ROT.cx+dx*c+dy*s,ROT.cy-dx*s+dy*c]}   // the spot at the middle of the screen
 
@@ -161,7 +163,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const ready=new Promise(ok=>map.once("load",ok));await ready;
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
-    render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();renderer.render(scene,cam);renderer.resetState()}});
+    render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();if(busGL.scene.visible){renderer.render(busGL.scene,cam);renderer.clearDepth()}renderer.render(scene,cam);renderer.resetState()}});
   let drawn="",drawnAt=0,slow=0,lastMove=0;
   function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
@@ -175,5 +177,5 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));

@@ -56,7 +56,7 @@ window.__leaving=true;document.documentElement.style.visibility="hidden";locatio
   --wave:#8DB8D8;     /* water glints */
   --wmul:.68;
   --term:#22384A;
-  --stalec:#8FA1B1;
+  --stalec:#8FA1B1;--bus:#8FA6BB;--busink:#0F1B26;
   --city:#1E3242;--town:#162634;--townedge:#2B4356;--grid:rgba(150,180,205,.07);
   --hover:rgba(255,255,255,.06);
   --pressed:rgba(255,255,255,.09);
@@ -89,7 +89,7 @@ window.__leaving=true;document.documentElement.style.visibility="hidden";locatio
   --wave:#FFFFFF;
   --wmul:1;
   --term:#FFFFFF;
-  --stalec:#5E7080;
+  --stalec:#5E7080;--bus:#5B6E82;--busink:#fff;
   --city:#F7F9FB;--town:#DCE3E9;--townedge:#C3CED8;--grid:rgba(40,62,84,.07);
   --hover:rgba(20,34,46,.06);
   --pressed:rgba(20,34,46,.09);
@@ -726,7 +726,7 @@ button{touch-action:manipulation}
   :is(#card,#spop) .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} :is(#card,#spop) .sl .up{color:var(--muted)}
   :is(#card,#spop).slim .x,:is(#card,#spop) .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
   :is(#card,#spop) .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} :is(#card,#spop) .mn+.x{margin-left:0} :is(#card,#spop) .mn:focus-visible,:is(#card,#spop) .sl:focus-visible{outline-offset:-5px}
-  #spop.slim{padding:0} #spop.slim .x{position:static} #spop .mn{margin:0}
+  #spop.slim{padding:0} #spop.slim .x{position:relative;right:auto;top:auto} #spop .mn{margin:0}
   #notice{left:8px;right:8px;transform:none;max-width:none;top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
@@ -830,6 +830,11 @@ body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.no
 #satcred[hidden]{display:none}
 @media (max-width:760px),(max-height:500px){#satcred{z-index:auto;left:auto;right:calc(8px + env(safe-area-inset-right,0px));transform:none;bottom:auto;top:calc(var(--toph,90px) + 6px)}}   /* phone: up here no card, strip or button covers it */
 @media (max-width:360px){#satBtn{display:none}}
+/* buses: drawn by the new map only, so no switch for them on the simple one */
+#busBtn svg *{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#busBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
+body:not(.gl) :is(#busBtn,[data-v="buses"]){visibility:hidden}
+.busb{background:var(--bus);color:var(--busink)}
 /* Christmas theme (see holiday/christmas.js): on December 24 and 25 only. Nothing here takes clicks or moves the layout. */
 #xsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .top>.xlights{position:absolute;left:0;right:0;bottom:-13px;height:14px;pointer-events:none}
@@ -861,6 +866,7 @@ body.chasing .xmerry{display:none}
   <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b>NITABot</b><span>Unofficial CTA &lsquo;L&rsquo; and Metra live map</span>
     <div class="tools">
       <button id="searchBtn" class="ibtn" aria-label="Find a station" title="Find a station (/)" aria-haspopup="dialog" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.5 12.5l4.6 4.6"/></svg></button>
+      <button id="busBtn" class="ibtn" aria-pressed="false" aria-label="Show CTA buses (B)" title="Show CTA buses (B)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3.2" width="12" height="11.6" rx="2.2"/><path d="M4 9.8h12M6.4 14.8v1.8M13.6 14.8v1.8"/><path d="M6.8 12.3h.01M13.2 12.3h.01"/></svg></button>
       <button id="helpBtn" class="ibtn" aria-label="Help: open the welcome guide" title="Help and about (?)" aria-controls="intro">?</button>
       <button id="snd" class="ibtn snd" aria-label="View: sound, trains, map, light or dark" aria-haspopup="menu" aria-expanded="false" aria-controls="sndmenu" title="View: sound, trains, map, theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 14h13"/><circle class="k" cx="7.5" cy="6" r="2.1"/><circle class="k" cx="12.5" cy="14" r="2.1"/></svg></button>
       <button id="styleBtn" class="ibtn" aria-pressed="false" aria-label="Show trains as arrows" title="Show arrows (C)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 12.5V8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v4.5z"/><path d="M6 8h2.2M11.8 8H14"/><circle cx="6.5" cy="14.6" r="1.4"/><circle cx="13.5" cy="14.6" r="1.4"/></svg></button>
@@ -908,6 +914,7 @@ body.chasing .xmerry{display:none}
   <div class="sep" role="separator"></div>
   <div class="mh2" aria-hidden="true">Map</div>
   <button role="menuitemcheckbox" data-v="trains" aria-checked="true"><span class="ck" aria-hidden="true"></span><span>3D trains</span><kbd>C</kbd></button>
+  <button role="menuitemcheckbox" data-v="buses" aria-checked="false"><span class="ck" aria-hidden="true"></span><span>CTA buses</span><kbd>B</kbd></button>
   <button role="menuitem" data-v="sat"><span class="ck" aria-hidden="true"></span><span>Map: street</span><kbd>S</kbd></button>
   <button role="menuitemcheckbox" data-v="dark" aria-checked="false"><span class="ck" aria-hidden="true"></span><span>Dark mode</span><kbd>T</kbd></button>
 </div>
@@ -939,17 +946,19 @@ body.chasing .xmerry{display:none}
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M20.5 7l-5 3.6V3.4z" fill="#C60C30" stroke="var(--ink)" stroke-width="1"/><circle cx="10" cy="7" r="6" fill="#C60C30" stroke="var(--ink)" stroke-width="1.1"/><text x="10" y="9.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff">R</text></svg>Live train</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#C60C30" stroke="var(--ink)" stroke-width="1.1" stroke-dasharray="2.2 1.6"/></svg>Odd report, being checked</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="none" stroke="var(--stalec)" stroke-width="1.5"/></svg>Out of date</span>
+    <span><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1.5" y="1" width="19" height="12" rx="3.4" fill="var(--bus)"/><text x="11" y="9.8" text-anchor="middle" font-size="8" font-weight="700" fill="var(--busink)">22</text></svg>CTA bus</span>
   </div>
   </details>
   <details class="more"><summary><span>Sound<span class="ks"> and shortcuts</span></span></summary>
-  <p class="extras">Sound starts with your first tap or click. The View menu by the title turns it off, and has the maps and dark mode. Leave the page alone and it rides along with a train. A 3D train&rsquo;s length is for show: the feeds don&rsquo;t give it.</p>
+  <p class="extras">Sound starts with your first tap or click. The View menu by the title turns it off, and has the maps and dark mode. CTA buses show on every ride; the bus button keeps them on. Leave the page alone and it rides along with a train. A 3D train&rsquo;s length is for show: the feeds don&rsquo;t give it.</p>
   <div class="keys" aria-label="Keyboard shortcuts">
     <span><kbd>/</kbd>Find a station</span><span><kbd>?</kbd>This guide</span><span><kbd>T</kbd>Light or dark</span><span><kbd>S</kbd>Street or satellite map</span>
-    <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
+    <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>B</kbd>CTA buses</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
     <span><kbd>&larr;</kbd><kbd>&rarr;</kbd>Stations and trains on the map</span><span><kbd>Esc</kbd>Close</span>
   </div>
   </details>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn&rsquo;t affiliated with the CTA or Metra either: train positions and times come from CTA&rsquo;s public Train Tracker data and Metra&rsquo;s public GTFS feeds.</p>
+  <p class="about">Buses come from CTA&rsquo;s public Bus Tracker data.</p>
   <div class="foot">
     <button class="go">Got it</button>
   </div>
@@ -1308,7 +1317,7 @@ const endDrag=e=>{ptrs.delete(e.pointerId);
   if(atsTap(tgt,e,touchy,0)||tapPick(tgt,e,touchy)||atsTap(tgt,e,touchy,1))return;
   const g=tgt&&tgt.closest&&tgt.closest("g"),rec=g&&gRec.get(g);
   if(rec){openStationPop(rec);return}
-  if(rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
+  if(busTap(e,touchy)||rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
 let lastPick=0;
 function tapPick(tgt,e,touchy){
   const R=touchy&&!rideCard()?22:0,x=e.clientX,y=e.clientY,own=tgt&&tgt.closest&&tgt.closest(".train"),ownT=own&&trains.find(t=>t.g===own);
@@ -1359,6 +1368,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="0")resetView();
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
+  if((e.key==="b"||e.key==="B")&&glOn)busBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
 /* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
 const styleBtn=$("styleBtn"),ARROWS_KEY="nitabot.arrows";
@@ -1470,10 +1480,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={trains:newTrains,dark:document.documentElement.dataset.theme==="dark"};
+function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark"};
   for(const k in on)sndMenu.querySelector(`[data-v="${k}"]`).setAttribute("aria-checked",String(on[k]))}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
-  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
+  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
 sndMenu.addEventListener("keydown",e=>{const items=[...sndMenu.querySelectorAll("button")],i=items.indexOf(document.activeElement);
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus()}
@@ -2546,7 +2556,7 @@ async function fetchArrivals(ids){arrBusy=true;
       catch(e){for(const id of chunk)failArr(id,"Network error")}}}
   finally{arrBusy=false;spopSig="";boardSig="";if(spopRec)renderStationPop();renderBoard()}}
 function arrivalsTick(){if(arrBusy||mode==="sim"||document.hidden)return;
-  const want=new Set(FAV.ids);if(spopRec&&!spopRec.ats)want.add(spopRec.id);
+  const want=new Set(FAV.ids);if(spopRec&&!spopRec.ats&&!spopRec.bus)want.add(spopRec.id);
   const due=[...want].filter(id=>/^4\d{4}$/.test(id)).filter(id=>{   // CTA stations only: Metra's times come with its feed
     const a=ARR.get(id);return!a||Date.now()-(a.errAt||a.at)>(a.err?15000:30000)});
   if(due.length)fetchArrivals(due)}
@@ -2762,12 +2772,12 @@ function openStationPop(rec){if(spopRec===rec){closeStationPop();return}
   spop.setAttribute("aria-labelledby","spopName");spop.focus({preventScroll:true});
   setTimeout(()=>{const b=spop.querySelector(".star");if(spopRec===rec&&b&&!b.disabled)showHint(`<b>☆ Save station</b> keeps it in Your stations, up to ${FAV_MAX}.`,
     ()=>{const b=spop.querySelector(".star");if(spopRec!==rec||!b)return null;const r=b.getBoundingClientRect();return r.width?{x:r.left+Math.min(60,r.width/2),y:r.top,yb:r.bottom}:null},{key:"save",below:true})},700)}       // keyboard and screen-reader users land in the sheet
-function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's card closes: stop riding it
+function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's or a bus's card closes: stop riding it
 function closeStationPop(){if(!spopRec)return;leaveTrain();const back=spop.contains(document.activeElement);spopRec=null;spop.classList.remove("on");document.body.classList.remove("pop");labelsDirty=true;
   if(back&&spopBack&&spopBack.isConnected&&spopBack.focus)spopBack.focus({preventScroll:true})}
 let spopSig="";
 function renderStationPop(){const rec=spopRec;if(!rec)return;
-  if(rec.ats){const html=atsPopHTML(rec),t=rec.t;spop.classList.toggle("slim",!!t&&slimCard());if(html===spopSig)return;
+  if(rec.ats||rec.bus){const html=rec.bus?busPopHTML(rec):atsPopHTML(rec),t=rec.t;spop.classList.toggle("slim",!!t&&slimCard());if(html===spopSig)return;
     const had=spop.contains(document.activeElement);spopSig=html;spop.innerHTML=html;labelsDirty=true;spop.querySelector(".x").onclick=closeStationPop;
     const fl=spop.querySelector(".fl"),fold=spop.querySelector(".sl,.mn");
     if(fl)fl.onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(following===t)following=null;else{rideAlong(t);return}renderStationPop()};
@@ -3015,13 +3025,13 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
-function rideWidth(){const near=mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR;if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
+function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?.7:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
   const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
   const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
 const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?(1-Math.pow(q,k))/(1-q):k)};
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
-function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(!focusKey||t.L.key===focusKey)}
+function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(t.bus||!focusKey||t.L.key===focusKey)}
 function pickChaseTrain(){const c=trains.filter(chaseOk);if(!c.length)return null;
   const moving=c.filter(t=>Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
   return pool[Math.floor(Math.random()*pool.length)]}
@@ -3039,7 +3049,7 @@ function placeStations(){const on=turned();if(!on&&!stood)return;stood=on;
   for(const x of XLINKS){const a=seen(x.a.xy),b=seen(x.b.xy),d=`M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;x.c.setAttribute("d",d);x.i.setAttribute("d",d)}}
 // the same, but from where the track goes over the next stretch (about a quarter of the screen ahead), so the
 // camera starts round a bend smoothly and ignores small kinks
-function chaseHeading(t,now){const r=t.L.routes[t.ri],p=t.ats?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
+function chaseHeading(t,now){const r=t.L.routes[t.ri];if(t.bus&&!(r&&t.pose))return angDiff(0,headingOf(t));const p=t.ats||t.bus?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
   const d1=Math.max(0,Math.min(tot,p.d+t.dirSign*L)),d0=Math.max(0,Math.min(tot,p.d-t.dirSign*L*.25));
   if(!(Math.abs(d1-d0)>L*.3))return headingOf(t);
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
@@ -3056,7 +3066,7 @@ function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:n
   chaseLast=t;camAnim=null;following=null;ciPrep(t);nextStops(t,3);          // asks for its stops now, so they're there when the caption appears
   chase={phase:"in",t0:now,start:now,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
   document.body.classList.add("chasing")}
-const ridden=()=>selected||spopRec&&spopRec.t;                           // the train whose card is open (an airport train's is the station card)
+const ridden=()=>selected||spopRec&&spopRec.t;                           // the train whose card is open (an airport train's or a bus's is the station card)
 const redrawCard=()=>{renderCard();renderStationPop()};
 // Follow on a train's card: the same ride-along view, for that train, until you close its card
 function rideAlong(t){
@@ -3519,13 +3529,170 @@ function applySat(){satOn=mapBg==="satellite";document.body.classList.toggle("sa
 satBtn.addEventListener("click",()=>setMap(nextMap()));
 addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if((e.key==="s"||e.key==="S")&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!introOpen)satBtn.click()});
 /* =====================================================================
+   CTA BUSES
+   Every CTA bus, from CTA's Bus Tracker through its own Worker (workers/nitabot-bus.js); the trains' Worker isn't
+   involved. Off until you press Buses (B), kept in this browser, and always on during a ride. Asked for only
+   while they show. Like trains, a bus glides between two real reports and never runs ahead of them. Close in it
+   follows its route's own streets (asked for once per route path); further out a straight line is as good.
+   There can be over a thousand, so the graphics card draws them (busLayer, used by glmap.js), not #map:
+   dots far out, signs with the route number closer in, 3D buses up close. The simple map has none.
+   A bus's card is the station card (spop), as the airport train's is. Never counted as trains, in the ticker or read out.
+   ===================================================================== */
+const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
+let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
+let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busSkew=Infinity,busNews=0;
+const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
+const onRide=()=>!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
+const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
+const busNear=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.7)/.6));return k*k*(3-2*k)};          // 0: signs, 1: 3D buses
+const busAge=b=>Date.now()-busSkew-b.src;                                  // since CTA last heard from it, by the Worker's clock
+const metres=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/GP.k*1000;
+async function busGet(path){const r=await fetch(BUS_URL+path,{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)}),d=await r.json();if(!r.ok||d.error)throw new Error(d.error||"error "+r.status);return d}
+
+function takeBuses(d){const now=performance.now(),seen=Date.now(),missing=new Set(d.missing||[]);
+  busSkew=Math.min(busSkew,seen-d.t);                                       // an answer can be up to 25 s old: the quickest one sets the clock
+  for(const v of d.buses){const lat=+v.lat,lon=+v.lon,src=+v.t;if(!v.id||!isFinite(lat)||!isFinite(lon)||!isFinite(src))continue;
+    const p=geo(lat,lon);let b=busById.get(v.id);
+    if(!b){b={bus:true,id:v.id,L:{sys:"bus",key:"bus",api:"",routes:[]},ri:0,dirSign:1,known:true,held:false,src,from:p,to:p,t0:now,dur:1,shown:p,rot:null};
+      b.rec={bus:true,id:"bus:"+v.id,t:b,xy:p,full:"Bus",label:"Bus"};busById.set(v.id,b);buses.push(b)}
+    else if(src>b.src){const gap=src-b.src;b.from=gap>STALE_AFTER||metres(b.to,p)>VMAX.cta*gap/1000+SLACK.metra?p:b.shown;   // too long or too far to know the way it went: put it there
+      b.to=p;b.t0=now;b.dur=Math.max(5000,Math.min(75000,gap));b.src=src}
+    else if(src<b.src){b.seen=seen;continue}
+    Object.assign(b,{rt:String(v.rt||""),dest:String(v.to||""),hdg:+v.hdg||0,at:+v.at||0,late:!!v.late,seen});
+    if(b.pid!==v.pid){b.pid=v.pid;b.L.routes=[]}
+    putOnPath(b)}
+  for(const b of[...buses]){if(missing.has(b.rt))b.seen=seen;                // that route's answer didn't come: unknown, not gone
+    if(seen-b.seen>BUS_POLL*1.5||busAge(b)>HIDE_UNRESOLVED)dropBus(b)}}
+function dropBus(b){b.gone=true;busById.delete(b.id);buses=buses.filter(x=>x!==b);if(spopRec===b.rec)closeStationPop()}
+async function pollBuses(){busAsking=true;busTry=Date.now();
+  try{takeBuses(await busGet("/buses"));busFails=0;busTold=false}
+  catch(e){busFails++;console.debug("buses:",e.message);
+    if(busFails>1&&busOn&&!busTold)showHint(`CTA&rsquo;s bus feed isn&rsquo;t answering. ${buses.length?"Buses stay where they last reported.":"Buses will show when it does."}`,null,{force:true,tag:"bus"});busTold=busTold||!!hintNow&&hintNow.tag==="bus"}   // once an outage, when someone is there to read it
+  busAsking=false}
+
+/* a route path: its streets as map points, and its stops */
+async function getPath(pid){busPaths.set(pid,{asked:Date.now()});
+  try{const d=await busGet("/pattern?pid="+pid),anc=[],stops=[];
+    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p})}
+    if(anc.length<2)throw new Error("no path");
+    busPaths.set(pid,{anc,off:anc,ac:cum(anc),feet:d.feet||1,stops});busNews++;
+    for(const b of buses)if(b.pid===pid)putOnPath(b)}
+  catch(e){console.debug("bus route:",e.message)}}
+// how far along the path a spot is, near where CTA says the bus has got to; null if it's over 60 m off (a detour)
+function spotOn(r,p,guess){let best=null,bs=Infinity;
+  for(let i=1;i<r.anc.length;i++){const a=r.anc[i-1],b=r.anc[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,u=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2)),d=r.ac[i-1]+u*(r.ac[i]-r.ac[i-1]);
+    const m=metres([a[0]+dx*u,a[1]+dy*u],p);if(m>60)continue;const s=m+Math.max(0,Math.abs(d-guess)/GP.k*1000-300)*.1;if(s<bs){bs=s;best=d}}
+  return best}
+function putOnPath(b){const r=busPaths.get(b.pid);b.d1=null;if(!r||!r.anc)return;
+  const to=spotOn(r,b.to,b.at/r.feet*r.ac[r.ac.length-1]),from=to==null?null:spotOn(r,b.from,to);
+  b.L.routes=to==null?[]:[r];if(from==null)return;b.d0=from;b.d1=Math.max(from,to)}   // GPS wobble never drives a bus backwards
+
+const stopsLeft=b=>{const f=busNext.get(b.id);if(f&&f.asking)return f;
+  if(!f||Date.now()-f.at>(f.err?20000:30000)){const g={...f,asking:true};busNext.set(b.id,g);
+    busGet("/next?vid="+b.id).then(d=>busNext.set(b.id,{at:Date.now(),stops:d.next}),()=>busNext.set(b.id,{at:Date.now(),err:true})).then(()=>{if(spopRec===b.rec)renderStationPop()});return g}
+  return f};
+const busBadge=b=>`<span class="bullet busb">${esc(b.rt)}</span>`;
+function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following===b,now=Date.now(),old=busAge(b);
+  const mins=t=>{const m=Math.round((t+busSkew-now)/60000);return m<1?"Due":m+" min"},stops=(f.stops||[]).filter(s=>s.t+busSkew>now-45000);
+  if(slimCard()){const s=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${busBadge(b)}<span class="sm"><b>to ${esc(b.dest)}</b><span>${s?"Next: "+esc(s.name):f.err?"Stop times aren&rsquo;t answering":"CTA bus"}</span></span><strong>${s?mins(s.t):""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
+  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<div class="arr"><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${mins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></div>`).join("");
+  return`<button class="x" aria-label="Close">×</button><div class="nm" id="spopName">to ${esc(b.dest)}</div><div class="ln">${busBadge(b)}<span class="atssub">CTA bus${b.late?" · CTA says it&rsquo;s running late":""}</span></div>`
+    +(b.stale?`<div class="note">Position out of date: last reported ${ago(Math.floor(old/60000)*60000)}.</div>`:"")
+    +`<div class="sdir">${rows||`<div class="note">${f.err?"Stop times aren&rsquo;t answering. Trying again.":f.stops?"CTA has no stop times for this bus right now.":"Getting its next stops…"}</div>`}</div>`
+    +`<div class="flrow"><button class="fl" aria-pressed="${fol}" title="Ride along behind this bus">${fol?"Following":"Follow"}</button>${fol&&isNarrow()?`<button class="mn" aria-label="Make this small again">▾</button>`:""}</div>`}
+
+let busT=0,busSeen=0;
+function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
+  if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
+  if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
+  busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.25);
+  for(const b of buses){const u=Math.max(0,Math.min(1,(now-b.t0)/b.dur)),r=b.d1!=null&&b.L.routes[0];let ang;
+    if(r){const d=b.d0+(b.d1-b.d0)*u,p=alongOff(r,d);b.shown=p;b.pose={d};ang=angAt(r,segAt(r.ac,d))*180/Math.PI}
+    else{b.shown=[b.from[0]+(b.to[0]-b.from[0])*u,b.from[1]+(b.to[1]-b.from[1])*u];b.pose=null;ang=b.hdg-90}
+    b.rec.xy=b.shown;const t=b.rot==null||still?null:((ang-b.rot)%360+540)%360-180;b.rot=t==null?ang:b.rot+t*turn;
+    const a=busAge(b);b.stale=a>STALE_AFTER;b.hidden=a>HIDE_UNRESOLVED}
+  if((busT-=dt)>0)return;busT=1;                                             // once a second: the streets of the buses you can see up close, a few at a time
+  let asking=0;for(const p of busPaths.values())if(!p.anc&&Date.now()-p.asked<10000)asking++;
+  for(const b of buses){if(asking>=4)break;if(!(b.in3d||spopRec===b.rec))continue;const p=busPaths.get(b.pid);if(p&&(p.anc||Date.now()-p.asked<60000))continue;asking++;getPath(b.pid)}}
+
+/* ---- taps and the mouse: the nearest bus within r pixels, after trains and stations have had their say ---- */
+const busSpot=b=>scr(b.in3d&&b.cars?[b.cars[0].x,b.cars[0].y]:b.shown);
+function busAt(x,y,r){if(busAlpha<.5||focusKey&&!onRide())return null;const s=stage.getBoundingClientRect();let best=null,bd=Infinity;
+  for(const b of buses){if(b.hidden)continue;const q=busSpot(b),d=Math.hypot(q[0]+s.left-x,q[1]+s.top-y);if(d<bd&&d<=(b.in3d?Math.max(r,b.px*q[2]):r)){bd=d;best=b}}
+  return best}
+function busTap(e,touchy){const b=busAt(e.clientX,e.clientY,rideCard()?0:touchy?20:10);if(!b)return false;hideTip();if(!riding(b))openStationPop(b.rec);return true}
+let busTip=false;
+svg.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons||!busAlpha&&!busTip)return;
+  const b=!e.target.closest(".train,.sg,.atst,.atss")&&busAt(e.clientX,e.clientY,9);
+  if(b){tip.innerHTML=`<div>${busBadge(b)} to ${esc(b.dest)}</div><div class="s">CTA bus${b.late?" · running late":""}${b.stale?" · position out of date":""}</div>`;placeTip(e)}else if(busTip)hideTip();
+  if(!!b!==busTip){busTip=!!b;svg.style.cursor=b?"pointer":""}});
+svg.addEventListener("pointerleave",()=>{if(busTip){busTip=false;svg.style.cursor="";hideTip()}});
+
+function busUI(){busBtn.setAttribute("aria-pressed",String(busOn));busBtn.title=(busOn?"Hide":"Show")+" CTA buses (B)";busBtn.setAttribute("aria-label",busBtn.title)}
+busBtn.onclick=e=>{e.stopPropagation();busOn=!busOn;try{busOn?localStorage.setItem(BUS_KEY,"1"):localStorage.removeItem(BUS_KEY)}catch(_){}busFails=0;busUI();
+  if(!busOn&&spopRec&&spopRec.bus&&!riding(spopRec.t))closeStationPop()};
+busUI();
+
+/* ---- drawing, on the new map ---- */
+function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
+  const MAX=3000,CELL=96,N=16,DPR=Math.min(2,devicePixelRatio||1);
+  const attrs=(names,max)=>{const g=new THREE.BufferGeometry;for(const[k,n]of names)g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(max*n),n).setUsage(THREE.DynamicDrawUsage));return g};
+  const dotted=(names,max,uniforms,vert,frag,order)=>add(attrs(names,max),flat({uniforms:{m:uM,wc:{value:1},o:{value:1},...uniforms},
+    vertexShader:`uniform mat4 m;uniform float wc,sz;${vert.head}void main(){gl_Position=m*vec4(position.xy,0.,1.);gl_PointSize=sz*${DPR.toFixed(2)}*clamp(wc/gl_Position.w,.35,1.3)*${vert.size};${vert.body}}`,fragmentShader:frag}),order,THREE.Points);
+  // v: how solid it is, 1 if out of date (hollow), how much bigger
+  const DOT="uniform vec3 c,e;uniform float o,sz;varying vec3 q;void main(){float r=length(gl_PointCoord-.5)*2.,a=1.-smoothstep(.86,1.,r);if(a*q.x<.01)discard;float rim=smoothstep(.7,.8,r);gl_FragColor=vec4(q.y>.5?mix(e,c,rim):mix(c,e,rim),a*o*q.x);}";
+  const dots=dotted([["position",2],["v",3]],MAX,{sz:{value:8},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,250);
+  const stops=dotted([["position",2],["v",3]],9000,{sz:{value:9},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,6);
+  const cv=document.createElement("canvas");cv.width=cv.height=CELL*N;const pen=cv.getContext("2d"),tex=new THREE.CanvasTexture(cv);tex.flipY=false;
+  const signs=dotted([["position",2],["v",3],["cell",2]],MAX,{sz:{value:34},t:{value:tex}},{head:"attribute vec3 v;attribute vec2 cell;varying vec3 q;varying vec2 k;",size:"v.z",body:"q=v;k=cell;"},
+    `uniform sampler2D t;uniform float o;varying vec3 q;varying vec2 k;void main(){vec4 p=texture2D(t,(k+gl_PointCoord)/${N}.);p.a*=o*q.x;if(p.a<.01)discard;gl_FragColor=p;}`,251);
+  // each route's sign, painted once per look: the number on a plate, hollow when the bus is out of date
+  let cells=new Map(),look="";
+  function cellOf(rt,old){const k=rt+(old?"|":"");let c=cells.get(k);if(c)return c;if(cells.size>=N*N)cells.clear();
+    c=[cells.size%N,Math.floor(cells.size/N)];cells.set(k,c);const x=c[0]*CELL,y=c[1]*CELL,w=Math.min(90,34+rt.length*16),h=50;
+    pen.clearRect(x,y,CELL,CELL);pen.beginPath();pen.roundRect(x+(CELL-w)/2,y+(CELL-h)/2,w,h,13);pen.fillStyle=css(old?"--bg":"--bus");pen.fill();pen.lineWidth=5;pen.strokeStyle=css(old?"--stalec":"--bg");pen.stroke();
+    pen.fillStyle=css(old?"--stalec":"--busink");pen.font="700 34px system-ui,sans-serif";pen.textAlign="center";pen.textBaseline="middle";pen.fillText(rt,x+CELL/2,y+CELL/2+2,w-10);tex.needsUpdate=true;return c}
+  // 3D buses are a scene of their own, drawn first: the 'L' runs above the street
+  const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
+  const NB=500,body=model.bus(NB),M=new THREE.Matrix4,R=new THREE.Matrix4;scene.add(...body);
+  let line=null,linePid=null,stopsAt=-1;
+  function place({O,upp,big,near:trainNear,fit,MM,fade}){
+    const on=busAlpha*fade*(focusKey&&!onRide()?.12:1),z=mapZoom(),near=busNear(),k=Math.max(0,Math.min(1,(z-12.3)/.6)),sign=k*k*(3-2*k),l=document.documentElement.dataset.theme;
+    if(l!==look){look=l;cells.clear();for(const m of[dots,stops]){m.material.uniforms.c.value=rgb(css("--bus"));m.material.uniforms.e.value=rgb(css("--bg"))}}
+    const sel=spopRec&&spopRec.bus?spopRec.t:null,shows=on>.01;scene.visible=shows&&near>.01;dots.visible=shows&&sign<.99;signs.visible=shows&&sign>.01;
+    const path=sel&&busPaths.get(sel.pid),pid=path&&path.anc&&shows?sel.pid:null;     // the route of the bus you picked
+    if(pid!==linePid){linePid=pid;if(line){line.removeFromParent();line.geometry.dispose();line.material.dispose();line=null}if(pid!=null)line=add(ribbon([{pts:path.anc}]),band(),5)}
+    if(line){const u=line.material.uniforms;u.c.value=rgb(css("--bus"));u.w.value=5*upp/2;u.o.value=.75*on}
+    const ride=onRide()?near*busAlpha:0;stops.visible=ride>.01;                        // stops show on rides only: those of every route path asked for so far
+    if(stops.visible){if(stopsAt!==busNews){stopsAt=busNews;const got=new Set,g=stops.geometry;let n=0;
+        for(const p of busPaths.values())for(const s of p.stops||[]){if(got.has(s.id)||n>=9000)continue;got.add(s.id);g.attributes.position.setXY(n,...s.xy);g.attributes.v.setXYZ(n++,1,1,1)}
+        g.setDrawRange(0,n);g.attributes.position.needsUpdate=g.attributes.v.needsUpdate=true}
+      stops.material.uniforms.o.value=ride}
+    if(!shows){for(const b of buses)b.in3d=false;for(const m of body)m.count=0;return}
+    const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
+    dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
+    const s0=Math.max(MM,big*1.05),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
+    for(const b of buses){b.in3d=false;if(b.hidden||n>=MAX)continue;
+      if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}
+      if(!b.in3d)b.fit=null;
+      const a=b.in3d?1-near:1,up=b===sel?1.35:1;P.position.setXY(n,...b.shown);P.v.setXYZ(n,1,b.stale?1:0,up);
+      if(signs.visible){S.position.setXY(n,...b.shown);S.v.setXYZ(n,a,0,up);S.cell.setXY(n,...cellOf(b.rt,b.stale))}n++}
+    for(const g of[dots.geometry,signs.geometry]){g.setDrawRange(0,n);for(const q in g.attributes)g.attributes[q].needsUpdate=true}
+    fit(close,s0);
+    close.forEach((b,i)=>{const to=b.fitTo??1;b.fit=b.fit==null?to:b.fit+(to-b.fit)*.12;const s=Math.max(MM,s0*b.fit),c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;
+      M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));for(const m of body)m.setMatrixAt(i,M)});
+    for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line}}}}
+// where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
+function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}
+/* =====================================================================
    3D TRAINS for the new map: original models, built from boxes, with no agency marks. An 'L' train is stainless cars with a
    coloured cab at each end; a Metra train is a diesel locomotive and taller two-level coaches; O'Hare's airport train is
    three small white cars, see-through because where it is is simulated. Sizes are in metres: x runs
    along the car (front is +x), y across it, z up. Every train gets the same number of cars: neither feed says how long a
    train really is, and the guide says so.
    ===================================================================== */
-const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3}};
+const CAR3={cta:{len:14.6,gap:.9,cars:4},metra:{len:22,gap:1,cars:4},ats:{len:12.8,gap:.6,cars:3},bus:{len:12.2,gap:0,cars:1}};
 function trainModels(THREE){
   const made=new Map(),ghost=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.72}),lit=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),
     shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
@@ -3559,14 +3726,22 @@ function trainModels(THREE){
   const mover=color=>build((box,body)=>{const L=12.8,W=2.9,H=3.7;body(-L/2,L/2,W,H,.5,"#F2F5F8",.6);box(0,0,.45,L*.8,W*.7,.5,"#2A333B");
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.25,L-.1,.08,.42,color);for(const x of[-4.6,0,4.6])box(x,at,2.45,2.5,.08,1.2,"#1D2B38");for(const x of[-2.3,2.3])box(x,at,2.1,1.5,.08,2.2,"#9AA5AF")}
     for(const x of[-1,1])box(x*(L/2+.03),0,2.4,.08,W*.75,1.3,"#101A23");box(0,0,H+.1,5,W*.5,.24,"#B4BEC7")});
+  const coachBus=()=>build((box,body)=>{const L=12.2,W=2.6,H=3.2,C="#5B6E82";body(-L/2,L/2,W,H,.35,"#E9EEF2",.4);   // a city bus: windows, two doors on the right, a sign at the front
+    for(const x of[-3.4,3.7])box(x,0,.5,1.05,W+.06,1,"#1C252D");box(0,0,H+.1,5.4,W*.6,.3,"#B9C4CD");
+    for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.2,L-.1,.06,.34,C);for(let i=0;i<5;i++)box(-4.5+i*2.05,at,2.15,1.75,.06,1,"#1D2B38")}
+    for(const x of[4.9,-.9])box(x,-W/2-.04,1.65,1.1,.06,2.2,"#2C3B48");
+    box(L/2+.03,0,1.95,.08,W*.88,1.35,"#101A23");box(L/2+.05,0,2.86,.08,W*.62,.34,C);for(const y of[-.95,.95])box(L/2+.05,y,.85,.1,.36,.26,"#FFF3C2")});
   function parts(L){let p=made.get(L.sys+L.key);if(p)return p;
     if(L.sys==="ats"){const a=mover(L.color);p=[a,a,a]}else if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
     made.set(L.sys+L.key,p);return p}
   const flats={};for(const k in CAR3)flats[k]=new THREE.PlaneGeometry(CAR3[k].len+1,4.9);                      // shadows, shared by every train
-  return L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
+  const make=L=>{const{cars}=CAR3[L.sys],train=new THREE.Group,flat=flats[L.sys];
     parts(L).forEach((g,i)=>{const c=new THREE.Group,m=new THREE.Mesh(g,L.sys==="ats"?ghost:lit),sh=new THREE.Mesh(flat,shade);if(L.sys==="cta"&&i===cars-1)m.rotation.z=Math.PI;   // the 'L' has a cab at both ends
       m.renderOrder=401;sh.renderOrder=400;sh.position.set(.4,-.5,.05);for(const q of[m,sh])q.frustumCulled=false;c.add(sh,m);train.add(c)});
-    return train}}
+    return train};
+  // buses can be many: one body and one shadow, drawn n times over
+  make.bus=n=>[[flats.bus,shade],[coachBus(),lit]].map(([g,mat],i)=>{const m=new THREE.InstancedMesh(g,mat,n);m.count=0;m.frustumCulled=false;m.renderOrder=i;return m});
+  return make}
 /* =====================================================================
    THE MAP: MapLibre GL draws the land, water, streets and photos, and three.js the tracks, trails and 3D
    trains, both on the graphics card in one canvas under #map. Nothing here moves the camera or takes a tap: it follows vb, ROT and
@@ -3627,7 +3802,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const band=()=>flat({uniforms:{m:uM,gap:uGap,w:{value:0},c:{value:new THREE.Color},o:{value:1}},
     vertexShader:"attribute vec2 n,v;uniform mat4 m;uniform float gap,w;void main(){gl_Position=m*vec4(position.xy+v*gap+n*w,0.,1.);}",
     fragmentShader:"uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c,o);}"});
-  const scene=new THREE.Scene(),add=(geo,mat,order)=>{geo.boundingSphere=new THREE.Sphere;const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
+  const scene=new THREE.Scene(),add=(geo,mat,order,Kind=THREE.Mesh)=>{geo.boundingSphere=new THREE.Sphere;const m=new Kind(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
   const tracks=ORDER.map((key,i)=>{const L=LINES[key],g=ribbon(L.routes.map(r=>({pts:r.anc,slot:r.slot}))),metra=L.sys==="metra",at=metra?100+i:10+i;
     return{key,metra,at,k:1,edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
   const airport=ATS?["edge","line"].map((q,i)=>add(ribbon(ATS.tracks.map(pts=>({pts}))),band(),200+i)):[];
@@ -3653,7 +3828,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
   /* two-way track is one line on the map, so each train keeps to its own side of it and trains pass side by side: to the right,
      as they really run, or to the left on the Union Pacific lines */
-  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
+  function carsAt(t,s){if(t.bus)return busCar(t,s);const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
     let front=t.pose.d,ox=0,oy=0;
     if(t.ats){const half=(cars*(len+gap)-gap)*s/2,o=alongOff(r,front);ox=t.shown[0]-o[0];oy=t.shown[1]-o[1];front=Math.max(half*1.001,Math.min(end-half*1.001,front))+t.dirSign*half}   // the airport's two tracks are both real, and its trains stop at the very ends: centred on its spot, all of it on the track, and moved over while it changes tracks
     for(let i=0;i<cars;i++){const f=front-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
@@ -3664,15 +3839,17 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     return Math.abs(dx*a.ux+dy*a.uy)<a.l+b.l*c+b.w*n&&Math.abs(dy*a.ux-dx*a.uy)<a.w+b.l*n+b.w*c&&Math.abs(dx*b.ux+dy*b.uy)<b.l+a.l*c+a.w*n&&Math.abs(dy*b.ux-dx*b.uy)<b.w+a.l*n+a.w*c}
   const clash=(A,B)=>A.some(a=>a&&B.some(b=>b&&touching(a,b)));
   // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink toward their real size until there's a little room between them
-  let fitAt=0,placedAt=0;
-  function fitTrains(big){const now=performance.now();if(now-fitAt<250)return;fitAt=now;
-    const on=[...trains,...atsTrains].filter(t=>t.in3d&&t.pose),reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
+  let fitAt=0,placedAt=0,busFitAt=0;
+  function fitTrains(on,big){const reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
     const size=t=>Math.max(MM,big*t.fitTo),near=[];on.forEach((a,i)=>{for(const b of on.slice(i+1))if(Math.hypot(a.shown[0]-b.shown[0],a.shown[1]-b.shown[1])<reach.get(a)+reach.get(b))near.push([a,b])});
     for(let again=true,n=0;again&&n<4;n++){again=false;                        // shrinking for one neighbour can bring a train up against another: look again
       for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05))){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=MM)break;t.fitTo-=.05;again=true}}}
+  const bigNow=upp=>Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);   // metres -> map units, as drawn
+  const busGL=busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model});
+  const fitBuses=(on,big)=>{const now=performance.now();if(on.length&&now-busFitAt>=250){busFitAt=now;fitTrains(on,big)}};
   function placeTrains(O,upp,near){warmNext();
-    const big=Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);if(near>.01)fitTrains(big);
-    const now=performance.now(),ease=1-Math.exp((placedAt-now)/150);placedAt=now;
+    const big=bigNow(upp);const now=performance.now();if(near>.01&&now-fitAt>=250){fitAt=now;fitTrains([...trains,...atsTrains].filter(t=>t.in3d&&t.pose),big)}
+    const ease=1-Math.exp((placedAt-now)/150);placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
@@ -3690,7 +3867,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
       set(t.edge,tw+(y?2.2:1.6));set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
       const up=focusKey===t.key?90:0;t.line.renderOrder=t.at+up;if(t.stripe)t.stripe.renderOrder=t.at+up+.5}
     airport.forEach((m,i)=>{m.visible=atsAlpha>.01;m.material.uniforms.w.value=(i?2.2:5)*upp/2;m.material.uniforms.o.value=atsAlpha});
-    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);
+    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),fit:fitBuses,MM,fade:1-e});
     cam.projectionMatrix.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX+O[0]*U,OY+O[1]*U,0)).multiply(new THREE.Matrix4().makeScale(U,-U,U));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   function ground(){const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=vb.x+vb.w/2-ROT.cx,dy=vb.y+vb.h/2-ROT.cy;return[ROT.cx+dx*c+dy*s,ROT.cy-dx*s+dy*c]}   // the spot at the middle of the screen
 
@@ -3730,7 +3907,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const ready=new Promise(ok=>map.once("load",ok));await ready;
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
-    render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();renderer.render(scene,cam);renderer.resetState()}});
+    render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();if(busGL.scene.visible){renderer.render(busGL.scene,cam);renderer.clearDepth()}renderer.render(scene,cam);renderer.resetState()}});
   let drawn="",drawnAt=0,slow=0,lastMove=0;
   function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
@@ -3744,7 +3921,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));
 /* =====================================================================
    CHRISTMAS (December 24 and 25, Chicago time, every year)
@@ -3916,7 +4093,7 @@ function frame(now){
           t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
     {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.signO)t.badge.style.opacity=t.signO=o}                 // close in, the 3D train takes over from its sign (still there to tap)
   }
-  waterFrame(now);atsFrame();satFrame();
+  waterFrame(now);busFrame(now,dt);atsFrame();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     {const w=twPx().toFixed(2)+"px";if(w!==lastTw)document.documentElement.style.setProperty("--tw",lastTw=w)}
@@ -3929,7 +4106,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={tickerItems,ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

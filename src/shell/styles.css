@@ -27,7 +27,7 @@
   --wave:#8DB8D8;     /* water glints */
   --wmul:.68;
   --term:#22384A;
-  --stalec:#8FA1B1;
+  --stalec:#8FA1B1;--bus:#8FA6BB;--busink:#0F1B26;
   --city:#1E3242;--town:#162634;--townedge:#2B4356;--grid:rgba(150,180,205,.07);
   --hover:rgba(255,255,255,.06);
   --pressed:rgba(255,255,255,.09);
@@ -60,7 +60,7 @@
   --wave:#FFFFFF;
   --wmul:1;
   --term:#FFFFFF;
-  --stalec:#5E7080;
+  --stalec:#5E7080;--bus:#5B6E82;--busink:#fff;
   --city:#F7F9FB;--town:#DCE3E9;--townedge:#C3CED8;--grid:rgba(40,62,84,.07);
   --hover:rgba(20,34,46,.06);
   --pressed:rgba(20,34,46,.09);
@@ -697,7 +697,7 @@ button{touch-action:manipulation}
   :is(#card,#spop) .sl strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums} :is(#card,#spop) .sl .up{color:var(--muted)}
   :is(#card,#spop).slim .x,:is(#card,#spop) .mn{flex:none;width:40px;height:44px;margin:0;font-size:20px}
   :is(#card,#spop) .mn{margin:-10px 0 -10px auto;border:0;background:none;color:var(--muted);cursor:pointer} :is(#card,#spop) .mn+.x{margin-left:0} :is(#card,#spop) .mn:focus-visible,:is(#card,#spop) .sl:focus-visible{outline-offset:-5px}
-  #spop.slim{padding:0} #spop.slim .x{position:static} #spop .mn{margin:0}
+  #spop.slim{padding:0} #spop.slim .x{position:relative;right:auto;top:auto} #spop .mn{margin:0}
   #notice{left:8px;right:8px;transform:none;max-width:none;top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px}
   body.sheet .zoom,body.pop .zoom,body.boardsheet .zoom{display:none}
   #card.pnl,#spop.pnl{scale:1;translate:0 24px}
@@ -801,3 +801,8 @@ body.satmode .town,body.satmode .city,body.satmode .grid,body.streetmode:not(.no
 #satcred[hidden]{display:none}
 @media (max-width:760px),(max-height:500px){#satcred{z-index:auto;left:auto;right:calc(8px + env(safe-area-inset-right,0px));transform:none;bottom:auto;top:calc(var(--toph,90px) + 6px)}}   /* phone: up here no card, strip or button covers it */
 @media (max-width:360px){#satBtn{display:none}}
+/* buses: drawn by the new map only, so no switch for them on the simple one */
+#busBtn svg *{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#busBtn[aria-pressed="true"]{color:var(--ink);background:var(--pressed)}
+body:not(.gl) :is(#busBtn,[data-v="buses"]){visibility:hidden}
+.busb{background:var(--bus);color:var(--busink)}

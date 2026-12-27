@@ -26,12 +26,12 @@ function openStationPop(rec){if(spopRec===rec){closeStationPop();return}
   spop.setAttribute("aria-labelledby","spopName");spop.focus({preventScroll:true});
   setTimeout(()=>{const b=spop.querySelector(".star");if(spopRec===rec&&b&&!b.disabled)showHint(`<b>☆ Save station</b> keeps it in Your stations, up to ${FAV_MAX}.`,
     ()=>{const b=spop.querySelector(".star");if(spopRec!==rec||!b)return null;const r=b.getBoundingClientRect();return r.width?{x:r.left+Math.min(60,r.width/2),y:r.top,yb:r.bottom}:null},{key:"save",below:true})},700)}       // keyboard and screen-reader users land in the sheet
-function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's card closes: stop riding it
+function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's or a bus's card closes: stop riding it
 function closeStationPop(){if(!spopRec)return;leaveTrain();const back=spop.contains(document.activeElement);spopRec=null;spop.classList.remove("on");document.body.classList.remove("pop");labelsDirty=true;
   if(back&&spopBack&&spopBack.isConnected&&spopBack.focus)spopBack.focus({preventScroll:true})}
 let spopSig="";
 function renderStationPop(){const rec=spopRec;if(!rec)return;
-  if(rec.ats){const html=atsPopHTML(rec),t=rec.t;spop.classList.toggle("slim",!!t&&slimCard());if(html===spopSig)return;
+  if(rec.ats||rec.bus){const html=rec.bus?busPopHTML(rec):atsPopHTML(rec),t=rec.t;spop.classList.toggle("slim",!!t&&slimCard());if(html===spopSig)return;
     const had=spop.contains(document.activeElement);spopSig=html;spop.innerHTML=html;labelsDirty=true;spop.querySelector(".x").onclick=closeStationPop;
     const fl=spop.querySelector(".fl"),fold=spop.querySelector(".sl,.mn");
     if(fl)fl.onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(following===t)following=null;else{rideAlong(t);return}renderStationPop()};
