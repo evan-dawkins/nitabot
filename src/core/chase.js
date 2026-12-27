@@ -31,13 +31,13 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
-function rideWidth(){const near=mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR;if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
+function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?.7:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
   const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
   const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
 const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?(1-Math.pow(q,k))/(1-q):k)};
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
-function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(!focusKey||t.L.key===focusKey)}
+function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(t.bus||!focusKey||t.L.key===focusKey)}
 function pickChaseTrain(){const c=trains.filter(chaseOk);if(!c.length)return null;
   const moving=c.filter(t=>Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
   return pool[Math.floor(Math.random()*pool.length)]}
@@ -55,7 +55,7 @@ function placeStations(){const on=turned();if(!on&&!stood)return;stood=on;
   for(const x of XLINKS){const a=seen(x.a.xy),b=seen(x.b.xy),d=`M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;x.c.setAttribute("d",d);x.i.setAttribute("d",d)}}
 // the same, but from where the track goes over the next stretch (about a quarter of the screen ahead), so the
 // camera starts round a bend smoothly and ignores small kinks
-function chaseHeading(t,now){const r=t.L.routes[t.ri],p=t.ats?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
+function chaseHeading(t,now){const r=t.L.routes[t.ri];if(t.bus&&!(r&&t.pose))return angDiff(0,headingOf(t));const p=t.ats||t.bus?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
   const d1=Math.max(0,Math.min(tot,p.d+t.dirSign*L)),d0=Math.max(0,Math.min(tot,p.d-t.dirSign*L*.25));
   if(!(Math.abs(d1-d0)>L*.3))return headingOf(t);
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
@@ -72,7 +72,7 @@ function startRide(now){const t=pickChaseTrain();if(!t){chase={phase:"rest",t0:n
   chaseLast=t;camAnim=null;following=null;ciPrep(t);nextStops(t,3);          // asks for its stops now, so they're there when the caption appears
   chase={phase:"in",t0:now,start:now,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
   document.body.classList.add("chasing")}
-const ridden=()=>selected||spopRec&&spopRec.t;                           // the train whose card is open (an airport train's is the station card)
+const ridden=()=>selected||spopRec&&spopRec.t;                           // the train whose card is open (an airport train's or a bus's is the station card)
 const redrawCard=()=>{renderCard();renderStationPop()};
 // Follow on a train's card: the same ride-along view, for that train, until you close its card
 function rideAlong(t){

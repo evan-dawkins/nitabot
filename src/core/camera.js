@@ -71,7 +71,7 @@ const endDrag=e=>{ptrs.delete(e.pointerId);
   if(atsTap(tgt,e,touchy,0)||tapPick(tgt,e,touchy)||atsTap(tgt,e,touchy,1))return;
   const g=tgt&&tgt.closest&&tgt.closest("g"),rec=g&&gRec.get(g);
   if(rec){openStationPop(rec);return}
-  if(rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
+  if(busTap(e,touchy)||rideCard())return;closeStationPop();closeBoardSheet();if(selected)closeCard()};   // plain tap/click on empty map closes details (not a riding train's card: only its × does)
 let lastPick=0;
 function tapPick(tgt,e,touchy){
   const R=touchy&&!rideCard()?22:0,x=e.clientX,y=e.clientY,own=tgt&&tgt.closest&&tgt.closest(".train"),ownT=own&&trains.find(t=>t.g===own);
@@ -122,6 +122,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="0")resetView();
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
+  if((e.key==="b"||e.key==="B")&&glOn)busBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
 /* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
 const styleBtn=$("styleBtn"),ARROWS_KEY="nitabot.arrows";
@@ -233,10 +234,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={trains:newTrains,dark:document.documentElement.dataset.theme==="dark"};
+function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark"};
   for(const k in on)sndMenu.querySelector(`[data-v="${k}"]`).setAttribute("aria-checked",String(on[k]))}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
-  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
+  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
 sndMenu.addEventListener("keydown",e=>{const items=[...sndMenu.querySelectorAll("button")],i=items.indexOf(document.activeElement);
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus()}

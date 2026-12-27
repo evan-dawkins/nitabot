@@ -1,0 +1,157 @@
+/* =====================================================================
+   CTA BUSES
+   Every CTA bus, from CTA's Bus Tracker through its own Worker (workers/nitabot-bus.js); the trains' Worker isn't
+   involved. Off until you press Buses (B), kept in this browser, and always on during a ride. Asked for only
+   while they show. Like trains, a bus glides between two real reports and never runs ahead of them. Close in it
+   follows its route's own streets (asked for once per route path); further out a straight line is as good.
+   There can be over a thousand, so the graphics card draws them (busLayer, used by glmap.js), not #map:
+   dots far out, signs with the route number closer in, 3D buses up close. The simple map has none.
+   A bus's card is the station card (spop), as the airport train's is. Never counted as trains, in the ticker or read out.
+   ===================================================================== */
+const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
+let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
+let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busSkew=Infinity,busNews=0;
+const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
+const onRide=()=>!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
+const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
+const busNear=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.7)/.6));return k*k*(3-2*k)};          // 0: signs, 1: 3D buses
+const busAge=b=>Date.now()-busSkew-b.src;                                  // since CTA last heard from it, by the Worker's clock
+const metres=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/GP.k*1000;
+async function busGet(path){const r=await fetch(BUS_URL+path,{cache:"no-store",signal:AbortSignal.timeout(FETCH_TIMEOUT)}),d=await r.json();if(!r.ok||d.error)throw new Error(d.error||"error "+r.status);return d}
+
+function takeBuses(d){const now=performance.now(),seen=Date.now(),missing=new Set(d.missing||[]);
+  busSkew=Math.min(busSkew,seen-d.t);                                       // an answer can be up to 25 s old: the quickest one sets the clock
+  for(const v of d.buses){const lat=+v.lat,lon=+v.lon,src=+v.t;if(!v.id||!isFinite(lat)||!isFinite(lon)||!isFinite(src))continue;
+    const p=geo(lat,lon);let b=busById.get(v.id);
+    if(!b){b={bus:true,id:v.id,L:{sys:"bus",key:"bus",api:"",routes:[]},ri:0,dirSign:1,known:true,held:false,src,from:p,to:p,t0:now,dur:1,shown:p,rot:null};
+      b.rec={bus:true,id:"bus:"+v.id,t:b,xy:p,full:"Bus",label:"Bus"};busById.set(v.id,b);buses.push(b)}
+    else if(src>b.src){const gap=src-b.src;b.from=gap>STALE_AFTER||metres(b.to,p)>VMAX.cta*gap/1000+SLACK.metra?p:b.shown;   // too long or too far to know the way it went: put it there
+      b.to=p;b.t0=now;b.dur=Math.max(5000,Math.min(75000,gap));b.src=src}
+    else if(src<b.src){b.seen=seen;continue}
+    Object.assign(b,{rt:String(v.rt||""),dest:String(v.to||""),hdg:+v.hdg||0,at:+v.at||0,late:!!v.late,seen});
+    if(b.pid!==v.pid){b.pid=v.pid;b.L.routes=[]}
+    putOnPath(b)}
+  for(const b of[...buses]){if(missing.has(b.rt))b.seen=seen;                // that route's answer didn't come: unknown, not gone
+    if(seen-b.seen>BUS_POLL*1.5||busAge(b)>HIDE_UNRESOLVED)dropBus(b)}}
+function dropBus(b){b.gone=true;busById.delete(b.id);buses=buses.filter(x=>x!==b);if(spopRec===b.rec)closeStationPop()}
+async function pollBuses(){busAsking=true;busTry=Date.now();
+  try{takeBuses(await busGet("/buses"));busFails=0}
+  catch(e){busFails++;console.debug("buses:",e.message);
+    if(busFails===2&&busOn)showHint(`CTA&rsquo;s bus feed isn&rsquo;t answering. ${buses.length?"Buses stay where they last reported.":"Buses will show when it does."}`,null,{force:true})}
+  busAsking=false}
+
+/* a route path: its streets as map points, and its stops */
+async function getPath(pid){busPaths.set(pid,{asked:Date.now()});
+  try{const d=await busGet("/pattern?pid="+pid),anc=[],stops=[];
+    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p})}
+    if(anc.length<2)throw new Error("no path");
+    busPaths.set(pid,{anc,off:anc,ac:cum(anc),feet:d.feet||1,stops});busNews++;
+    for(const b of buses)if(b.pid===pid)putOnPath(b)}
+  catch(e){console.debug("bus route:",e.message)}}
+// how far along the path a spot is, near where CTA says the bus has got to; null if it's over 60 m off (a detour)
+function spotOn(r,p,guess){let best=null,bs=Infinity;
+  for(let i=1;i<r.anc.length;i++){const a=r.anc[i-1],b=r.anc[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,u=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2)),d=r.ac[i-1]+u*(r.ac[i]-r.ac[i-1]);
+    const m=metres([a[0]+dx*u,a[1]+dy*u],p);if(m>60)continue;const s=m+Math.max(0,Math.abs(d-guess)/GP.k*1000-300)*.1;if(s<bs){bs=s;best=d}}
+  return best}
+function putOnPath(b){const r=busPaths.get(b.pid);b.d1=null;if(!r||!r.anc)return;
+  const to=spotOn(r,b.to,b.at/r.feet*r.ac[r.ac.length-1]),from=to==null?null:spotOn(r,b.from,to);
+  b.L.routes=to==null?[]:[r];if(from==null)return;b.d0=from;b.d1=Math.max(from,to)}   // GPS wobble never drives a bus backwards
+
+const stopsLeft=b=>{const f=busNext.get(b.id);if(f&&f.asking)return f;
+  if(!f||Date.now()-f.at>(f.err?20000:30000)){const g={...f,asking:true};busNext.set(b.id,g);
+    busGet("/next?vid="+b.id).then(d=>busNext.set(b.id,{at:Date.now(),stops:d.next}),()=>busNext.set(b.id,{at:Date.now(),err:true})).then(()=>{if(spopRec===b.rec)renderStationPop()});return g}
+  return f};
+const busBadge=b=>`<span class="bullet busb">${esc(b.rt)}</span>`;
+function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following===b,now=Date.now(),old=busAge(b);
+  const mins=t=>{const m=Math.round((t+busSkew-now)/60000);return m<1?"Due":m+" min"},stops=(f.stops||[]).filter(s=>s.t+busSkew>now-45000);
+  if(slimCard()){const s=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${busBadge(b)}<span class="sm"><b>to ${esc(b.dest)}</b><span>${s?"Next: "+esc(s.name):f.err?"Stop times aren&rsquo;t answering":"CTA bus"}</span></span><strong>${s?mins(s.t):""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
+  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<div class="arr"><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${mins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></div>`).join("");
+  return`<button class="x" aria-label="Close">×</button><div class="nm" id="spopName">to ${esc(b.dest)}</div><div class="ln">${busBadge(b)}<span class="atssub">CTA bus${b.late?" · CTA says it&rsquo;s running late":""}</span></div>`
+    +(b.stale?`<div class="note">Position out of date: last reported ${ago(Math.floor(old/60000)*60000)}.</div>`:"")
+    +`<div class="sdir">${rows||`<div class="note">${f.err?"Stop times aren&rsquo;t answering. Trying again.":f.stops?"CTA has no stop times for this bus right now.":"Getting its next stops…"}</div>`}</div>`
+    +`<div class="flrow"><button class="fl" aria-pressed="${fol}" title="Ride along behind this bus">${fol?"Following":"Follow"}</button>${fol&&isNarrow()?`<button class="mn" aria-label="Make this small again">▾</button>`:""}</div>`}
+
+let busT=0,busSeen=0;
+function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
+  if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
+  if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
+  busSeen=1;
+  for(const b of buses){const u=Math.max(0,Math.min(1,(now-b.t0)/b.dur)),r=b.d1!=null&&b.L.routes[0];let ang;
+    if(r){const d=b.d0+(b.d1-b.d0)*u,p=alongOff(r,d);b.shown=p;b.pose={d};ang=angAt(r,segAt(r.ac,d))*180/Math.PI}
+    else{b.shown=[b.from[0]+(b.to[0]-b.from[0])*u,b.from[1]+(b.to[1]-b.from[1])*u];b.pose=null;ang=b.hdg-90}
+    b.rec.xy=b.shown;const t=b.rot==null||reduceMotion()?null:((ang-b.rot)%360+540)%360-180;b.rot=t==null?ang:b.rot+t*(1-Math.exp(-dt/.25));
+    const a=busAge(b);b.stale=a>STALE_AFTER;b.hidden=a>HIDE_UNRESOLVED}
+  if((busT-=dt)>0)return;busT=1;                                             // once a second: the streets of the buses you can see up close, a few at a time
+  let asking=0;for(const p of busPaths.values())if(!p.anc&&Date.now()-p.asked<10000)asking++;
+  for(const b of buses){if(asking>=4)break;if(!(b.in3d||spopRec===b.rec))continue;const p=busPaths.get(b.pid);if(p&&(p.anc||Date.now()-p.asked<60000))continue;asking++;getPath(b.pid)}}
+
+/* ---- taps and the mouse: the nearest bus within r pixels, after trains and stations have had their say ---- */
+const busSpot=b=>scr(b.in3d&&b.cars?[b.cars[0].x,b.cars[0].y]:b.shown);
+function busAt(x,y,r){if(busAlpha<.5||focusKey&&!onRide())return null;const s=stage.getBoundingClientRect();let best=null,bd=Infinity;
+  for(const b of buses){if(b.hidden)continue;const q=busSpot(b),d=Math.hypot(q[0]+s.left-x,q[1]+s.top-y);if(d<bd&&d<=(b.in3d?Math.max(r,b.px*q[2]):r)){bd=d;best=b}}
+  return best}
+function busTap(e,touchy){const b=busAt(e.clientX,e.clientY,rideCard()?0:touchy?20:10);if(!b)return false;hideTip();if(!riding(b))openStationPop(b.rec);return true}
+let busTip=false;
+svg.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons||!busAlpha&&!busTip)return;
+  const b=!e.target.closest(".train,.sg,.atst,.atss")&&busAt(e.clientX,e.clientY,9);
+  if(b){tip.innerHTML=`<div>${busBadge(b)} to ${esc(b.dest)}</div><div class="s">CTA bus${b.late?" · running late":""}${b.stale?" · position out of date":""}</div>`;placeTip(e)}else if(busTip)hideTip();
+  if(!!b!==busTip){busTip=!!b;svg.style.cursor=b?"pointer":""}});
+svg.addEventListener("pointerleave",()=>{if(busTip){busTip=false;svg.style.cursor="";hideTip()}});
+
+function busUI(){busBtn.setAttribute("aria-pressed",String(busOn));busBtn.title=(busOn?"Hide":"Show")+" CTA buses (B)";busBtn.setAttribute("aria-label",busBtn.title)}
+busBtn.onclick=e=>{e.stopPropagation();busOn=!busOn;try{busOn?localStorage.setItem(BUS_KEY,"1"):localStorage.removeItem(BUS_KEY)}catch(_){}busFails=0;busUI();
+  if(!busOn&&spopRec&&spopRec.bus&&!riding(spopRec.t))closeStationPop()};
+busUI();
+
+/* ---- drawing, on the new map ---- */
+function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
+  const MAX=3000,CELL=96,N=16,DPR=Math.min(2,devicePixelRatio||1);
+  const attrs=(names,max)=>{const g=new THREE.BufferGeometry;for(const[k,n]of names)g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(max*n),n).setUsage(THREE.DynamicDrawUsage));return g};
+  const dotted=(names,max,uniforms,vert,frag,order)=>add(attrs(names,max),flat({uniforms:{m:uM,wc:{value:1},o:{value:1},...uniforms},
+    vertexShader:`uniform mat4 m;uniform float wc,sz;${vert.head}void main(){gl_Position=m*vec4(position.xy,0.,1.);gl_PointSize=sz*${DPR.toFixed(2)}*clamp(wc/gl_Position.w,.35,1.3)*${vert.size};${vert.body}}`,fragmentShader:frag}),order,THREE.Points);
+  // v: how solid it is, 1 if out of date (hollow), how much bigger
+  const DOT="uniform vec3 c,e;uniform float o,sz;varying vec3 q;void main(){float r=length(gl_PointCoord-.5)*2.,a=1.-smoothstep(.86,1.,r);if(a*q.x<.01)discard;float rim=smoothstep(.7,.8,r);gl_FragColor=vec4(q.y>.5?mix(e,c,rim):mix(c,e,rim),a*o*q.x);}";
+  const dots=dotted([["position",2],["v",3]],MAX,{sz:{value:8},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,250);
+  const stops=dotted([["position",2],["v",3]],9000,{sz:{value:9},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,6);
+  const cv=document.createElement("canvas");cv.width=cv.height=CELL*N;const pen=cv.getContext("2d"),tex=new THREE.CanvasTexture(cv);tex.flipY=false;
+  const signs=dotted([["position",2],["v",3],["cell",2]],MAX,{sz:{value:34},t:{value:tex}},{head:"attribute vec3 v;attribute vec2 cell;varying vec3 q;varying vec2 k;",size:"v.z",body:"q=v;k=cell;"},
+    `uniform sampler2D t;uniform float o;varying vec3 q;varying vec2 k;void main(){vec4 p=texture2D(t,(k+gl_PointCoord)/${N}.);p.a*=o*q.x;if(p.a<.01)discard;gl_FragColor=p;}`,251);
+  // each route's sign, painted once per look: the number on a plate, hollow when the bus is out of date
+  let cells=new Map(),look="";
+  function cellOf(rt,old){const k=rt+(old?"|":"");let c=cells.get(k);if(c)return c;if(cells.size>=N*N)cells.clear();
+    c=[cells.size%N,Math.floor(cells.size/N)];cells.set(k,c);const x=c[0]*CELL,y=c[1]*CELL,w=Math.min(90,34+rt.length*16),h=50;
+    pen.clearRect(x,y,CELL,CELL);pen.beginPath();pen.roundRect(x+(CELL-w)/2,y+(CELL-h)/2,w,h,13);pen.fillStyle=css(old?"--bg":"--bus");pen.fill();pen.lineWidth=5;pen.strokeStyle=css(old?"--stalec":"--bg");pen.stroke();
+    pen.fillStyle=css(old?"--stalec":"--busink");pen.font="700 34px system-ui,sans-serif";pen.textAlign="center";pen.textBaseline="middle";pen.fillText(rt,x+CELL/2,y+CELL/2+2,w-10);tex.needsUpdate=true;return c}
+  // 3D buses are a scene of their own, drawn first: the 'L' runs above the street
+  const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
+  const NB=500,body=model.bus(NB),M=new THREE.Matrix4,R=new THREE.Matrix4;scene.add(...body);
+  let line=null,linePid=null,stopsAt=-1;
+  function place({O,upp,big,near:trainNear,fit,MM,fade}){
+    const on=busAlpha*fade*(focusKey&&!onRide()?.12:1),z=mapZoom(),near=busNear(),k=Math.max(0,Math.min(1,(z-12.3)/.6)),sign=k*k*(3-2*k),l=document.documentElement.dataset.theme;
+    if(l!==look){look=l;cells.clear();for(const m of[dots,stops]){m.material.uniforms.c.value=rgb(css("--bus"));m.material.uniforms.e.value=rgb(css("--bg"))}}
+    const sel=spopRec&&spopRec.bus?spopRec.t:null,shows=on>.01;scene.visible=shows&&near>.01;dots.visible=shows&&sign<.99;signs.visible=shows&&sign>.01;
+    const path=sel&&busPaths.get(sel.pid),pid=path&&path.anc&&shows?sel.pid:null;     // the route of the bus you picked
+    if(pid!==linePid){linePid=pid;if(line){line.removeFromParent();line.geometry.dispose();line.material.dispose();line=null}if(pid!=null)line=add(ribbon([{pts:path.anc}]),band(),5)}
+    if(line){const u=line.material.uniforms;u.c.value=rgb(css("--bus"));u.w.value=5*upp/2;u.o.value=.75*on}
+    const ride=onRide()?near*busAlpha:0;stops.visible=ride>.01;                        // stops show on rides only: those of every route path asked for so far
+    if(stops.visible){if(stopsAt!==busNews){stopsAt=busNews;const got=new Set,g=stops.geometry;let n=0;
+        for(const p of busPaths.values())for(const s of p.stops||[]){if(got.has(s.id)||n>=9000)continue;got.add(s.id);g.attributes.position.setXY(n,...s.xy);g.attributes.v.setXYZ(n++,1,1,1)}
+        g.setDrawRange(0,n);g.attributes.position.needsUpdate=g.attributes.v.needsUpdate=true}
+      stops.material.uniforms.o.value=ride}
+    if(!shows){for(const b of buses)b.in3d=false;for(const m of body)m.count=0;return}
+    const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
+    dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
+    const s0=Math.max(MM,big*1.05),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
+    for(const b of buses){b.in3d=false;if(b.hidden||n>=MAX)continue;
+      if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}
+      if(!b.in3d)b.fit=null;
+      const a=b.in3d?1-near:1,up=b===sel?1.35:1;P.position.setXY(n,...b.shown);P.v.setXYZ(n,1,b.stale?1:0,up);
+      if(signs.visible){S.position.setXY(n,...b.shown);S.v.setXYZ(n,a,0,up);S.cell.setXY(n,...cellOf(b.rt,b.stale))}n++}
+    for(const g of[dots.geometry,signs.geometry]){g.setDrawRange(0,n);for(const q in g.attributes)g.attributes[q].needsUpdate=true}
+    fit(close,s0);
+    close.forEach((b,i)=>{const to=b.fitTo??1;b.fit=b.fit==null?to:b.fit+(to-b.fit)*.12;const s=Math.max(MM,s0*b.fit),c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;
+      M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));for(const m of body)m.setMatrixAt(i,M)});
+    for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line}}}}
+// where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
+function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}

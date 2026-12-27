@@ -23,7 +23,7 @@ async function fetchArrivals(ids){arrBusy=true;
       catch(e){for(const id of chunk)failArr(id,"Network error")}}}
   finally{arrBusy=false;spopSig="";boardSig="";if(spopRec)renderStationPop();renderBoard()}}
 function arrivalsTick(){if(arrBusy||mode==="sim"||document.hidden)return;
-  const want=new Set(FAV.ids);if(spopRec&&!spopRec.ats)want.add(spopRec.id);
+  const want=new Set(FAV.ids);if(spopRec&&!spopRec.ats&&!spopRec.bus)want.add(spopRec.id);
   const due=[...want].filter(id=>/^4\d{4}$/.test(id)).filter(id=>{   // CTA stations only: Metra's times come with its feed
     const a=ARR.get(id);return!a||Date.now()-(a.errAt||a.at)>(a.err?15000:30000)});
   if(due.length)fetchArrivals(due)}
