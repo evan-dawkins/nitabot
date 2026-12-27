@@ -129,10 +129,13 @@ def mock(route):
             return route.fulfill(status=502, content_type="application/json", body='{"error": "CTA did not answer"}', headers={"access-control-allow-origin": "*"})
         body = {"t": now, "buses": [dict(b, t=now - b["age"]) for b in BUS["list"]], "missing": BUS["missing"]}
     elif path == "/pattern":           # Western Avenue, straight north
-        pts = [[41.80 + i * .005, -87.6845] + ([i * 1824, str(900 + i), f"Western & Stop {i}"] if i % 2 else []) for i in range(33)]
+        pts = [[41.80 + i * .005, -87.6845] + ([i * 1824, str(99900 + i), f"Western & Stop {i}"] if i % 2 else []) for i in range(33)]
         body = {"pid": int(url.split("pid=")[1]), "dir": "Northbound", "feet": 58368, "detour": False, "pts": pts}
+    elif path == "/next" and "stop=" in url:
+        body = {"t": now, "next": [{"id": str(i), "rt": rt, "dir": "Northbound", "to": to, "stop": url.split("stop=")[1], "name": "Damen & Addison", "t": now + m * 60000 + 5000, "leaves": False, "late": late}
+                                   for i, (rt, to, m, late) in enumerate([("50", "Clark", 14, True), ("50", "Foster", 3, False), ("X50", "Clark", 22, False)])]} if not BUS["down"] else {"error": "CTA did not answer"}
     elif path == "/next":
-        body = {"t": now, "next": [{"id": "1", "rt": "49", "dir": "Northbound", "to": "Berwyn", "stop": str(i), "name": f"Western & Stop {i}", "t": now + i * 180000 + 5000, "leaves": False, "late": False} for i in range(1, 9)]}
+        body = {"t": now, "next": [{"id": "1", "rt": "49", "dir": "Northbound", "to": "Berwyn", "stop": "8946" if i == 1 else str(99900 + i), "name": f"Western & Stop {i}", "t": now + i * 180000 + 5000, "leaves": False, "late": False} for i in range(1, 9)]}
     else:
         body = {"error": "not mocked"}
     route.fulfill(status=200, content_type="application/json", body=json.dumps(body),

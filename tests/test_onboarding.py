@@ -63,7 +63,7 @@ def main():
         E("document.querySelector('#hint .hx').click()"); E("Object.assign(__cta.vb,__cta.fitAll())"); pg.wait_for_timeout(600)
         pg.keyboard.press("/"); pg.keyboard.type("zzq"); pg.wait_for_timeout(300)
         t = E("document.getElementById('sres').innerText")
-        check("empty search suggests what to try", "No station matches" in t and "Try part of the name" in t, t)
+        check("empty search suggests what to try", "No station or bus stop matches" in t and "Try part of the name" in t, t)
         pg.keyboard.press("Escape")
         check("no page errors (first visit)", not errs, "; ".join(errs[:3]))
         pg.reload(); pg.wait_for_function("__cta.trains.length > 10", timeout=20000); pg.wait_for_timeout(1500)

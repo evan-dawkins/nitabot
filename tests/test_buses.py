@@ -26,6 +26,53 @@ def asks():
     return T.hits.get("/buses", 0)
 
 
+SAVED = "JSON.parse(localStorage.getItem('nitabot.busstops')||'[]').map(s=>s[0]).join()"
+
+
+def stops(br, port):
+    """Bus stops: find, open, save, pick from a bus. Damen & Addison northbound is stop 8946 in busstops.json."""
+    T.BUS.update(list=[bus(1)], missing=[], down=False)
+    asked = lambda k: sum(v for u, v in T.hits.items() if u == k)
+    pg, errs = N.open_at(br, port); E = pg.evaluate; got = []; pg.on("request", lambda r: got.append(r.url))
+    n = asked("/next"); pg.wait_for_timeout(500); check("stops: nothing downloaded until you search", not any("busstops" in u for u in got) and n == asked("/next"))
+    pg.keyboard.press("/"); pg.fill("#sq", "addison and DAMEN"); pg.wait_for_selector("#sres [role=option]")
+    t = pg.locator("#sres [role=option]").all_inner_texts(); check("a stop is found by its streets in any order, each side of the street apart", len(t) == 4 and all("Damen" in x and "Addison" in x for x in t) and sum("Northbound" in x and "50" in x for x in t) == 1, str(t))
+    pg.fill("#sq", "belmont"); t = pg.locator("#sres [role=option]").all_inner_texts(); check("stations come first, then stops, and it says when there are more", "&" not in t[0] and "&" in t[-1] and "more bus stops match" in pg.inner_text("#sres"), str(t[:2] + t[-1:]))
+    pg.fill("#sq", "zzqq"); check("no match says so", "No station or bus stop matches" in pg.inner_text("#sres"))
+    pg.fill("#sq", "damen & addison"); pg.locator("#sres [role=option]", has_text="Northbound").click(); pg.wait_for_selector("#spop .arr"); pg.wait_for_timeout(900)
+    r = pg.locator("#spop .arr").all_inner_texts(); check("its card: next buses, soonest first, late ones marked", len(r) == 3 and "Foster" in r[0] and "3 min" in r[0] and "Delayed" in r[1] and "Northbound bus stop" in pg.inner_text("#spop"), str(r))
+    check("the stop is marked on the map with the buses still off", E(DRAWN)["pick"] and E("__cta.busAlpha===0") and asks_none(got))
+    pg.click("#spop .star"); pg.wait_for_timeout(200)
+    check("saved in a list of its own, on the board", E(SAVED) == "8946" and "★ Saved" in pg.inner_text("#spop") and "Damen & Addison" in pg.inner_text("#board"))
+    pg.click("#spop .x"); pg.wait_for_timeout(300); check("closing the card takes the mark off the map", not E(DRAWN)["pick"])
+    T.BUS["down"] = True; E("Date.now=(o=>()=>o()+61000)(Date.now)"); pg.wait_for_function("/paused/.test(document.getElementById('board').innerText)", timeout=8000)
+    check("the feed stops: the last times stay, marked as paused", "Live times paused" in pg.inner_text("#board") and pg.locator("#board .arr").count() >= 1); T.BUS["down"] = False
+    check("stops: no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
+
+    keep = lambda v: lambda pg: pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('nitabot.busstops',%r)}" % v)
+    row = lambda i: '["%d","Stop %d","N",41.9,-87.68,"50"]' % (i, i)
+    pg, errs = N.open_at(br, port, setup=keep("[" + row(8946) + ',5,["x"],null]')); pg.wait_for_selector("#board .arr"); check("saved stops come back, damaged ones are dropped", pg.locator("#board .fav").count() == 1 and "Stop 8946" in pg.inner_text("#board") and not errs, "; ".join(errs[:2]))
+    n = asked("/next"); pg.click("#board .col"); pg.wait_for_timeout(700); pg.evaluate("Date.now=(o=>()=>o()+61000)(Date.now)"); pg.wait_for_timeout(2500); check("a tucked-away board doesn't ask for bus times", asked("/next") == n)
+    was = pg.evaluate("localStorage.getItem('nitabot.busstops')"); pg.goto(pg.url.split("index.html")[0] + "classic.html"); pg.wait_for_timeout(1500); check("Desk Glance's page leaves saved stops alone", was and pg.evaluate("localStorage.getItem('nitabot.busstops')") == was); pg.context.close()
+    pg, errs = N.open_at(br, port, setup=keep("[" + ",".join(row(i) for i in range(1, 6)) + "]")); pg.keyboard.press("/"); pg.fill("#sq", "damen addison"); pg.wait_for_selector("#sres [role=option]"); pg.keyboard.press("Enter"); pg.wait_for_selector("#spop .star")
+    check("five stops is the limit, and it says so", pg.locator("#spop .star").is_disabled() and "up to 5 bus stops" in pg.inner_text("#spop")); pg.context.close()
+
+    pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, setup=keep("[" + row(8946) + "]")); E = pg.evaluate
+    pg.wait_for_function("/50 to Foster/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("phone: the strip shows a saved stop's next bus", "3 min" in pg.text_content("#fstrip"))
+    pg.tap("#busBtn"); pg.wait_for_function("__cta.buses.length===1&&__cta.busAlpha===1"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_selector("#spop button.arr"); check("phone: next stops are big enough for a finger", E("document.querySelector('#spop button.arr').offsetHeight>=36"))
+    pg.tap("#spop .fl"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=15000); pg.tap("#spop .sl"); pg.wait_for_timeout(300); pg.locator("#spop button.arr").first.tap(); pg.wait_for_function("!__cta.chase", timeout=15000); pg.wait_for_timeout(300)
+    s = E("()=>({nm:document.getElementById('spopName').textContent,flat:__gl.map.getPitch()===0,w:__cta.vb.w,dx:Math.abs(__cta.vb.x+__cta.vb.w/2-__cta.spopRec.xy[0])})"); check("a next stop tapped mid-ride: the ride ends, flat, at that stop", s["nm"] == "Damen & Addison" and s["flat"] and 15 < s["w"] < 40 and s["dx"] < 2, str(s))
+    pg.tap("#spop .x"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_function("__cta.busPaths.get(1)&&__cta.busPaths.get(1).stops"); pg.locator("#spop button.arr").nth(2).tap(); pg.wait_for_function("document.getElementById('spopName').textContent==='Western & Stop 3'", timeout=8000)
+    check("a stop too new for the list still opens, where its route says it is", E("__cta.spopRec.row[3]>41.8") and not errs, "; ".join(errs[:2])); pg.context.close()
+
+    pg, errs = N.open_at(br, port, setup=lambda pg: pg.route("**/busstops.json", lambda r: r.fulfill(status=500, body="no"))); pg.keyboard.press("/"); pg.fill("#sq", "belmont"); pg.wait_for_function("/didn.t load/.test(document.getElementById('sres').innerText)", timeout=8000)
+    check("the stop list won't load: it says so, and stations still work", pg.locator("#sres [role=option]").count() >= 3 and not errs, "; ".join(errs[:2])); pg.context.close()
+
+
+def asks_none(got):
+    return not any(u.endswith("/buses") for u in got)
+
+
 def main():
     srv = T.serve(); port = srv.server_address[1]
     with sync_playwright() as p:
@@ -100,7 +147,8 @@ def main():
         # the choice is kept; the simple map and Desk Glance have no buses
         pg, errs = N.open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_function("__cta.buses.length===1"); check("the choice is remembered", pg.get_attribute("#busBtn", "aria-pressed") == "true"); pg.context.close()
         n = asks(); pg, errs = N.open_at(br, port, wait="true", page="classic.html", setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_timeout(1500)
-        check("Desk Glance's page never asks for buses", asks() == n and pg.locator("#busBtn").count() == 0); pg.context.close(); br.close()
+        check("Desk Glance's page never asks for buses", asks() == n and pg.locator("#busBtn").count() == 0); pg.context.close()
+        stops(br, port); br.close()
     ok = sum(1 for _, o in results if o)
     print(f"{ok} of {len(results)} bus checks passed (mock Worker, software graphics; live feed and real phones not tested)")
     return 0 if ok == len(results) else 1

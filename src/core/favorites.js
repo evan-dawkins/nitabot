@@ -6,13 +6,14 @@
 const FAV_KEY="nitabot.favorites",FAV_MAX=5;
 const FAV=(()=>{try{const v=JSON.parse(localStorage.getItem(FAV_KEY)||"{}");return{ids:(Array.isArray(v.ids)?v.ids:[]).filter(id=>STN.has(id)).slice(0,FAV_MAX),min:!!v.min}}catch(_){return{ids:[],min:false}}})();
 function saveFav(){try{localStorage.setItem(FAV_KEY,JSON.stringify(FAV))}catch(_){}}
-const isFav=id=>FAV.ids.includes(id);
+const isFav=id=>FAV.ids.includes(id)||savedStops.some(s=>s.id===id);
+const favRecs=()=>[...FAV.ids.map(id=>STN.get(id)).filter(Boolean),...savedStops];   // stations, then bus stops
 // stations saved on CTABot or MetraBot (same site address, so the same browser storage): offered once the board is empty
 function oldFavs(){const out=[],get=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"{}");return Array.isArray(v.ids)?v.ids:[]}catch(_){return[]}};
   for(const id of get("ctabot.favorites"))if(STN.has(id)&&!out.includes(id))out.push(id);
   for(const nm of get("metrabot.favorites")){const rec=STATIONS.find(r=>r.mb===nm);if(rec&&!out.includes(rec.id))out.push(rec.id)}   // MetraBot saved station names
   return out.slice(0,FAV_MAX)}
-function toggleFav(rec){if(isFav(rec.id))FAV.ids=FAV.ids.filter(x=>x!==rec.id);else if(FAV.ids.length<FAV_MAX)FAV.ids.push(rec.id);else return;
+function toggleFav(rec){if(rec.stop)toggleStop(rec);else if(isFav(rec.id))FAV.ids=FAV.ids.filter(x=>x!==rec.id);else if(FAV.ids.length<FAV_MAX)FAV.ids.push(rec.id);else return;
   saveFav();boardSig="";renderBoard();renderStationPop();refit();arrivalsTick()}
 function refit(){FIT_W=fitAll().w;syncZoom();labelsDirty=true}
 
@@ -24,7 +25,7 @@ function openStationPop(rec){if(spopRec===rec){closeStationPop();return}
   hideTip();closeAlerts();closeBoardSheet();if(selected)closeCard();
   spopRec=rec;spop.classList.add("on");document.body.classList.add("pop");renderStationPop();placeStationPop();labelsDirty=true;arrivalsTick();atsOnStation(rec);
   spop.setAttribute("aria-labelledby","spopName");spop.focus({preventScroll:true});
-  setTimeout(()=>{const b=spop.querySelector(".star");if(spopRec===rec&&b&&!b.disabled)showHint(`<b>☆ Save station</b> keeps it in Your stations, up to ${FAV_MAX}.`,
+  setTimeout(()=>{const b=spop.querySelector(".star");if(spopRec===rec&&!rec.stop&&b&&!b.disabled)showHint(`<b>☆ Save station</b> keeps it in Your stations, up to ${FAV_MAX}.`,
     ()=>{const b=spop.querySelector(".star");if(spopRec!==rec||!b)return null;const r=b.getBoundingClientRect();return r.width?{x:r.left+Math.min(60,r.width/2),y:r.top,yb:r.bottom}:null},{key:"save",below:true})},700)}       // keyboard and screen-reader users land in the sheet
 function leaveTrain(){const t=spopRec&&spopRec.t;if(!t)return;if(following===t)following=null;if(riding(t))endChase(performance.now(),false)}   // an airport train's or a bus's card closes: stop riding it
 function closeStationPop(){if(!spopRec)return;leaveTrain();const back=spop.contains(document.activeElement);spopRec=null;spop.classList.remove("on");document.body.classList.remove("pop");labelsDirty=true;
@@ -36,13 +37,14 @@ function renderStationPop(){const rec=spopRec;if(!rec)return;
     const fl=spop.querySelector(".fl"),fold=spop.querySelector(".sl,.mn");
     if(fl)fl.onclick=()=>{if(riding(t))endChase(performance.now(),false);else if(following===t)following=null;else{rideAlong(t);return}renderStationPop()};
     if(fold)fold.onclick=()=>{cardOpen=!cardOpen;renderStationPop();const b=spop.querySelector(".sl,.mn");if(b)b.focus({preventScroll:true})};
+    for(const s of spop.querySelectorAll("[data-stop]"))s.onclick=()=>pickStop(s.dataset.stop,t);
     if(had)(fl||spop).focus({preventScroll:true});return}
   spop.classList.remove("slim");
-  const lines=ORDER.filter(k=>rec.lines.has(k)),on=isFav(rec.id),full=!on&&FAV.ids.length>=FAV_MAX;   // CTA's full station name in the title
-  const html=`<button class="x" aria-label="Close station">×</button><div class="nm" id="spopName">${esc(rec.full)}</div><div class="ln">${lines.map(bullet).join("")}</div>`
-    +stationSchedule(rec,3)+xferHTML(rec)
-    +`<button class="star" aria-pressed="${on}" ${full?"disabled":""}>${on?"★ Saved":"☆ Save station"}</button>`
-    +(full?`<div class="note">You can save up to ${FAV_MAX} stations. Remove one to save this.</div>`:on?`<div class="note">Click again to remove it.</div>`:"");
+  const lines=ORDER.filter(k=>rec.lines.has(k)),on=isFav(rec.id),kind=rec.stop?"stop":"station",max=rec.stop?BSTOP_MAX:FAV_MAX,full=!on&&(rec.stop?savedStops:FAV.ids).length>=max;   // CTA's full station name in the title
+  const html=`<button class="x" aria-label="Close ${kind}">×</button><div class="nm" id="spopName">${esc(rec.full)}</div><div class="ln">${rec.stop?rec.rts.map(rtBadge).join("")+`<span class="atssub">${rec.dir?rec.dir+" b":"B"}us stop</span>`:lines.map(bullet).join("")}</div>`
+    +(rec.stop?stopCard(rec):stationSchedule(rec,3)+xferHTML(rec))
+    +`<button class="star" aria-pressed="${on}" ${full?"disabled":""}>${on?"★ Saved":"☆ Save "+kind}</button>`
+    +(full?`<div class="note">You can save up to ${max} ${rec.stop?"bus stops":"stations"}. Remove one to save this.</div>`:on?`<div class="note">Click again to remove it.</div>`:"");
   if(html===spopSig)return;spopSig=html;spop.innerHTML=html;labelsDirty=true;
   for(const b of spop.querySelectorAll(".xf button"))b.onclick=()=>{const r=STN.get(b.dataset.id);if(r){const z=Math.min(vb.w,FIT_W*.12),ra=cw()/ch();flyTo({x:r.xy[0]-z/2,y:r.xy[1]-z/ra/2,w:z,h:z/ra});openStationPop(r)}};
   spop.querySelector(".x").onclick=closeStationPop;spop.querySelector(".star").onclick=()=>toggleFav(rec)}
@@ -69,22 +71,25 @@ const search=$("search"),sInput=$("sq"),sList=$("sres"),searchBtn=$("searchBtn")
 const normQ=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 let sHits=[],sIdx=0,searchBack=null;
 function runSearch(){const q=normQ(sInput.value);sIdx=0;
-  if(!q){sHits=[];sList.innerHTML=`<li class="sh-hint">Type a station name, like Belmont or Ogilvie</li>`;sInput.removeAttribute("aria-activedescendant");return}
+  if(!q){sHits=[];sList.innerHTML=`<li class="sh-hint">Type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}</li>`;sInput.removeAttribute("aria-activedescendant");return}
   const sc=r=>{const a=normQ(r.label),f=normQ(r.full);return a.startsWith(q)?0:f.startsWith(q)?1:(" "+f).includes(" "+q)?2:f.includes(q)?3:9};
   sHits=STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
-  sList.innerHTML=sHits.length?sHits.map((r,i)=>`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
-      +`<span class="sn">${esc(r.full)}</span><span class="sb">${ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
-    :`<li class="sh-hint">No station matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`;
+  const trains=sHits.length,found=glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...found.slice(0,8).map(s=>stopRec(s.row)));
+  const busNote=!glOn||bstops?"":bstopsErr?"Bus stops didn&rsquo;t load. Close this and try again.":"Getting bus stops…";
+  sList.innerHTML=(sHits.length?sHits.map((r,i)=>(i===trains?`<li class="sh-kick kick2" role="presentation">Bus stops</li>`:"")+`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
+      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(rtBadge).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
+    :busNote?"":`<li class="sh-hint">No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`)
+    +(more>0?`<li class="sh-hint">${more} more bus stops match. Add the cross street.</li>`:"")+(busNote?`<li class="sh-hint">${busNote}</li>`:"");
   if(sHits.length)sInput.setAttribute("aria-activedescendant","sr0");else sInput.removeAttribute("aria-activedescendant")}
 function markSearch(){[...sList.querySelectorAll("[role=option]")].forEach((li,i)=>li.setAttribute("aria-selected",String(i===sIdx)));
   sInput.setAttribute("aria-activedescendant","sr"+sIdx);const li=$("sr"+sIdx);if(li)li.scrollIntoView({block:"nearest"})}
 function pickSearch(i){const r=sHits[i];if(!r)return;closeSearch(false);closeAlerts();if(selected)closeCard();stopFollowing();
-  const z=Math.min(vb.w,FIT_W*.22),ra=cw()/ch();flyTo({x:r.xy[0]-z/2,y:r.xy[1]-z/ra/2,w:z,h:z/ra});
+  flyTo(viewOf(r,FIT_W*.22));
   setTimeout(()=>{if(spopRec!==r){openStationPop(r);spopBack=searchBtn}},reduceMotion()?0:680)}
 function openSearch(){searchBack=document.activeElement;closeAlerts();closeSndMenu();
   if(isNarrow()){search.style.left="8px";search.style.right="8px";search.style.top=(document.querySelector(".top").getBoundingClientRect().bottom+6)+"px"}
   else{const b=searchBtn.getBoundingClientRect();search.style.right="";search.style.left=Math.max(8,b.left-6)+"px";search.style.top=(b.bottom+8)+"px"}
-  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";runSearch();sInput.focus({preventScroll:true})}
+  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";runSearch();if(glOn&&!bstops)loadStops().then(()=>{if(search.classList.contains("on"))runSearch()});sInput.focus({preventScroll:true})}
 function closeSearch(refocus){if(!search.classList.contains("on"))return;search.classList.remove("on");searchBtn.setAttribute("aria-expanded","false");
   if(refocus!==false&&searchBack&&searchBack.focus)searchBack.focus({preventScroll:true})}
 searchBtn.onclick=e=>{e.stopPropagation();search.classList.contains("on")?closeSearch():openSearch()};
@@ -100,22 +105,23 @@ document.addEventListener("pointerdown",e=>{if(search.classList.contains("on")&&
 /* ---- the board ---- */
 const board=$("board"),fstrip=$("fstrip");let boardSig="";
 function closeBoardSheet(){if(document.body.classList.contains("boardsheet")){document.body.classList.remove("boardsheet");labelsDirty=true}}
-function boardRows(rec){return arrivalSections(rec,2)}
+function boardRows(rec,seen){return rec.stop?stopSections(rec,2,seen?60000:undefined):arrivalSections(rec,2)}
+const stopCard=rec=>{const r=stopSections(rec,6,30000);return r.msg?`<div class="fav none" style="padding:0;border:0">${r.msg}</div>`:r.html+aboutTimes("Minutes are CTA&rsquo;s live predictions for this stop. They cover about the next 30 minutes.")};
 let boardOpenEmpty=false;                                                  // an empty board stays tucked into the ★ until you open it
 function renderBoard(){
-  const favs=FAV.ids.map(id=>STN.get(id)).filter(Boolean),narrow=isNarrow(),min=(FAV.min||(!favs.length&&!boardOpenEmpty))&&!narrow;
+  const favs=favRecs(),narrow=isNarrow(),min=(FAV.min||(!favs.length&&!boardOpenEmpty))&&!narrow;
   document.body.classList.toggle("hasfav",favs.length>0);
   if(!board.classList.contains("fly"))board.classList.toggle("min",min);
   document.body.classList.toggle("favmin",min);
-  let src="",body;
+  let src="",body;const seen=narrow?document.body.classList.contains("boardsheet"):!min;
   if(!favs.length){const old=oldFavs();body=`<p class="bmsg">Tap or click any station on the map, then ☆ Save station. Up to ${FAV_MAX}.</p>`
     +(old.length?`<p class="bmsg"><button class="imp">Bring in ${old.length===1?"your station":"your "+old.length+" stations"} from CTABot and MetraBot</button></p>`:"")}
-  else body=favs.map(rec=>{const r=boardRows(rec);if(r.src)src=src||r.src;
-    return`<div class="fav" data-id="${esc(rec.id)}"><div class="fn"><button class="go" title="Show ${esc(rec.full)} on the map">${esc(rec.label)}</button>`
+  else body=favs.map(rec=>{const r=boardRows(rec,seen);if(r.src)src=src||r.src;
+    return`<div class="fav" data-id="${esc(rec.id)}"><div class="fn"><button class="go" title="Show ${esc(rec.full)} on the map">${esc(rec.label)}</button>${rec.stop?`<small>${rec.dir}</small>`:""}`
       +`<button class="rm" aria-label="Remove ${esc(rec.full)} from your stations" title="Remove">×</button></div>`
       +(r.html||`<div class="none">${r.msg}</div>`)+`</div>`}).join("");
   const foot=!favs.length?"":mode==="sim"?"Simulated trains, not live data.":src==="pred"?aboutTimes("Minutes are CTA's live predictions. Faded times are from the schedule: no train is reporting for them yet."):"";
-  const html=`<div class="bh"><span class="kick2">★ Your stations</span>${favs.length?`<span class="cnt">${favs.length}/${FAV_MAX}</span>`:""}`
+  const html=`<div class="bh"><span class="kick2">★ Your stations</span>${favs.length?`<span class="cnt">${savedStops.length?favs.length:favs.length+"/"+FAV_MAX}</span>`:""}`
     +(mode==="sim"?`<span class="simtag">Simulated</span>`:"")
     +`<button class="col" aria-label="${narrow?"Close your stations":"Tuck your stations into the ★ button"}" title="${narrow?"Close":"Tuck into ★"}">${narrow?"×":"▴"}</button></div>`
     +`<div class="bl">${body}</div>${foot?`<div class="bf">${foot}</div>`:""}`;
@@ -124,11 +130,10 @@ function renderBoard(){
 board.addEventListener("pointerdown",e=>e.stopPropagation());
 board.addEventListener("click",e=>{
   if(e.target.closest(".imp")){FAV.ids=oldFavs();saveFav();boardSig="";renderBoard();refit();arrivalsTick();return}   // copies only: CTABot's and MetraBot's own lists stay as they are
-  if(e.target.closest(".col")){if(isNarrow()){closeBoardSheet();return}if(!FAV.ids.length){boardOpenEmpty=false;boardSig="";renderBoard();refit();favBtn.focus({preventScroll:true});return}setBoardMin(true);return}
-  const f=e.target.closest(".fav");if(!f)return;const rec=STN.get(f.dataset.id);if(!rec)return;
+  if(e.target.closest(".col")){if(isNarrow()){closeBoardSheet();return}if(!favRecs().length){boardOpenEmpty=false;boardSig="";renderBoard();refit();favBtn.focus({preventScroll:true});return}setBoardMin(true);return}
+  const f=e.target.closest(".fav");if(!f)return;const rec=favRecs().find(r=>r.id===f.dataset.id);if(!rec)return;
   if(e.target.closest(".rm")){toggleFav(rec);return}
-  if(e.target.closest(".go")){closeBoardSheet();const z=Math.min(vb.w,FIT_W*.45),r=cw()/ch();stopFollowing();
-    flyTo({x:rec.xy[0]-z/2,y:rec.xy[1]-z/r/2,w:z,h:z/r});setTimeout(()=>openStationPop(rec),reduceMotion()?0:680)}});
+  if(e.target.closest(".go")){closeBoardSheet();stopFollowing();flyTo(viewOf(rec,FIT_W*.45));setTimeout(()=>openStationPop(rec),reduceMotion()?0:680)}});
 /* desktop: the board tucks into the ★ next to the title, and grows back out of it */
 const favBtn=$("favBtn");
 function boardAtStar(){return"scale(.86)"}   // shrink into its own top corner
@@ -145,13 +150,14 @@ function setBoardMin(min){clearTimeout(boardAnim);
     boardAnim=setTimeout(()=>{board.classList.remove("fly");refit()},350)}
 }
 favBtn.onclick=e=>{e.stopPropagation();if(isNarrow()){closeStationPop();if(selected)closeCard();document.body.classList.add("boardsheet");boardSig="";renderBoard();return}
-  if(!FAV.ids.length){boardOpenEmpty=!boardOpenEmpty;if(boardOpenEmpty&&FAV.min){FAV.min=false;saveFav()}boardSig="";renderBoard();refit();return}setBoardMin(!FAV.min)};
+  if(!favRecs().length){boardOpenEmpty=!boardOpenEmpty;if(boardOpenEmpty&&FAV.min){FAV.min=false;saveFav()}boardSig="";renderBoard();refit();return}setBoardMin(!FAV.min)};
 
 /* phone: one favorite at a time on a strip; tap for the whole board */
 let stripIdx=0,stripT=0;
-function tickStrip(){if(!isNarrow())return;const favs=FAV.ids.map(id=>STN.get(id)).filter(Boolean);if(!favs.length)return;
-  if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=upcoming(rec),nowMs=serverNow();let info="";
+function tickStrip(){if(!isNarrow())return;const favs=favRecs();if(!favs.length)return;
+  if(++stripT>=8){stripT=0;stripIdx++}const rec=favs[stripIdx%favs.length],a=rec.stop?stopTimes(rec,60000):upcoming(rec),nowMs=serverNow();let info="";
   if(mode==="sim")info="Arrival times show for live trains only";
+  else if(rec.stop){const n=(a.next||[]).find(n=>busDue(n.t));info=n?`<b>${busMins(n.t)}</b> · ${esc(n.rt)} to ${esc(n.to)}`:a.err?"Bus times aren&rsquo;t answering":a.next?"No buses on the way":"Getting bus times…"}
   else if(!a)info="Getting arrival times…";else if(a.err||metraOut(rec))info="Arrival times aren't answering";
   else{const e=a.etas[0],k=e&&(API_KEY[e.line]||METRA_KEY[e.line]);info=e&&k?`<b>${etaWhen(e,nowMs)}</b> · ${LINES[k].code} to ${esc(e.dest||"")}`:"No trains on the way"}
   const html=`<span class="s">★ ${esc(rec.label)}</span><span class="i">${info}</span>${favs.length>1?`<span class="n">${stripIdx%favs.length+1}/${favs.length}</span>`:""}`;
