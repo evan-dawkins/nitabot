@@ -1,9 +1,11 @@
-"""Builds pace/<route>.json: each Pace bus route's paths, stops and trips, from Pace's official timetable (GTFS).
+"""Builds pace/<route>.json, each Pace bus route's paths, stops and trips, and pacestops.json, every Pace stop, from
+Pace's official timetable (GTFS).
 
 The page downloads a route's file only when you look at one of its buses up close. Pace's live feed gives a trip number
 and nothing else, so where a bus is headed and which streets it follows come from here.
 Each file: stops [id, name, lat, lon, the number the live positions call it]; paths {to, dir, pts [lat, lon, ...], stops [row in stops], at [metres along]};
 trips: one line of trip numbers per path.
+pacestops.json has the same rows as busstops.json; a Pace stop's id always has a letter in it, CTA's never do.
 Run from the repo root:   python3 tools/build_pace.py [GTFS.zip]
 """
 import collections, csv, io, json, math, os, sys, tempfile, urllib.request, zipfile
@@ -79,6 +81,17 @@ def build(path):
     return out
 
 
+def every_stop(out):
+    """[id, name, direction most of its trips go, lat, lon, routes], as in busstops.json."""
+    way, routes, seen = collections.defaultdict(collections.Counter), collections.defaultdict(set), {}
+    for rt, f in out.items():
+        for p, trips in zip(f["paths"], f["trips"]):
+            for i in p["stops"][:-1] if len(p["stops"]) > 1 else p["stops"]:
+                s = f["stops"][i]; seen[s[0]] = s; way[s[0]][p["dir"]] += len(trips.split()); routes[s[0]].add(rt)
+    side = {"North": "N", "South": "S", "East": "E", "West": "W"}
+    return [[k, s[1], side.get(way[k].most_common(1)[0][0], ""), s[2], s[3], ",".join(sorted(routes[k]))] for k, s in sorted(seen.items())]
+
+
 def main():
     if len(sys.argv) > 1:
         out = build(sys.argv[1])
@@ -98,6 +111,11 @@ def main():
     for rt, f in out.items():
         with open(os.path.join(OUT, rt + ".json"), "w", encoding="utf-8") as o:
             o.write(json.dumps(f, ensure_ascii=False, separators=(",", ":")) + "\n")
+    stops = every_stop(out)
+    assert len(stops) > 8000 and all(s[0].isalnum() and not s[0].isdigit() for s in stops), f"only {len(stops)} stops, or an odd id: keeping the old list"
+    with open(OUT + "stops.json", "w", encoding="utf-8") as o:
+        o.write("[" + ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in stops) + "]\n")
+    print(f"{len(stops)} Pace stops, {os.path.getsize(OUT + 'stops.json') // 1000} KB")
     size = [os.path.getsize(os.path.join(OUT, rt + ".json")) for rt in out]
     print(f"{len(out)} Pace routes, {n} trips, {sum(size) // 1000} KB in all, the biggest {max(size) // 1000} KB")
 

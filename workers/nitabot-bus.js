@@ -5,7 +5,7 @@
 //   /buses            every CTA bus running now
 //   /pattern?pid=954  one route's path and stops
 //   /next?vid=8184    a bus's next stops      /next?stop=456  a stop's next buses
-//   /next?trip=159    a Pace bus's next stops, by its trip number
+//   /next?trip=159    a Pace bus's next stops, by its trip number      /next?pstop=352s0140  a Pace stop's next buses
 const CTA = "https://www.ctabustracker.com/bustime/api/v3/";
 const PACE = "https://tmweb.pacebus.com/TMGTFSRealTimeWebService/";
 const SITE = "https://evan-dawkins.github.io";
@@ -145,6 +145,20 @@ async function paceBuses() {
   return { buses: out };
 }
 
+// one stop on a trip: when the bus gets there, or leaves if it starts there. The reader stands at its first field; z is where it ends.
+function paceCall(r, z) {
+  const t = [0, 0], due = [0, 0];                                             // arriving, leaving
+  let stop = "", skipped = 0, n;
+  while (n = r.next(z)) {
+    if (n === 2 || n === 3) { const k = n - 2, y = r.stop; while (n = r.next(y)) { if (n === 2) t[k] = r.num() * 1000; else if (n === 4) due[k] = r.num() * 1000; else r.skip(); } }
+    else if (n === 4) stop = r.text();
+    else if (n === 5) skipped = r.num();
+    else r.skip();
+  }
+  const k = t[0] ? 0 : 1;
+  return stop && t[k] && !skipped ? { stop, t: t[k], late: !!due[k] && t[k] - due[k] >= 360000 } : null;
+}
+
 async function paceNext(trip) {
   const r = new Reader(await pace("tripupdate/TripUpdates")), out = [];
   let n;
@@ -155,23 +169,42 @@ async function paceNext(trip) {
     while (n = r.next(end)) {
       const u = r.stop;
       if (n !== 3) { r.skip(); continue; }
-      while (n = r.next(u)) {
-        const z = r.stop, t = [0, 0], due = [0, 0];                          // arriving, leaving
-        let stop = "", skipped = 0;
-        if (n !== 2) { r.skip(); continue; }
-        while (n = r.next(z)) {
-          if (n === 2 || n === 3) { const k = n - 2, y = r.stop; while (n = r.next(y)) { if (n === 2) t[k] = r.num() * 1000; else if (n === 4) due[k] = r.num() * 1000; else r.skip(); } }
-          else if (n === 4) stop = r.text();
-          else if (n === 5) skipped = r.num();
-          else r.skip();
-        }
-        const k = t[0] ? 0 : 1;
-        if (stop && t[k] && !skipped) out.push({ stop, t: t[k], late: !!due[k] && t[k] - due[k] >= 360000 });
-      }
+      while (n = r.next(u)) { if (n !== 2) { r.skip(); continue; } const c = paceCall(r, r.stop); if (c) out.push(c); }
     }
     break;
   }
   return { t: Date.now(), next: out };
+}
+
+// Every spot in the file where a stop's id is written as a field. It looks at the last byte of a possible match and
+// jumps ahead by as much as that byte allows, so most of the file is never read.
+function spots(b, id) {
+  const p = [34, id.length, ...[...id].map(c => c.charCodeAt(0))], L = p.length, jump = new Uint8Array(256).fill(L), out = [];
+  for (let k = 0; k < L - 1; k++) jump[p[k]] = L - 1 - k;
+  for (let i = L - 1; i < b.length; i += jump[b[i]]) { let k = L - 1; while (k >= 0 && b[i - L + 1 + k] === p[k]) k--; if (k < 0) out.push(i - L + 1); }
+  return out;
+}
+
+async function paceStop(id) {
+  const b = await pace("tripupdate/TripUpdates"), r = new Reader(b), at = spots(b, id), out = [];
+  let k = 0, n;
+  while (k < at.length && (n = r.next(r.end))) {
+    const end = r.stop;
+    if (n !== 2 || at[k] >= end) { r.skip(); continue; }                      // a trip that doesn't come here
+    let trip = "", rt = "", last = null;
+    while (n = r.next(end)) {
+      const u = r.stop;
+      if (n !== 3) { r.skip(); continue; }
+      while (n = r.next(u)) {
+        const z = r.stop;
+        if (n === 1) while (n = r.next(z)) { if (n === 1) trip = r.text(); else if (n === 5) rt = r.text(); else r.skip(); }
+        else if (n === 2) { last = null; if (k < at.length && at[k] < z) { const c = paceCall(r, z); if (c && c.stop === id) out.push(last = { ...c, rt, trip }); while (at[k] < z) k++; } else r.skip(); }
+        else r.skip();
+      }
+    }
+    if (last) out.splice(out.indexOf(last), 1);                               // its last stop: a bus ending here isn't one to catch
+  }
+  return { t: Date.now(), next: out.sort((a, b) => a.t - b.t).slice(0, 12) };
 }
 
 // both agencies in one answer; one that fails doesn't take the other down
@@ -191,14 +224,15 @@ export default {
     if (from && from !== SITE) return say(403, "This feed is for NITABot");
     const { pathname, searchParams } = new URL(request.url);
     const num = k => /^\d{1,6}$/.test(searchParams.get(k) || "") ? searchParams.get(k) : null;
-    const pid = num("pid"), vid = num("vid"), stop = num("stop"), trip = /^\d{1,12}$/.test(searchParams.get("trip") || "") ? searchParams.get("trip") : null;
+    const pid = num("pid"), vid = num("vid"), stop = num("stop"), trip = /^\d{1,12}$/.test(searchParams.get("trip") || "") ? searchParams.get("trip") : null, pstop = /^[A-Za-z0-9]{3,16}$/.test(searchParams.get("pstop") || "") ? searchParams.get("pstop") : null;
     const job = pathname === "/buses" ? ["/buses", 25, () => buses(request, env, ctx)]
       : pathname === "/pattern" && pid ? [`/pattern?pid=${pid}`, 6 * 3600, () => pattern(env, pid)]
       : pathname === "/next" && vid ? [`/next?vid=${vid}`, 25, () => next(env, { vid })]
       : pathname === "/next" && stop ? [`/next?stop=${stop}`, 25, () => next(env, { stpid: stop })]
+      : pathname === "/next" && pstop ? [`/next?pstop=${pstop}`, 25, () => paceStop(pstop)]
       : pathname === "/next" && trip ? [`/next?trip=${trip}`, 25, () => paceNext(trip)]
       : null;
-    if (!job && pathname !== "/all") return say(404, "Ask for /all, /buses, /pattern?pid=, /next?vid=, /next?stop= or /next?trip=");
+    if (!job && pathname !== "/all") return say(404, "Ask for /all, /buses, /pattern?pid=, /next?vid=, /next?stop=, /next?trip= or /next?pstop=");
     try {
       return new Response(await (job ? kept(request, ctx, ...job) : all(request, env, ctx)), { headers });
     } catch (e) {

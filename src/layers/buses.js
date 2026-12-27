@@ -62,7 +62,7 @@ function getPace(rt){const had=paceRts.get(rt);if(had&&(had.trips||Date.now()-ha
     const d=await res.json(),trips=new Map(),xy=d.stops.map(s=>geo(s[2],s[3]));for(const s of d.stops)r.names.set(s[0],s[1]);
     d.paths.forEach((p,i)=>{const pid=rt+"/"+i,anc=[];for(let j=0;j<p.pts.length;j+=2){const q=geo(p.pts[j],p.pts[j+1]),l=anc[anc.length-1];if(!l||q[0]!==l[0]||q[1]!==l[1])anc.push(q)}
       if(anc.length<2)return;const ac=cum(anc);
-      busPaths.set(pid,{anc,off:anc,ac,feet:ac[ac.length-1]/GP.k*1000,to:p.to,stops:p.stops.map((s,n)=>({id:"p"+d.stops[s][0],name:d.stops[s][1],xy:xy[s],pace:true,no:d.stops[s][4],at:p.at[n]}))});
+      busPaths.set(pid,{anc,off:anc,ac,feet:ac[ac.length-1]/GP.k*1000,to:p.to,stops:p.stops.map((s,n)=>({id:d.stops[s][0],name:d.stops[s][1],xy:xy[s],pace:true,no:d.stops[s][4],at:p.at[n]}))});
       for(const t of d.trips[i].split(" "))trips.set(t,pid)});
     r.trips=trips;busNews++;for(const b of buses)if(b.pace&&b.rt===rt){onTrip(b);putOnPath(b)}
     if(spopRec&&spopRec.bus)renderStationPop()})().catch(e=>{console.debug("Pace route:",e.message);throw e})}
@@ -87,7 +87,7 @@ const stopsLeft=b=>{const f=busNext.get(b.id);if(f&&f.asking)return f;
 const busBadge=b=>rtBadge(b.rt,b.pace);
 function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following===b,old=busAge(b),stops=(f.stops||[]).filter(s=>busDue(s.t));
   if(slimCard()){const s=stops[0];return`<button class="sl" aria-expanded="false" title="Show all its stops">${busBadge(b)}<span class="sm"><b>${busTo(b)}</b><span>${s?"Next: "+esc(s.name):f.err?"Stop times aren&rsquo;t answering":busOf(b)+" bus"}</span></span><strong>${s?busMins(s.t):""}</strong><span class="up" aria-hidden="true">▴</span></button><button class="x" aria-label="Stop following">×</button>`}
-  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<${b.pace?`div class="arr"`:`button class="arr" data-stop="${esc(s.stop)}" title="Show this stop's next buses"`}><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${busMins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></${b.pace?"div":"button"}>`).join("");
+  const rows=stops.slice(0,fol&&isNarrow()?99:5).map((s,i)=>`<button class="arr" data-stop="${esc(s.stop)}" title="Show this stop's next buses"><span class="to">${i?"":"Next "}${esc(s.name)}</span><span class="when"><b>${busMins(s.t)}</b>${fmtClock((s.t+busSkew)/1000)}</span></button>`).join("");
   return`<button class="x" aria-label="Close">×</button><div class="nm" id="spopName">${busTo(b)}</div><div class="ln">${busBadge(b)}<span class="atssub">${busOf(b)} bus${b.late?b.pace?" · running late, by Pace&rsquo;s times":" · CTA says it&rsquo;s running late":""}</span></div>`
     +(b.stale?`<div class="note">Position out of date: last reported ${ago(Math.floor(old/60000)*60000)}.</div>`:"")
     +`<div class="sdir">${rows||`<div class="note">${f.err?"Stop times aren&rsquo;t answering. Trying again.":f.stops?busOf(b)+" has no stop times for this bus right now.":"Getting its next stops…"}</div>`}</div>`
@@ -163,7 +163,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
         for(const p of busPaths.values())for(const s of p.stops||[]){if(got.has(s.id)||n>=9000)continue;got.add(s.id);g.attributes.position.setXY(n,...s.xy);g.attributes.v.setXYZ(n++,1,s.pace?3:1,1)}
         g.setDrawRange(0,n);g.attributes.position.needsUpdate=g.attributes.v.needsUpdate=true}
       stops.material.uniforms.o.value=ride}
-    const at=spopRec&&spopRec.stop&&spopRec.xy;if(pick.visible=!!at&&fade>.01){pick.geometry.attributes.position.setXY(0,...at);pick.geometry.attributes.position.needsUpdate=true;const u=pick.material.uniforms,e=uM.value.elements;u.o.value=fade;u.wc.value=e[3]*O[0]+e[7]*O[1]+e[15]}
+    const at=spopRec&&spopRec.stop&&spopRec.xy;if(pick.visible=!!at&&fade>.01){pick.geometry.attributes.position.setXY(0,...at);pick.geometry.attributes.position.needsUpdate=true;const u=pick.material.uniforms,e=uM.value.elements;pick.geometry.attributes.v.setY(0,spopRec.pace?3:1);pick.geometry.attributes.v.needsUpdate=true;u.o.value=fade;u.wc.value=e[3]*O[0]+e[7]*O[1]+e[15]}
     if(!shows){for(const b of buses)b.in3d=false;for(const m of[...body,...paceBody])m.count=0;return}
     const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
     dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;

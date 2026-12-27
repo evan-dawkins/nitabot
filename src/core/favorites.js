@@ -41,7 +41,7 @@ function renderStationPop(){const rec=spopRec;if(!rec)return;
     if(had)(fl||spop).focus({preventScroll:true});return}
   spop.classList.remove("slim");
   const lines=ORDER.filter(k=>rec.lines.has(k)),on=isFav(rec.id),kind=rec.stop?"stop":"station",max=rec.stop?BSTOP_MAX:FAV_MAX,full=!on&&(rec.stop?savedStops:FAV.ids).length>=max;   // CTA's full station name in the title
-  const html=`<button class="x" aria-label="Close ${kind}">×</button><div class="nm" id="spopName">${esc(rec.full)}</div><div class="ln">${rec.stop?rec.rts.map(rtBadge).join("")+`<span class="atssub">${rec.dir?rec.dir+" b":"B"}us stop</span>`:lines.map(bullet).join("")}</div>`
+  const html=`<button class="x" aria-label="Close ${kind}">×</button><div class="nm" id="spopName">${esc(rec.full)}</div><div class="ln">${rec.stop?rec.rts.map(r=>rtBadge(r,rec.pace)).join("")+`<span class="atssub">${rec.dir?rec.dir+" ":""}${rec.pace?"Pace bus":rec.dir?"bus":"Bus"} stop</span>`:lines.map(bullet).join("")}</div>`
     +(rec.stop?stopCard(rec):stationSchedule(rec,3)+xferHTML(rec))
     +`<button class="star" aria-pressed="${on}" ${full?"disabled":""}>${on?"★ Saved":"☆ Save "+kind}</button>`
     +(full?`<div class="note">You can save up to ${max} ${rec.stop?"bus stops":"stations"}. Remove one to save this.</div>`:on?`<div class="note">Click again to remove it.</div>`:"");
@@ -75,9 +75,9 @@ function runSearch(){const q=normQ(sInput.value);sIdx=0;
   const sc=r=>{const a=normQ(r.label),f=normQ(r.full);return a.startsWith(q)?0:f.startsWith(q)?1:(" "+f).includes(" "+q)?2:f.includes(q)?3:9};
   sHits=STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
   const trains=sHits.length,found=glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...found.slice(0,8).map(s=>stopRec(s.row)));
-  const busNote=!glOn||bstops?"":bstopsErr?"Bus stops didn&rsquo;t load. Close this and try again.":"Getting bus stops…";
+  const busNote=!glOn||bstops&&!bstopsErr?"":bstopsErr?`${bstops?"Some bus":"Bus"} stops didn&rsquo;t load. Close this and try again.`:"Getting bus stops…";
   sList.innerHTML=(sHits.length?sHits.map((r,i)=>(i===trains?`<li class="sh-kick kick2" role="presentation">Bus stops</li>`:"")+`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
-      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(rtBadge).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
+      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(x=>rtBadge(x,r.pace)).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
     :busNote?"":`<li class="sh-hint">No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`)
     +(more>0?`<li class="sh-hint">${more} more bus stops match. Add the cross street.</li>`:"")+(busNote?`<li class="sh-hint">${busNote}</li>`:"");
   if(sHits.length)sInput.setAttribute("aria-activedescendant","sr0");else sInput.removeAttribute("aria-activedescendant")}
@@ -89,7 +89,7 @@ function pickSearch(i){const r=sHits[i];if(!r)return;closeSearch(false);closeAle
 function openSearch(){searchBack=document.activeElement;closeAlerts();closeSndMenu();
   if(isNarrow()){search.style.left="8px";search.style.right="8px";search.style.top=(document.querySelector(".top").getBoundingClientRect().bottom+6)+"px"}
   else{const b=searchBtn.getBoundingClientRect();search.style.right="";search.style.left=Math.max(8,b.left-6)+"px";search.style.top=(b.bottom+8)+"px"}
-  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";runSearch();if(glOn&&!bstops)loadStops().then(()=>{if(search.classList.contains("on"))runSearch()});sInput.focus({preventScroll:true})}
+  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";runSearch();if(glOn)loadStops().then(()=>{if(search.classList.contains("on"))runSearch()});sInput.focus({preventScroll:true})}
 function closeSearch(refocus){if(!search.classList.contains("on"))return;search.classList.remove("on");searchBtn.setAttribute("aria-expanded","false");
   if(refocus!==false&&searchBack&&searchBack.focus)searchBack.focus({preventScroll:true})}
 searchBtn.onclick=e=>{e.stopPropagation();search.classList.contains("on")?closeSearch():openSearch()};
@@ -106,7 +106,7 @@ document.addEventListener("pointerdown",e=>{if(search.classList.contains("on")&&
 const board=$("board"),fstrip=$("fstrip");let boardSig="";
 function closeBoardSheet(){if(document.body.classList.contains("boardsheet")){document.body.classList.remove("boardsheet");labelsDirty=true}}
 function boardRows(rec,seen){return rec.stop?stopSections(rec,2,seen?60000:undefined):arrivalSections(rec,2)}
-const stopCard=rec=>{const r=stopSections(rec,6,30000);return r.msg?`<div class="fav none" style="padding:0;border:0">${r.msg}</div>`:r.html+aboutTimes("Minutes are CTA&rsquo;s live predictions for this stop. They cover about the next 30 minutes.")};
+const stopCard=rec=>{const r=stopSections(rec,6,30000);return r.msg?`<div class="fav none" style="padding:0;border:0">${r.msg}</div>`:r.html+aboutTimes(rec.pace?"Minutes are Pace&rsquo;s live predictions for this stop.":"Minutes are CTA&rsquo;s live predictions for this stop. They cover about the next 30 minutes.")};
 let boardOpenEmpty=false;                                                  // an empty board stays tucked into the ★ until you open it
 function renderBoard(){
   const favs=favRecs(),narrow=isNarrow(),min=(FAV.min||(!favs.length&&!boardOpenEmpty))&&!narrow;
@@ -158,7 +158,7 @@ let stripIdx=0,stripT=0;
 function stripTimes(rec,cap){if(mode==="sim")return{msg:"Arrival times show for live trains only"};
   const cell=(badge,to,when,pred)=>`<span class="arr${pred?" pred":""}">${badge}<span class="to">${esc(to||"")}</span><span class="when"><b>${when}</b></span></span>`;
   if(rec.stop){const f=stopTimes(rec,60000),next=(f.next||[]).filter(n=>busDue(n.t));
-    return next.length?{cells:next.slice(0,2).map(n=>cell(rtBadge(n.rt),n.to,busMins(n.t)))}:{msg:f.err?"Bus times aren&rsquo;t answering":f.next?"No buses on the way":"Getting bus times…"}}
+    return next.length?{cells:next.slice(0,2).map(n=>cell(rtBadge(n.rt,rec.pace),n.to,busMins(n.t)))}:{msg:f.err?"Bus times aren&rsquo;t answering":f.next?"No buses on the way":"Getting bus times…"}}
   if(rec.sys==="metra"&&M_DOWNTOWN.has(rec.id)){const now=serverNow()/1000,b=departuresAt(rec,now,30);if(!b)return{msg:"Getting Metra&rsquo;s timetable…"};   // a downtown terminal: its departures
     const go=b.filter(x=>!x.cx).slice(0,cap);return go.length?{cells:go.map(x=>{const m=Math.round((x.tm-now)/60);return cell(bullet(x.key),x.dest,m<=0?"Due":m+" min",!x.pred)})}:{msg:"No Metra departures in the next 3 hours"}}
   const a=upcoming(rec),nowMs=serverNow();if(!a)return{msg:"Getting arrival times…"};if(a.err||metraOut(rec))return{msg:"Arrival times aren&rsquo;t answering"};

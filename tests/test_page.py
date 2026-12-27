@@ -84,7 +84,7 @@ METRA_DOWN = {"on": False}                     # set True to make the mock Metra
 MOCK = {"metra": "ok", "cta_alerts": None, "metra_alerts": None, "follow": []}   # follow: stops for every /cta/follow
 arrival_ids = []
 hits = {}
-BUS = {"list": [], "missing": [], "down": False, "pace": [], "trip": [], "quiet": ""}       # CTA and Pace buses, as the bus Worker sends them; quiet: the one agency that isn't answering
+BUS = {"list": [], "missing": [], "down": False, "pace": [], "trip": [], "ptrips": [], "quiet": ""}       # CTA and Pace buses, as the bus Worker sends them; quiet: the one agency that isn't answering
 
 
 def mock(route):
@@ -132,9 +132,11 @@ def mock(route):
     elif path == "/pattern":           # Western Avenue, straight north
         pts = [[41.80 + i * .005, -87.6845] + ([i * 1824, str(99900 + i), f"Western & Stop {i}"] if i % 2 else []) for i in range(33)]
         body = {"pid": int(url.split("pid=")[1]), "dir": "Northbound", "feet": 58368, "detour": False, "pts": pts}
-    elif path == "/next" and "stop=" in url:
+    elif path == "/next" and "?stop=" in url:
         body = {"t": now, "next": [{"id": str(i), "rt": rt, "dir": "Northbound", "to": to, "stop": url.split("stop=")[1], "name": "Damen & Addison", "t": now + m * 60000 + 5000, "leaves": False, "late": late}
                                    for i, (rt, to, m, late) in enumerate([("50", "Clark", 14, True), ("50", "Foster", 3, False), ("X50", "Clark", 22, False)])]} if not BUS["down"] else {"error": "CTA did not answer"}
+    elif path == "/next" and "pstop=" in url:  # a Pace stop: route and trip numbers only
+        body = {"t": now, "next": [{"stop": url.split("pstop=")[1], "rt": "352", "trip": t, "t": now + i * 240000 + 5000, "late": i == 2} for i, t in enumerate(BUS["ptrips"], 1)]} if BUS["quiet"] != "Pace" else {"error": "Pace did not answer"}
     elif path == "/next" and "trip=" in url:   # a Pace bus: stop ids only, as its feed gives them
         body = {"t": now, "next": [{"stop": s, "t": now + i * 180000 + 5000, "late": True} for i, s in enumerate(BUS["trip"], 1)]}
     elif path == "/next":

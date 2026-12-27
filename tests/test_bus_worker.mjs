@@ -15,7 +15,7 @@ let paceAge, paceErr, paceN;
 const feed = list => Uint8Array.from([B(1, [B(1, "2.0"), V(3, secs(-paceAge))]), ...list].flat());
 const paceBus = i => B(2, [B(1, "e" + i), B(4, [B(1, [B(1, "1594" + i), B(3, "20261227"), B(5, "352")]), B(2, [F(1, 41.665), F(2, -87.6414), ...(i ? [F(3, 90)] : []), [4 * 8 + 1, ...Array(8).fill(9)], F(5, 13)]), V(3, 321), V(5, secs(-40)), B(7, "2427"), B(8, [B(1, "47" + i), B(2, "x")]), V(9, 1)])]);
 const call = (id, due, at, skip) => B(2, [V(1, 3), B(3, [V(2, secs(at)), V(4, secs(due))]), B(4, id), ...(skip ? [V(5, 1)] : [])]);
-const paceTrip = i => B(2, [B(1, "1594" + i), B(3, [B(1, [B(1, "1594" + i)]), call("352s1", 60, 90), call("352s2", 120, 900), call("352s3", 200, 200, true)])]);
+const paceTrip = i => B(2, [B(1, "1594" + i), B(3, [B(1, [B(1, "1594" + i), B(5, "352")]), call("352s1", 60, 90), call("352s2", 120, 900), call("352s3", 200, 200, true)])]);
 globalThis.fetch = async u => {
   if (String(u).includes("pacebus")) {
     calls.push("pace"); assert.match(String(u), /\?t=\d+$/); assert(!String(u).includes("key"));
@@ -82,6 +82,12 @@ await test("a Pace bus's next stops: only its trip, late ones marked, skipped on
   const d = await (await get("/next?trip=15941")).json(); assert.deepEqual(d.next.map(n => [n.stop, n.late]), [["352s1", false], ["352s2", true]]);
   assert.deepEqual((await (await get("/next?trip=999")).json()).next, []);
 });
+await test("a Pace stop's next buses: soonest first, not the ones ending there", async get => {
+  const d = await (await get("/next?pstop=352s1")).json(); assert.deepEqual(d.next.map(n => [n.stop, n.rt, n.trip, n.late]), [0, 1, 2].map(i => ["352s1", "352", "1594" + i, false]));
+  assert.equal((await (await get("/next?pstop=352s2")).json()).next[0].late, true);
+  for (const none of ["352s3", "352s", "352s11", "zzz9"]) assert.deepEqual((await (await get("/next?pstop=" + none)).json()).next, []);   // skipped by the bus, part of an id, longer than one, unknown
+  for (const bad of ["a", "352s1%22", "x".repeat(17)]) assert.equal((await get("/next?pstop=" + bad)).status, 404);
+});
 await test("other sites, odd input and other methods are turned away without asking CTA", async get => {
   assert.equal((await get("/buses", { origin: "https://evil.test" })).status, 403);
   for (const p of ["/", "/pattern", "/pattern?pid=1%2C2", "/next?vid=abc", "/next?trip=1%2C2", "/next?trip=x", "/pattern?pid=1234567"]) assert.equal((await get(p)).status, 404);
@@ -100,4 +106,4 @@ const cost = async path => {
   for (let i = 0; i < 25; i++) { skew += 26000; ready.forEach((_, k) => k.includes("pacebus") && ready.delete(k)); paceN = 700; await globalThis.fetch(`https://tmweb.pacebus.com/Vehicle?t=${Math.floor(Date.now() / 25000)}`); await time(kept, later); }
   Date.now = clock; return `${mid(first)} ms just started, ${mid(later)} ms once running`;
 };
-console.log(`${passed} of 11 bus Worker checks passed (pretend CTA and Pace); a fresh answer at rush hour takes, here: CTA alone ${await cost("/buses")}; both ${await cost("/all")}`);
+console.log(`${passed} of 12 bus Worker checks passed (pretend CTA and Pace); a fresh answer at rush hour takes, here: CTA alone ${await cost("/buses")}; both ${await cost("/all")}`);
