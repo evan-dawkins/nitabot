@@ -90,7 +90,8 @@ svg#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 .top > *{pointer-events:auto}
 .mark{display:flex;align-items:baseline;gap:9px}
 .mark .logo{width:24px;height:24px;flex:none;align-self:center;border-radius:6px}
-.mark b{font-size:20px;font-weight:700;letter-spacing:.005em;line-height:1.1;text-wrap:balance}   /* two even lines where one won't fit */
+.mark b{font-size:20px;font-weight:700;letter-spacing:.005em}
+.mark>span{font-size:14px;color:var(--muted)}
 .mark .slogan{font-style:italic;font-weight:600;color:var(--ink)}
 /* the ticker: in the bar's empty middle, or a thin line of its own along the bottom of it on a phone */
 #mood{flex:1 1 0;min-width:0;height:28px;margin:0 22px;overflow:hidden;position:relative;font-size:14.5px;line-height:28px;color:var(--muted);
@@ -647,8 +648,8 @@ body.ambient .lbl{fill:var(--muted)} body.ambient .lbl.t2{display:none}
 .train.grow{transition:opacity .6s} .trail.grow{transition:opacity .6s}
 button{touch-action:manipulation}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out, not shown (the train count is in the Live tooltip) */
-/* narrower desktop windows: the stamp and Live keep their place; words step aside */
-@media (max-width:860px){.mark b{font-size:16px;max-width:150px}}   /* the title takes two lines */
+/* narrower desktop windows: the stamp and Live keep their place; the tagline, then words, step aside */
+@media (min-width:761px) and (max-width:1100px){.mark>span{display:none}}
 @media (min-width:761px) and (max-width:1100px){.abtn .aw{display:none} .asof .day,.asof i:last-of-type{display:none} .ops{gap:10px}}
 @media (min-width:761px) and (max-width:1360px){#mhealth{display:none!important}}   /* the stamp's amber Metra time says it; the banner follows if it lasts */
 /* ---------- phones and narrow windows ---------- */
@@ -657,7 +658,7 @@ button{touch-action:manipulation}
   #apanel{left:8px;right:8px;width:auto;top:calc(50px + env(safe-area-inset-top,0px));max-height:64vh}
   .top{height:auto;min-height:calc(46px + env(safe-area-inset-top,0px));padding-left:calc(12px + env(safe-area-inset-left,0px));
     padding-right:calc(12px + env(safe-area-inset-right,0px));gap:10px}
-  #nextText{display:none}
+  .mark span,#nextText{display:none}
   /* phone: the data-as-of stamp moves to a quiet line over the map's bottom-left corner */
   .asof{margin-left:auto;font-size:12.5px;gap:4px}
   #mhealth{display:none!important}   /* the stamp's amber Metra time carries it here */
@@ -668,6 +669,7 @@ button{touch-action:manipulation}
   body{--bst:calc(56px + var(--fsh,0px))} body:has(.console.min){--bst:calc(46px + var(--fsh,0px))}
   body:not(.ambient) #ridecap{bottom:calc(var(--bst) + 8px + env(safe-area-inset-bottom,0px))}
   body:has(#ridecap.on) .zoom{opacity:0!important;pointer-events:none}
+  .mark b{font-size:19px}
   #helpBtn,.ibtn{width:34px;height:34px}   /* bigger targets for fingers */
   .ops{gap:11px;font-size:13px}
   .state{font-size:14px}
@@ -727,9 +729,9 @@ button{touch-action:manipulation}
   #ridecap{left:8px;right:8px;translate:0 8px;max-width:none}#ridecap.pnl.on{translate:0 0}#ridecap .rc-k{display:none}}
 @media (max-width:480px){ .mark .logo{display:none}
   #helpBtn,.ibtn{width:34px;height:34px} .state{border:0;padding:0 4px;height:28px} .abtn{height:30px}
-  .mark{gap:6px} .mark .tools{gap:4px} .ops{gap:9px} .mark b{font-size:15px;max-width:none;letter-spacing:-.01em} }
-@media (max-width:380px){ #helpBtn,.ibtn{width:31px;height:31px} .mark b{font-size:14px} .mark .tools{gap:3px} }
-@media (max-width:340px){ #helpBtn,.ibtn{width:30px;height:30px} .mark .tools{gap:3px} #styleBtn{display:none} }
+  .mark{gap:6px} .mark .tools{gap:4px} .ops{gap:9px} .mark b{font-size:17px;letter-spacing:-.01em} }
+@media (max-width:380px){ #helpBtn,.ibtn{width:31px;height:31px} .mark b{font-size:16px} .mark .tools{gap:3px} }
+@media (max-width:340px){ #helpBtn,.ibtn{width:30px;height:30px} .mark .tools{gap:3px} .mark b{font-size:15.5px} #styleBtn{display:none} }
 /* phone on its side: cards and lists dock on the left so the map stays open on the right */
 @media (max-height:500px) and (orientation:landscape){
   #card,#spop,#board,#rcard,#apanel{left:calc(8px + env(safe-area-inset-left,0px))!important;right:auto!important;width:min(340px,46vw)!important;
