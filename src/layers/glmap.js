@@ -84,7 +84,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function warmNext(){if(warming)scene.remove(warming);warming=null;if(!warm.length||chase&&chase.phase!=="rest")return;scene.add(warming=model(warm.shift()));warming.scale.setScalar(1e-6)}
   /* two-way track is one line on the map, so each train keeps to its own side of it and trains pass side by side: to the right,
      as they really run, or to the left on the Union Pacific lines */
-  function carsAt(t,s){if(t.bus)return busCar(t,s);const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
+  function carsAt(t,s){const r=t.L.routes[t.ri],{len,gap,cars}=CAR3[t.L.sys],end=r.ac[r.ac.length-1],side=t.ats?0:2*s*(/^UP/.test(t.L.api)?-1:1),out=[];
     let front=t.pose.d,ox=0,oy=0;
     if(t.ats){const half=(cars*(len+gap)-gap)*s/2,o=alongOff(r,front);ox=t.shown[0]-o[0];oy=t.shown[1]-o[1];front=Math.max(half*1.001,Math.min(end-half*1.001,front))+t.dirSign*half}   // the airport's two tracks are both real, and its trains stop at the very ends: centred on its spot, all of it on the track, and moved over while it changes tracks
     for(let i=0;i<cars;i++){const f=front-t.dirSign*i*(len+gap)*s,b=f-t.dirSign*len*s;if(b<0||b>end||f<0||f>end){out.push(null);continue}   // both ends sit on the track, so the train bends round curves
@@ -93,26 +93,35 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     return out}
   function touching(a,b){const dx=b.x-a.x,dy=b.y-a.y,c=Math.abs(a.ux*b.ux+a.uy*b.uy),n=Math.abs(a.ux*b.uy-a.uy*b.ux);   // two cars seen from above: apart if they're apart along either one's length or width
     return Math.abs(dx*a.ux+dy*a.uy)<a.l+b.l*c+b.w*n&&Math.abs(dy*a.ux-dx*a.uy)<a.w+b.l*n+b.w*c&&Math.abs(dx*b.ux+dy*b.uy)<b.l+a.l*c+a.w*n&&Math.abs(dy*b.ux-dx*b.uy)<b.w+a.l*n+a.w*c}
-  const clash=(A,B)=>A.some(a=>a&&B.some(b=>b&&touching(a,b)));
-  // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink toward their real size until there's a little room between them
-  let fitAt=0,placedAt=0,busFitAt=0;
+  const clash=(A,B,cross=true)=>A.some(a=>a&&B.some(b=>b&&(cross||Math.abs(a.ux*b.uy-a.uy*b.ux)<.5)&&touching(a,b)));   // cross: count ones going across each other too
+  // (one line crossing another does it over a bridge or in the subway, so nobody gives way there.)
+  // trains are drawn larger than life, so one close behind another, or on the line alongside, can still touch: those shrink, to about half at most, until there's a little room between them
+  // A train gives way at once but takes its size back only after 15 quiet seconds, and both slowly, so it never pulses
+  let fitAt=0,placedAt=0;
   function fitTrains(on,big){const reach=new Map(on.map(t=>[t,CAR3[t.L.sys].cars*(CAR3[t.L.sys].len+1)*big]));for(const t of on)t.fitTo=1;
     const size=t=>Math.max(MM,big*t.fitTo),near=[];on.forEach((a,i)=>{for(const b of on.slice(i+1))if(Math.hypot(a.shown[0]-b.shown[0],a.shown[1]-b.shown[1])<reach.get(a)+reach.get(b))near.push([a,b])});
     for(let again=true,n=0;again&&n<4;n++){again=false;                        // shrinking for one neighbour can bring a train up against another: look again
-      for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05))){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=MM)break;t.fitTo-=.05;again=true}}}
+      for(const[a,b]of near)while(clash(carsAt(a,size(a)*1.05),carsAt(b,size(b)*1.05),a.L===b.L)){const t=a.fitTo>=b.fitTo?a:b;if(size(t)<=Math.max(MM,big*.45))break;t.fitTo-=.05;again=true}}
+    const now=performance.now();for(const t of on){const less=t.fitHold==null||t.fitTo<=t.fitHold;if(less)t.fitUntil=now+15000;if(less||now>t.fitUntil)t.fitHold=t.fitTo}}
   const bigNow=upp=>Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);   // metres -> map units, as drawn
   const busGL=busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model});
-  const fitBuses=(on,big)=>{const now=performance.now();if(on.length&&now-busFitAt>=250){busFitAt=now;fitTrains(on,big)}};
   function placeTrains(O,upp,near){warmNext();
     const big=bigNow(upp);const now=performance.now();if(near>.01&&now-fitAt>=250){fitAt=now;fitTrains([...trains,...atsTrains].filter(t=>t.in3d&&t.pose),big)}
-    const ease=1-Math.exp((placedAt-now)/150);placedAt=now;
+    const dt=now-placedAt;placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
-      if(!t.in3d){t.fit=null;if(m)m.visible=false;continue}
+      if(!t.in3d){t.fit=t.fitHold=null;if(m)m.visible=false;continue}
       if(!m){models.set(t,m=model(t.L));scene.add(m)}m.visible=true;
-      const to=t.fitTo??1;t.fit=t.fit==null||reduceMotion()?to:t.fit+(to-t.fit)*ease;const s=Math.max(MM,big*t.fit),cars=t.cars=carsAt(t,s);
-      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)})}}
+      const to=t.fitHold;t.fit=t.fit==null||to==null||reduceMotion()?to:t.fit+(to-t.fit)*(1-Math.exp(-dt/(to<t.fit?1000:4000)));const s=Math.max(MM,big*(t.fit??1)),cars=t.cars=carsAt(t,s);
+      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)})}
+    if(now-underAt>=100){underAt=now;hideUnder(near)}}
+  /* station markers sit in #map, on top of this canvas: one a 3D train is standing over steps aside until it has passed */
+  let underAt=0;const under=new Set;
+  function hideUnder(near){const boxes=[];if(near>.5)for(const t of trains)if(t.in3d&&t.cars)for(const c of t.cars)if(c){
+        const a=scr([c.x+c.ux*c.l,c.y+c.uy*c.l]),b=scr([c.x-c.ux*c.l,c.y-c.uy*c.l]),k=(a[2]+b[2])/2*cw()/vb.w,up=c.w*2.5*Math.sin(PITCH)*k/2;boxes.push([a[0],a[1]-up,b[0]-a[0],b[1]-a[1],c.w*k*Math.cos(PITCH)+up+3])}   // seen from the camera: a car's middle line, halfway up its side, and how far it reaches either way
+    for(const rec of STATIONS){const on=boxes.length>0&&rec.inst.some(i=>{const p=scr(i.xy);return boxes.some(([x,y,dx,dy,r])=>{const u=Math.max(0,Math.min(1,((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-x-dx*u,p[1]-y-dy*u)<r})});
+      if(on!==under.has(rec)){rec.g.classList.toggle("under",on);on?under.add(rec):under.delete(rec)}}}
 
   let renderer;const cam=new THREE.Camera;
   function place(main){                                                         // sizes, fades and the camera, just before drawing
@@ -123,7 +132,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
       set(t.edge,tw+(y?2.2:1.6));set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
       const up=focusKey===t.key?90:0;t.line.renderOrder=t.at+up;if(t.stripe)t.stripe.renderOrder=t.at+up+.5}
     airport.forEach((m,i)=>{m.visible=atsAlpha>.01;m.material.uniforms.w.value=(i?2.2:5)*upp/2;m.material.uniforms.o.value=atsAlpha});
-    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),fit:fitBuses,MM,fade:1-e});
+    const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),MM,fade:1-e});
     cam.projectionMatrix.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX+O[0]*U,OY+O[1]*U,0)).multiply(new THREE.Matrix4().makeScale(U,-U,U));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   function ground(){const c=Math.cos(ROT.a),s=Math.sin(ROT.a),dx=vb.x+vb.w/2-ROT.cx,dy=vb.y+vb.h/2-ROT.cy;return[ROT.cx+dx*c+dy*s,ROT.cy-dx*s+dy*c]}   // the spot at the middle of the screen
 

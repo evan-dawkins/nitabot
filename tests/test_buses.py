@@ -132,7 +132,8 @@ def main():
         before = script_ms(); pg.click("#busBtn"); pg.wait_for_function("__cta.buses.length===1500&&__cta.busAlpha===1"); far = script_ms(); shot = pg.screenshot(path=os.path.join(T.ROOT, "tests", "out", "buses.png"))
         E(LOOK, [0, 0, 60]); pg.wait_for_timeout(800); near = script_ms(); d = E(DRAWN)
         check("1,500 buses add little work to each frame", far - before < 4 and near - before < 6 and d["n"] == 1500 and not errs, f"{before:.1f} ms a frame without, {far:.1f} zoomed out, {near:.1f} close in; {'; '.join(errs[:2])}")
-        check("no two 3D buses touch", E("()=>{const c=__cta.buses.filter(b=>b.in3d&&b.fit>.2);return c.every((a,i)=>c.slice(i+1).every(b=>!__gl.touch(a,b)||b.fit<1||a.fit<1))}")); pg.context.close()
+        check("a jog out to the curb in the route path doesn't swing the bus round", E("""()=>{const{GP,cum,busAng}=__cta,k=GP.k/1000,anc=[[0,0],[200,0],[200,9],[201,0],[400,0]].map(([x,y])=>[x*k,y*k]),r={anc,off:anc,ac:cum(anc)};
+            const a=[];for(let d=100;d<330;d+=2)a.push(Math.abs(busAng(r,d*k)));return Math.max(...a)}""") < 15); pg.context.close()
 
         T.BUS["list"] = [bus(1)]
         pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); E = pg.evaluate; pg.tap("#busBtn"); pg.wait_for_function("__cta.buses.length===1&&__cta.busAlpha===1")
