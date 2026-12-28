@@ -99,6 +99,10 @@ def main():
         E(AT, ["red", 15]); pg.wait_for_timeout(700)
         m = E(PAIR, [-1, .03]); check("trains going opposite ways pass side by side", m["both"] and not m["touch"] and m["size"] > .95, str(m))
         m = E(PAIR, [1, .045]); check("a train close behind another doesn't run into it", m["both"] and not m["touch"] and m["size"] < .95, str(m))
+        r = E("""()=>new Promise(ok=>{const t=__cta.trains.find(t=>t.L.key==='red'&&t.in3d),keep=[t.segFrom,t.segTo],i=10,rec=__cta.STATIONS.find(r=>r.inst.some(q=>q.r===t.L.routes[t.ri])&&r.id===t.L.routes[t.ri].ids[i]),v=__cta.vb;
+          v.x=rec.xy[0]-v.w/2;v.y=rec.xy[1]-v.h/2;const see=()=>+getComputedStyle(rec.shape).opacity;t.segFrom=t.segTo=i+t.dirSign*.02;
+          setTimeout(()=>{const on=see();t.segFrom=t.segTo=i-t.dirSign*.4;setTimeout(()=>{const off=see();[t.segFrom,t.segTo]=keep;ok({on,off,stop:rec.label})},1200)},1200)})""")
+        check("a station's marker steps aside under a 3D train and comes back", r["on"] < .1 and r["off"] > .9, str(r)); E(AT, ["red", 15]); pg.wait_for_timeout(700)
         E("""()=>{const t=__cta.trains.find(t=>t.in3d);window.__t=t;window.__d=t.dirSign}""")
         check("close in, the 3D train's sign is gone but can still be tapped", E("+getComputedStyle(__t.badge).opacity===0&&getComputedStyle(__t.badge.querySelector('.hit')).pointerEvents!=='none'"), E("getComputedStyle(__t.badge).opacity"))
         E("__t.dirSign=0"); pg.wait_for_timeout(400)
