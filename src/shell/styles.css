@@ -601,6 +601,7 @@ body.satmode .stateline{stroke:#fff;opacity:.75} body.satmode .stname{fill:#fff;
 .dim{opacity:.07}
 .stnhit{fill:transparent;cursor:pointer}
 .sg{transition:opacity .35s}
+.sg .stn,.sg .pill{transition:opacity .2s,fill 1.2s ease,stroke 1.2s ease}.sg.under .stn,.sg.under .pill{opacity:0}  /* a 3D train is over it */
 /* ambient: the map steps back so the trains lead. Transfer marks drop to plain station marks, labels go muted,
    and the smallest names leave. Fill and stroke only (no group opacity: see the rendering note) */
 .pill,.stn.xend,.xlink .xc,.xlink .xi,.lbl{transition:fill 1.2s ease,stroke 1.2s ease}
