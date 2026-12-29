@@ -2,7 +2,7 @@
    CTA BUSES
    Every CTA bus, from CTA's Bus Tracker through its own Worker (workers/nitabot-bus.js); the trains' Worker isn't
    involved. Off until you press Buses (B), kept in this browser, and always on during a ride. Asked for only
-   while they show. Like trains, a bus glides between two real reports and never runs ahead of them. Close in it
+   while they show. A bus glides between two real reports and, unlike a train, never runs ahead of them. Close in it
    follows its route's own streets (asked for once per route path); further out a straight line is as good.
    There can be over a thousand, so the graphics card draws them (busLayer, used by glmap.js), not #map:
    dots far out, signs with the route number closer in, 3D buses up close. The simple map has none.

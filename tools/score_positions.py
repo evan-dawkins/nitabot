@@ -29,8 +29,13 @@ def load(path):
     return out
 
 
+STOPS = json.load(open(os.path.join(ROOT, "data", "network.json")))["stations"]
+
+
 def reports(rec, keys):
-    """train id -> [(its own time, first moment it could be fetched, (lat, lon))], as the page names trains"""
+    """train id -> [(its own time, first moment it could be fetched, (lat, lon))], as the page names trains.
+    Left out: CTA reports that put a train at its next station when a later one, within 3 minutes, has it still well short
+    of that same station. That's hindsight the page doesn't have, so the page's own rule isn't what decides."""
     out = collections.defaultdict(dict)
     for feed, lines, no, when, la, lo in (("cta", "lines", "run", "predicted_at", "lat", "lon"), ("metra", "metra_lines", "vehicle_id", "updated_at", "latitude", "longitude")):
         for t, body in rec[feed]:
@@ -38,8 +43,16 @@ def reports(rec, keys):
                 for v in vs:
                     ts = float(v.get(when) or 0); ts = ts * 1000 if ts < 1e12 else ts
                     if ts and v.get(la) and v.get(lo) and (feed, api) in keys:
-                        out[f"{keys[feed, api]}:{v[no]}"].setdefault(ts, (t, (float(v[la]), float(v[lo]))))
-    return {k: [(ts, *d[ts]) for ts in sorted(d)] for k, d in out.items()}
+                        at, nx = (float(v[la]), float(v[lo])), str(v.get("next_sta_id")); q = STOPS.get(nx)
+                        out[f"{keys[feed, api]}:{v[no]}"].setdefault(ts, (t, at, nx, feet((q["lat"], q["lon"]), at) if q else 1e9))
+    kept, skipped = {}, 0
+    for k, d in out.items():
+        ts = sorted(d); rs = kept[k] = []
+        for i, a in enumerate(ts):
+            if d[a][3] < 492 and any(d[b][2] == d[a][2] and d[b][3] > 1000 for b in ts[i + 1:] if b - a < 180000):
+                skipped += 1; continue
+            rs.append((a, *d[a][:2]))
+    return kept, skipped
 
 
 def replay(rec, page):
@@ -80,8 +93,8 @@ def row(name, v, unit):
 
 
 def main(path, page="index.html"):
-    rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps = reports(rec, keys)
-    print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}")
+    rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps, skipped = reports(rec, keys)
+    print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}; {skipped} reports left out: at the next station, but a later one was still short of it")
     for sys_, on in (("cta", "CTA"), ("metra", "Metra")):
         mine = {k for (s, _), k in keys.items() if s == sys_}; err, moving, late, old, wait, glide, missing, held, n = [], [], [], [], [], [], 0, 0, 0
         polls = [a for a, _ in seen[sys_]]

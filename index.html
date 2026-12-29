@@ -814,6 +814,7 @@ button{touch-action:manipulation}
 #intro .sib a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--faint)}
 #intro .sib a:hover{border-bottom-color:var(--ink)}
 /* the new trains: a sign in the line's colour; stale and being-checked ones get the same grey and dashes as every marker */
+.latedot{display:none;fill:#F0A92E;stroke:var(--bg);stroke-width:1.5;pointer-events:none} .train.late .latedot{display:inline}
 .train .badge{display:none} body.signs .train .badge{display:inline}
 body.signs .train>.body,body.signs .train>.case,body.signs .train>.halo,body.signs .train>.glow,body.signs .train .arrow,body.signs .train .case.a{display:none!important}
 .badge .code{font-family:var(--sans);font-weight:700;pointer-events:none} .train.stale .badge .code{fill:var(--stalec)}
@@ -941,7 +942,7 @@ body.chasing .xmerry{display:none}
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introLede" hidden>
   <button class="x" aria-label="Close the guide">×</button>
   <h2 id="introTitle">Every CTA &lsquo;L&rsquo; and Metra train, on one map</h2>
-  <p class="lede" id="introLede">Each sign is a real train, drawn where it last reported.</p>
+  <p class="lede" id="introLede">Each sign is a real train, moved on from its last report.</p>
   <ul class="steps">
     <li><b>Tap a train</b> to see its stops and ride along.</li>
     <li><b>Tap a station</b> for its next trains. <b>☆</b> saves it.</li>
@@ -955,6 +956,7 @@ body.chasing .xmerry{display:none}
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M20.5 7l-5 3.6V3.4z" fill="#C60C30" stroke="var(--ink)" stroke-width="1"/><circle cx="10" cy="7" r="6" fill="#C60C30" stroke="var(--ink)" stroke-width="1.1"/><text x="10" y="9.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff">R</text></svg>Live train</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#C60C30" stroke="var(--ink)" stroke-width="1.1" stroke-dasharray="2.2 1.6"/></svg>Odd report, being checked</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="none" stroke="var(--stalec)" stroke-width="1.5"/></svg>Out of date</span>
+    <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="4" fill="#F0A92E" stroke="var(--bg)" stroke-width="1.5"/></svg>Running late</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1.5" y="1" width="19" height="12" rx="3.4" fill="var(--bus)"/><text x="11" y="9.8" text-anchor="middle" font-size="8" font-weight="700" fill="var(--busink)">22</text></svg>CTA bus</span>
   </div>
   </details>
@@ -973,7 +975,7 @@ body.chasing .xmerry{display:none}
 </div>
 <div id="welcome" role="dialog" aria-modal="false" aria-labelledby="welTitle" aria-describedby="welLede" hidden>
   <h2 id="welTitle">Every CTA &lsquo;L&rsquo; and Metra train, live</h2>
-  <p id="welLede">Each sign is a real train, drawn where it last reported.</p>
+  <p id="welLede">Each sign is a real train, moved on from its last report.</p>
   <div class="wbtns"><button class="go">Start watching</button><button class="tour">Show me around</button></div>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA.</p>
 </div>
@@ -1875,9 +1877,9 @@ function setFocus(key){
 
 /* =====================================================================
    TRAINS — real reported positions decide WHERE (CTA's come from its signal system, not GPS);
-   interpolation only decides HOW the marker gets there. It eases from where it was drawn to the newest
-   real fix over the real gap between fixes and stops there. It never
-   runs ahead of the data. Direction comes only from two real fixes.
+   a report is already 15-45 s old when it arrives, so the marker moves on from it (setAhead, below): at most to the
+   next station, at most a minute, then it waits. A train with no sure direction only glides between reports.
+   Direction comes only from two real fixes or the agency's own next station.
    ===================================================================== */
 const POLL=30000,STALE_AFTER=150000,DROP_AFTER=240000,FETCH_TIMEOUT=15000;
 let trains=[],live=new Map(),clockOffset=0,lastOkAt=0,lastFeedAt=0,everLoaded=false,fails=0,inflight=false,nextPollAt=0,pollTimer=0,lastError="";
@@ -1922,7 +1924,30 @@ function glidePlan(t){
     legs.push({s0:p0,s1:p1,t0:tt,dur,f:st0&&st1?easeBoth:st0?easeIn:st1?easeOut:u=>u});tt+=dur;
     if(i<pts.length-1||end){legs.push({s0:p1,s1:p1,t0:tt,dur:dw,stop:true});tt+=dw}}
   return t.plan=legs}
+/* A report is 15 to 45 s old when it gets here, so the marker doesn't wait at it: it moves on from there at a pace its own
+   data supports, to where the train should be by now. CTA: the pace that reaches its next station when CTA predicts.
+   Metra: the speed between its own last reports. Never past the next station, never on for more than AHEAD after the
+   report's own time, and not at all if CTA says it's delayed or it reported the same spot twice. */
+const AHEAD=60000,CATCH=5000,WAIT_M=150;                                     // the marker gets back in step over CATCH, or longer if it's far off; one that got up to WAIT_M too far waits instead of backing up
+const MPU=()=>1000/GP.k;                                                    // metres in a map unit
+function nextStopD(r,d,dir,id){let best=null,near=null;                       // how far along the route its next station is
+  r.ds.forEach((x,k)=>{const f=(x-d)*dir;if(f<-.3)return;if(r.ids[k]===id&&(best==null||f<(best-d)*dir))best=x;if(f>.3&&(near==null||f<(near-d)*dir))near=x});
+  return best??near}
+function setAhead(t,v,now){const r=t.L.routes[t.ri],d=trackD(r,t.segTo),dir=t.dirSign,fix=t.acc.fix,metra=t.L.sys==="metra";t.ahead=null;
+  const h=(t.reps||[]).filter(q=>q.ri===t.ri&&fix-q.fix<180000&&(!dir||(d-q.d)*dir>=-.5));t.reps=[...h,{ri:t.ri,fix,d}].slice(-6);
+  if(mode==="sim"||!dir)return;                                              // no direction: it glides between reports
+  const stop=nextStopD(r,d,dir,v.next_sta_id),room=stop==null?0:Math.max(0,(stop-d)*dir),last=h[h.length-1];let pace=0;
+  if(!v.delayed||metra){const from=h.filter(q=>fix-q.fix<=75000)[0]||last,own=from&&fix>from.fix?Math.abs(d-from.d)/(fix-from.fix):0;
+    const arr=+v.arrives_at,byTime=arr>fix+1000&&v.next_sta_id?room/(arr-fix):null;
+    pace=metra?own:byTime??own;
+    if(last&&Math.abs(d-last.d)*MPU()<30)pace=0;                               // the same spot twice: standing still
+    pace=Math.min(pace,VMAX[t.L.sys]/MPU()/1000)}
+  t.ahead={d,dir,pace,room,age:Math.max(0,serverNow()-fix),off:0};t.ahead.off=trackD(r,t.segFrom)-aheadD(t.ahead,0);t.ahead.catch=Math.max(CATCH,Math.abs(t.ahead.off)*MPU()/.1)}   // about 100 m/s at most, on average
+const aheadD=(a,e)=>a.d+a.dir*Math.min(a.room,a.pace*Math.min(AHEAD,a.age+e));
 function curS(t,now){const e=now-t.segT0;t.dwell=false;
+  if(t.ahead){const a=t.ahead,r=t.L.routes[t.ri],to=aheadD(a,Math.max(0,e)),k=Math.min(1,Math.max(0,e)/a.catch),over=a.off*a.dir;
+    if(over>0&&over*MPU()<WAIT_M){const at=aheadD(a,0)+a.off;return sAtD(r,(at-to)*a.dir>0?at:to)}
+    return sAtD(r,to+a.off*(1-easeBoth(k)))}
   if(e>=t.segDur||Math.abs(t.segTo-t.segFrom)<1e-4)return t.segTo;if(e<=0)return t.segFrom;
   for(const l of glidePlan(t)){if(e<l.t0+l.dur||l===t.plan[t.plan.length-1]){if(l.stop){t.dwell=true;return l.s0}
       const u=l.dur>0?Math.max(0,Math.min(1,(e-l.t0)/l.dur)):1;return l.s0+(l.s1-l.s0)*l.f(u)}}
@@ -1954,6 +1979,7 @@ function makeTrainVisual(L){
   const nose=el("path",{class:"body nose",d:"M8.5,0L.5,5.2L.5,-5.2Z",fill:L.color},badge);
   for(const c of["case","body"])el("rect",{class:c,x:-w/2,y:-h/2,width:w,height:h,rx:METRA?4:10,fill:L.color},badge);
   el("text",{class:"code",y:.5,"text-anchor":"middle","dominant-baseline":"central",fill:inkOn(L.color),"font-size":METRA?10:12.5},badge).textContent=METRA?L.code:SIGN[L.key];
+  el("circle",{class:"latedot",cx:w/2,cy:-h/2,r:4},g);                                  // shows only when the agency says it's late; outside the sign, so it stays over the 3D train
   // trail: a soft band in the line's colour with a bright core, both fading out behind the train
   const tg=el("g",{class:"trail"},trailParent(L)),uid="tr"+(++trailUid);
   const mkGrad=(id,col,a)=>{const gr=el("linearGradient",{id,gradientUnits:"userSpaceOnUse"},tg);
@@ -2028,6 +2054,7 @@ function nearRoute(r,lat,lon){const g=geo(lat,lon),A=r.anc;let mn=Infinity;
 // a change of branch is believable when either report sits on track both branches use
 function branchOk(L,a,b){if(a.ri===b.ri)return true;return nearRoute(L.routes[b.ri],a.lat,a.lon)||nearRoute(L.routes[a.ri],b.lat,b.lon)}
 function suspicious(L,a,b){if(!reachable(L,a,b))return"jump";if(!branchOk(L,a,b))return"branch";return""}
+const atStop=(v,lat,lon)=>{const q=STOPS[v.next_sta_id];return!!q&&mDist({lat,lon},q)<150};
 // data.lines: line api name -> reports shaped like CTA's (Metra's are turned into this shape by systems/metra/feed.js)
 function ingest(data,keys=CTA_ORDER){
   const ml=data.lines||{};const seenAll=new Set();let bad=0;
@@ -2052,7 +2079,7 @@ function ingest(data,keys=CTA_ORDER){
             setTimeout(()=>{for(const q of[vis.g,vis.trail.g])q.classList.remove("grow")},700)}))}
         t={id,L,ri:loc.ri,segFrom:loc.s,segTo:loc.s,segT0:now,segDur:1,lastObsS:loc.s,dirSign:hint,
            updated:fix,lastSeen:Date.now(),stale:false,shown:[p.x,p.y],ang:0,a11y:"",raw:obs,acc:obs,pend:null,held:false,...vis};
-        t.run=runLabel(v);t.cta=v;POSDIAG.accepted++;
+        t.run=runLabel(v);t.cta=v;POSDIAG.accepted++;setAhead(t,v,now);if(t.ahead)t.ahead.off=0;              // a new train starts where it should be by now
         bindTrain(t);applyTrainClass(t);trains.push(t);live.set(id,t);
         continue}
       t.run=runLabel(v);t.lastSeen=Date.now();t.raw=obs;
@@ -2060,6 +2087,9 @@ function ingest(data,keys=CTA_ORDER){
       if(fix<t.acc.fix){POSDIAG.old++;pdLog(t,"older than trusted",obs);continue}
       if(fix===t.acc.fix){if(mDist(obs,t.acc)>1){POSDIAG.dup++;pdLog(t,"same time, other place",obs)}t.cta=v;continue}
       if(t.pend&&fix<=t.pend.fix)continue;                                  // a repeat of the report being checked
+      // CTA now and then lists a train at its next station while it's still minutes away, and back on its track a report later.
+      // Its arrivals are whole minutes, never under one, so "one minute" can be a train pulling in: only two or more count. Two minutes of this and it's believed
+      if(L.sys==="cta"&&+v.arrives_at-fix>90000&&fix-t.updated<120000&&atStop(v,lat,lon)&&mDist(obs,t.acc)>600){POSDIAG.early=(POSDIAG.early||0)+1;pdLog(t,"at its next station early",obs);continue}
       let why=suspicious(L,t.acc,obs),corroborated=false;
       if(why){
         if(t.pend&&!suspicious(L,t.pend,obs)){corroborated=true;POSDIAG.confirmed++;pdLog(t,"confirmed "+t.pend.why,obs)}   // it carries on from the held report: real
@@ -2093,6 +2123,7 @@ function ingest(data,keys=CTA_ORDER){
       t.lastObsS=loc.s;t.segTo=loc.s;t.segT0=now;t.segDur=gap;t.updated=fix;t.acc=obs;POSDIAG.accepted++;
       if(moved)pingTrain(t);
       if(hint)t.dirSign=hint;                                               // CTA's own next station settles the direction
+      setAhead(t,v,now);
     }
   }
   for(const t of[...trains])if(keys.includes(t.L.key)&&!seenAll.has(t.id)&&Date.now()-t.lastSeen>DROP_AFTER)removeTrain(t,true);
@@ -3119,7 +3150,7 @@ const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
 function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(t.bus||!focusKey||t.L.key===focusKey)}
 function pickChaseTrain(){const c=trains.filter(chaseOk);if(!c.length)return null;
-  const moving=c.filter(t=>Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
+  const moving=c.filter(t=>t.ahead?t.ahead.pace>0||t.reps.length<2:Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
   return pool[Math.floor(Math.random()*pool.length)]}
 const headingOf=t=>-Math.PI/2-t.rot*Math.PI/180;                     // the world turn that points this train up the screen
 // a heading along the map (radians) -> how it points on screen (degrees), with the ride's turn and tilt
@@ -3618,7 +3649,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,text
    CTA BUSES
    Every CTA bus, from CTA's Bus Tracker through its own Worker (workers/nitabot-bus.js); the trains' Worker isn't
    involved. Off until you press Buses (B), kept in this browser, and always on during a ride. Asked for only
-   while they show. Like trains, a bus glides between two real reports and never runs ahead of them. Close in it
+   while they show. A bus glides between two real reports and, unlike a train, never runs ahead of them. Close in it
    follows its route's own streets (asked for once per route path); further out a straight line is as good.
    There can be over a thousand, so the graphics card draws them (busLayer, used by glmap.js), not #map:
    dots far out, signs with the route number closer in, 3D buses up close. The simple map has none.
@@ -4164,9 +4195,10 @@ function frame(now){
     if(hide!==!!t.hidden){t.hidden=hide;t.g.style.display=hide?"none":"";t.trail.g.style.display=hide?"none":"";if(hide&&selected===t)closeCard()}
     if(t.hidden)continue;
     t.pose=p;
-    const known=t.dirSign!==0;
+    const known=t.dirSign!==0,late=!!(t.cta&&t.cta.delayed)&&!t.stale;
+    if(t.late!==late){t.late=late;t.g.classList.toggle("late",late)}
     if(t.known!==known){t.known=known;t.arrow.style.display=known?"":"none";t.dot.style.display=known?"none":"";t.g.classList.toggle("known",known)}
-    const a=`${t.L.name} train${trainLabel(t)?", "+trainLabel(t).toLowerCase():""}, ${dirText(t)}${t.stale?", position out of date":t.held?", position being checked":""}`;
+    const a=`${t.L.name} train${trainLabel(t)?", "+trainLabel(t).toLowerCase():""}, ${dirText(t)}${t.stale?", position out of date":t.held?", position being checked":""}${late?", running late":""}`;
     if(a!==t.a11y){t.a11y=a;t.g.firstChild.textContent=a}
   }
   radarFrame(now);fadeCTA();                                                 // cheap: returns at once unless the fade changed
