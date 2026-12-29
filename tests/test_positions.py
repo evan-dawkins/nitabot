@@ -205,6 +205,15 @@ def main():
         r = E(f"__ah('red',0,[[5.2,{n - 30000},{{next:6,arr:{n + 30000}}}],[5.58,{n - 1000},{{next:6,arr:{n + 90000}}}]])")["at"]
         check("a little too far on: it waits, never backs up", all(b >= a - .001 for a, b in zip(r, r[1:])), str(r))
 
+        # 18. stations: it slows into them, and stops at one it left while we waited for the report
+        r = E(f"""()=>{{__ah('red',0,[[5.1,{n - 10000},{{next:6,arr:{n + 40000}}}]]);const n=performance.now(),d=x=>__cta.curS(__at,n+x*1000);return[10,12,37,39,45].map(d)}}""")
+        check("slows down into its next station and stops there", 0 < r[3] - r[2] < (r[1] - r[0]) * .5 and abs(r[4] - 6) < .001, str(r))
+        n = int(time.time() * 1000)
+        STOPS = f"""([key,s0,s1])=>{{__ah(key,0,[[s0,{n - 60000},{{next:6,delayed:1}}],[s1,{n - 1000},{{next:7,arr:{n + 59000}}}]]),n=performance.now(),a=[];
+          for(let x=0;x<40000;x+=250)a.push(__cta.curS(__at,n+x));return{{still:a.filter(s=>Math.abs(s-6)<.001).length/4,end:a[a.length-1],back:a.some((s,i)=>i&&s<a[i-1]-.001)}}}}"""
+        r = E(STOPS, ["red", 5.6, 6.5]); check("catching up past a station: a short stop there, then on, never backwards", 4 <= r["still"] <= 7 and r["end"] > 6.5 and not r["back"], str(r))
+        r = E(STOPS, ["upn", 5.9, 6.1]); check("Metra: no made-up stop, express trains skip stations", r["still"] < 1 and r["end"] > 6.1, str(r))
+
         diag = E("__cta.posDiag()")
         check("diagnostics count held, confirmed, dropped and contradicted reports", diag["held"] >= 5 and diag["confirmed"] >= 3 and diag["blips"] >= 2 and diag["replaced"] >= 2,
               json.dumps({k: diag[k] for k in ("accepted", "held", "confirmed", "blips", "replaced", "old", "dup", "offtrack")}))

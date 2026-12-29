@@ -1943,12 +1943,21 @@ function setAhead(t,v,now){const r=t.L.routes[t.ri],d=trackD(r,t.segTo),dir=t.di
     pace=metra?own:byTime??own;
     if(last&&Math.abs(d-last.d)*MPU()<30)pace=0;                               // the same spot twice: standing still
     pace=Math.min(pace,VMAX[t.L.sys]/MPU()/1000)}
-  t.ahead={d,dir,pace,room,age:Math.max(0,serverNow()-fix),off:0};t.ahead.off=trackD(r,t.segFrom)-aheadD(t.ahead,0);t.ahead.catch=Math.max(CATCH,Math.abs(t.ahead.off)*MPU()/.1)}   // about 100 m/s at most, on average
-const aheadD=(a,e)=>a.d+a.dir*Math.min(a.room,a.pace*Math.min(AHEAD,a.age+e));
-function curS(t,now){const e=now-t.segT0;t.dwell=false;
-  if(t.ahead){const a=t.ahead,r=t.L.routes[t.ri],to=aheadD(a,Math.max(0,e)),k=Math.min(1,Math.max(0,e)/a.catch),over=a.off*a.dir;
+  t.ahead={d,dir,pace,room,age:Math.max(0,serverNow()-fix),off:0};
+  t.ahead.off=trackD(r,t.segFrom)-aheadD(t.ahead,0);t.ahead.catch=Math.max(CATCH,Math.abs(t.ahead.off)*MPU()/.1);
+  if(!metra&&t.ahead.off*dir<0){const a=t.ahead,at=aheadD(a,0);a.from=trackD(r,t.segFrom);
+    for(const x of r.ds)if((x-a.from)*dir>.6&&(at-x)*dir>.6&&(a.via==null||(x-a.via)*dir>0))a.via=x;      // it left this station while we waited for the report: a short stop there on the way (Metra's express trains skip stations, so not for Metra)
+    if(a.via!=null)a.t1=Math.max(3000,Math.abs(a.via-a.from)*MPU()/.1)}}   // about 100 m/s at most, on average
+const BRAKE=8000,PASS=5000;                                                  // slows into its next station over BRAKE; a stop made while catching up lasts PASS
+function aheadD(a,e){const x=Math.min(AHEAD,a.age+e),ta=a.pace?a.room/a.pace:1/0;
+  if(!a.pace)return a.d;if(x>=ta)return a.d+a.dir*a.room;if(ta>AHEAD)return a.d+a.dir*a.pace*x;
+  const b=Math.min(BRAKE,ta/2),v=a.room/(ta-b/2),l=ta-x;return a.d+a.dir*(a.room-(l<b?v*l*l/2/b:v*(l-b/2)))}   // same arrival time: a little faster, then braking
+function curS(t,now){const e=Math.max(0,now-t.segT0);t.dwell=false;
+  if(t.ahead){const a=t.ahead,r=t.L.routes[t.ri],to=aheadD(a,e),over=a.off*a.dir;
     if(over>0&&over*MPU()<WAIT_M){const at=aheadD(a,0)+a.off;return sAtD(r,(at-to)*a.dir>0?at:to)}
-    return sAtD(r,to+a.off*(1-easeBoth(k)))}
+    let from=to+a.off,k=e/a.catch;
+    if(a.via!=null){if(e<a.t1)return sAtD(r,a.from+(a.via-a.from)*easeBoth(e/a.t1));if(e<a.t1+PASS)return sAtD(r,a.via);from=a.via;k=(e-a.t1-PASS)/a.catch}
+    return sAtD(r,to+(from-to)*(1-easeBoth(Math.min(1,k))))}
   if(e>=t.segDur||Math.abs(t.segTo-t.segFrom)<1e-4)return t.segTo;if(e<=0)return t.segFrom;
   for(const l of glidePlan(t)){if(e<l.t0+l.dur||l===t.plan[t.plan.length-1]){if(l.stop){t.dwell=true;return l.s0}
       const u=l.dur>0?Math.max(0,Math.min(1,(e-l.t0)/l.dur)):1;return l.s0+(l.s1-l.s0)*l.f(u)}}
