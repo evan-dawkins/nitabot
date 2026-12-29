@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STEP = 1000                                                                   # ms of the recording between looks at the map
 LOOK = """()=>__cta.trains.map(t=>{const r=t.L.routes[t.ri],ds=r.ds,d=t.pose?t.pose.d:0;let i=1;while(i<ds.length-1&&ds[i]<d)i++;
-  const s=i-1+(d-ds[i-1])/((ds[i]-ds[i-1])||1);return[t.id,...__cta.llAt(t.L.key,t.ri,s),t.hidden?1:0,t.held?1:0,t.stale?1:0]})"""
+  const s=i-1+(d-ds[i-1])/((ds[i]-ds[i-1])||1);return[t.id,...__cta.llAt(t.L.key,t.ri,s),t.hidden?1:0,t.held?1:0,t.stale?1:0,s,...__cta.llAt(t.L.key,t.ri,Math.round(s)),t.ri]})"""
 
 
 def feet(a, b):
@@ -92,6 +92,26 @@ def row(name, v, unit):
     print(f"  {name:44} typical {statistics.median(v):6,.0f} {unit}   9 in 10 under {q(.9):7,.0f}   99 in 100 under {q(.99):7,.0f}" if v else f"  {name:44} none")
 
 
+def pauses(looks, mine):
+    """for every station a drawn train went through: how many seconds it stood still there"""
+    out, was = [], {}                                                        # train -> [route, station, seconds still, last place, side it came from]
+    for t, trains in looks[120:]:
+        for id_, q in trains.items():
+            if id_.split(":")[0] not in mine or q[2]:
+                continue
+            k, ri, w = round(q[5]), q[8], was.get(id_)
+            if not w or w[0] != ri:
+                was[id_] = [ri, k, 0, q, None]; continue
+            if k != w[1]:
+                if abs(k - w[1]) == 1 and w[4] == (k > w[1]):                   # in from one side, out the other
+                    out.append(w[2])
+                w[4] = (k > w[1]) if abs(k - w[1]) == 1 else None; w[1], w[2] = k, 0
+            elif feet(q, q[6:8]) < 120 and feet(q, w[3]) < 3:
+                w[2] += STEP / 1000
+            w[3] = q
+    return out
+
+
 def main(path, page="index.html"):
     rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps, skipped = reports(rec, keys)
     print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}; {skipped} reports left out: at the next station, but a later one was still short of it")
@@ -123,6 +143,8 @@ def main(path, page="index.html"):
         print(f"\n{on}: {n} reports"); row("off by, every report", err, "ft"); row("off by, trains on the move", moving, "ft")
         row("the map gets there this much later", late, "s "); row("  of that, the report was already this old", old, "s "); row("  then waited for the page to ask", wait, "s "); row("  then the glide", glide, "s ")
         drawn = [set(k for k in l[1] if k.split(":")[0] in mine and not l[1][k][2]) for l in looks[120:]]
+        stops = pauses(looks, mine); long = sum(x >= 5 for x in stops)
+        print(f"  stations gone through: {len(stops)}; stopped there for 5 s or more: {100 * long / max(1, len(stops)):.0f}%"); row("  how long those stops were", [x for x in stops if x >= 5], "s ")
         print(f"  not on the map at that moment: {missing} of {n}; waiting on an odd report: {held}; trains drawn at once: {statistics.median([len(d) for d in drawn] or [0]):.0f}")
 
 
