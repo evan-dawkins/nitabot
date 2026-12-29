@@ -29,6 +29,15 @@ def load(path):
     return out
 
 
+STOPS = json.load(open(os.path.join(ROOT, "data", "network.json")))["stations"]
+
+
+def placeholder(v, ts, at):
+    """CTA lists some trains at their next station while still predicting them minutes away: not where the train is"""
+    q = STOPS.get(str(v.get("next_sta_id"))); arr = float(v.get("arrives_at") or 0)
+    return bool(q) and arr - ts > 45000 and feet((q["lat"], q["lon"]), at) < 492
+
+
 def reports(rec, keys):
     """train id -> [(its own time, first moment it could be fetched, (lat, lon))], as the page names trains"""
     out = collections.defaultdict(dict)
@@ -38,8 +47,16 @@ def reports(rec, keys):
                 for v in vs:
                     ts = float(v.get(when) or 0); ts = ts * 1000 if ts < 1e12 else ts
                     if ts and v.get(la) and v.get(lo) and (feed, api) in keys:
-                        out[f"{keys[feed, api]}:{v[no]}"].setdefault(ts, (t, (float(v[la]), float(v[lo]))))
-    return {k: [(ts, *d[ts]) for ts in sorted(d)] for k, d in out.items()}
+                        out[f"{keys[feed, api]}:{v[no]}"].setdefault(ts, (t, (float(v[la]), float(v[lo])), placeholder(v, ts, (float(v[la]), float(v[lo])))))
+    kept, skipped = {}, 0
+    for k, d in out.items():
+        rs = kept[k] = []
+        for ts in sorted(d):
+            first, at, early = d[ts]
+            if early and rs and feet(rs[-1][2], at) > 1969:
+                skipped += 1; continue
+            rs.append((ts, first, at))
+    return kept, skipped
 
 
 def replay(rec, page):
@@ -80,8 +97,8 @@ def row(name, v, unit):
 
 
 def main(path, page="index.html"):
-    rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps = reports(rec, keys)
-    print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}")
+    rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps, skipped = reports(rec, keys)
+    print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}; {skipped} reports left out: CTA had the train at its next station minutes early")
     for sys_, on in (("cta", "CTA"), ("metra", "Metra")):
         mine = {k for (s, _), k in keys.items() if s == sys_}; err, moving, late, old, wait, glide, missing, held, n = [], [], [], [], [], [], 0, 0, 0
         polls = [a for a, _ in seen[sys_]]

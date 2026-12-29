@@ -44,7 +44,8 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 
 ## Good to know
 
-- Positions update about every 30 seconds. Trains and buses glide between real reports and never run ahead of the data.
+- Positions update about every 30 seconds, and each report is already a little old when it arrives. So a train keeps moving from its last report, at the pace its own data supports: never past its next station, and never for more than a minute. Then it waits for the next report. Buses only glide between real reports.
+- A small amber dot on a train means CTA or Metra says it's running late. Tap the train to see more.
 - A grey train or bus hasn't reported in a few minutes.
 - If Metra's data stops, a banner says so. The 'L' keeps working on its own.
 - 3D trains all have the same number of cars. That's for looks: the feeds don't say how long a train is.

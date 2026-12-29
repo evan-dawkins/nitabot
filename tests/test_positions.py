@@ -178,6 +178,29 @@ def main():
         check("the second unit goes once its trip has ended, or when it shares the trip", a["vehicle_id"] in got and not {"REAR", "SAME"} & got, str(got))
         check("a train that finished its trip on its own stays", "ENDED" in got and "BESIDE" in got, str(got))
 
+        # 17. between reports a train moves on at the pace its own data supports, within limits
+        E("""()=>{window.__ah=(key,ri,reps)=>{const run='A'+Math.random().toString(36).slice(2,7),d={lines:{}},L=__cta.LINES[key];
+          for(const[s,fix,o]of reps){const[lat,lon]=__cta.llAt(key,ri,s);d.lines[L.api]=[{run,lat,lon,predicted_at:fix,next_sta_id:L.routes[ri].st[o.next],arrives_at:o.arr,delayed:!!o.delayed,dest:'Test'}];__cta.ingest(d,[key])}
+          const t=__cta.trains.find(t=>t.id===key+':'+run),n=performance.now();return{at:[0,10,20,40,90,200].map(x=>+__cta.curS(t,n+x*1000).toFixed(3)),pace:t.ahead&&t.ahead.pace,log:t.log||[],lastObs:t.lastObsS,off:t.ahead&&t.ahead.off,el:(window.__at=t,1)}}}""")
+        n = int(time.time() * 1000)
+        r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 20000}}}]])")["at"]
+        check("moves on toward its next station and gets there when CTA says", r[0] > 5.5 and r[0] < r[1] and abs(r[2] - 6) < .1 and r[3] == 6, str(r))
+        check("never past its next station", max(r) < 6.001, str(r))
+        r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 180000}}}]])")["at"]
+        check("never on for more than a minute after its report", r[2] < r[3] and r[5] - r[3] < .01 and r[5] < 5.5, str(r))
+        r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 20000},delayed:1}}]])")["at"]
+        check("CTA says it's delayed: it stays where it reported", max(r) - min(r) < .001 and abs(r[0] - 5.2) < .02, str(r))
+        pg.wait_for_timeout(200)
+        check("and shows the amber late dot, on its label too", E("getComputedStyle(__at.g.querySelector('.latedot')).display!=='none'&&/running late/.test(__at.a11y)") and E("__cta.trains.filter(t=>!(t.cta&&t.cta.delayed)).every(t=>getComputedStyle(t.g.querySelector('.latedot')).display==='none')"))
+        r = E(f"__ah('red',0,[[5.2,{n - 50000},{{next:6,arr:{n + 20000}}}],[5.2,{n - 20000},{{next:6,arr:{n + 20000}}}]])")
+        check("the same spot twice: it stays there", r["pace"] == 0 and abs(r["at"][5] - 5.2) < .02, str(r["at"]))
+        r = E(f"__ah('red',0,[[5.2,{n - 50000},{{next:9,arr:{n + 200000}}}],[9,{n - 20000},{{next:9,arr:{n + 200000}}}]])")
+        check("listed at its next station minutes early: that report is ignored", abs(r["lastObs"] - 5.2) < .05 and "early" in " ".join(r["log"]), str(r["log"]))
+        r = E(f"__ah('upn',0,[[6,{n - 50000},{{next:7}}],[6.3,{n - 20000},{{next:7}}]])")["at"]
+        check("Metra moves on at its own speed, not past its next station", r[3] > r[1] > 6.3 and max(r) < 7.001, str(r))
+        r = E(f"__ah('red',0,[[5.2,{n - 30000},{{next:6,arr:{n + 30000}}}],[5.58,{n - 1000},{{next:6,arr:{n + 90000}}}]])")["at"]
+        check("a little too far on: it waits, never backs up", all(b >= a - .001 for a, b in zip(r, r[1:])), str(r))
+
         diag = E("__cta.posDiag()")
         check("diagnostics count held, confirmed, dropped and contradicted reports", diag["held"] >= 5 and diag["confirmed"] >= 3 and diag["blips"] >= 2 and diag["replaced"] >= 2,
               json.dumps({k: diag[k] for k in ("accepted", "held", "confirmed", "blips", "replaced", "old", "dup", "offtrack")}))
