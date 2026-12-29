@@ -48,9 +48,10 @@ function frame(now){
     if(hide!==!!t.hidden){t.hidden=hide;t.g.style.display=hide?"none":"";t.trail.g.style.display=hide?"none":"";if(hide&&selected===t)closeCard()}
     if(t.hidden)continue;
     t.pose=p;
-    const known=t.dirSign!==0;
+    const known=t.dirSign!==0,late=!!(t.cta&&t.cta.delayed)&&!t.stale;
+    if(t.late!==late){t.late=late;t.g.classList.toggle("late",late)}
     if(t.known!==known){t.known=known;t.arrow.style.display=known?"":"none";t.dot.style.display=known?"none":"";t.g.classList.toggle("known",known)}
-    const a=`${t.L.name} train${trainLabel(t)?", "+trainLabel(t).toLowerCase():""}, ${dirText(t)}${t.stale?", position out of date":t.held?", position being checked":""}`;
+    const a=`${t.L.name} train${trainLabel(t)?", "+trainLabel(t).toLowerCase():""}, ${dirText(t)}${t.stale?", position out of date":t.held?", position being checked":""}${late?", running late":""}`;
     if(a!==t.a11y){t.a11y=a;t.g.firstChild.textContent=a}
   }
   radarFrame(now);fadeCTA();                                                 // cheap: returns at once unless the fade changed
