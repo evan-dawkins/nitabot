@@ -196,6 +196,10 @@ def main():
         check("the same spot twice: it stays there", r["pace"] == 0 and abs(r["at"][5] - 5.2) < .02, str(r["at"]))
         r = E(f"__ah('red',0,[[5.2,{n - 50000},{{next:9,arr:{n + 200000}}}],[9,{n - 20000},{{next:9,arr:{n + 200000}}}]])")
         check("listed at its next station minutes early: that report is ignored", abs(r["lastObs"] - 5.2) < .05 and "early" in " ".join(r["log"]), str(r["log"]))
+        r = E(f"__ah('red',0,[[5.2,{n - 130000},{{next:7,arr:{n - 20000}}}],[7,{n - 20000},{{next:7,arr:{n + 40000}}}]])")
+        check("at its next station with the shortest arrival CTA gives, a minute: believed", abs(r["lastObs"] - 7) < .05, str(r["log"]))
+        r = E(f"__ah('red',0,[[5.2,{n - 145000},{{next:7,arr:{n + 100000}}}],[7,{n - 20000},{{next:7,arr:{n + 100000}}}]])")
+        check("minutes early, but nothing else for two minutes: believed", abs(r["lastObs"] - 7) < .05, str(r["log"]))
         r = E(f"__ah('upn',0,[[6,{n - 50000},{{next:7}}],[6.3,{n - 20000},{{next:7}}]])")["at"]
         check("Metra moves on at its own speed, not past its next station", r[3] > r[1] > 6.3 and max(r) < 7.001, str(r))
         r = E(f"__ah('red',0,[[5.2,{n - 30000},{{next:6,arr:{n + 30000}}}],[5.58,{n - 1000},{{next:6,arr:{n + 90000}}}]])")["at"]

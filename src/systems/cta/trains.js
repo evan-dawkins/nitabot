@@ -211,8 +211,9 @@ function ingest(data,keys=CTA_ORDER){
       if(fix<t.acc.fix){POSDIAG.old++;pdLog(t,"older than trusted",obs);continue}
       if(fix===t.acc.fix){if(mDist(obs,t.acc)>1){POSDIAG.dup++;pdLog(t,"same time, other place",obs)}t.cta=v;continue}
       if(t.pend&&fix<=t.pend.fix)continue;                                  // a repeat of the report being checked
-      // CTA now and then lists a train at its next station while it's still minutes away, and back on its track a report later
-      if(L.sys==="cta"&&+v.arrives_at-fix>45000&&atStop(v,lat,lon)&&mDist(obs,t.acc)>600){POSDIAG.early=(POSDIAG.early||0)+1;pdLog(t,"at its next station early",obs);continue}
+      // CTA now and then lists a train at its next station while it's still minutes away, and back on its track a report later.
+      // Its arrivals are whole minutes, never under one, so "one minute" can be a train pulling in: only two or more count. Two minutes of this and it's believed
+      if(L.sys==="cta"&&+v.arrives_at-fix>90000&&fix-t.updated<120000&&atStop(v,lat,lon)&&mDist(obs,t.acc)>600){POSDIAG.early=(POSDIAG.early||0)+1;pdLog(t,"at its next station early",obs);continue}
       let why=suspicious(L,t.acc,obs),corroborated=false;
       if(why){
         if(t.pend&&!suspicious(L,t.pend,obs)){corroborated=true;POSDIAG.confirmed++;pdLog(t,"confirmed "+t.pend.why,obs)}   // it carries on from the held report: real
