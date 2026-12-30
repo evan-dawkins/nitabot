@@ -430,7 +430,7 @@ body:not(.ambient) #ridecap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.touring :is(.console,.zoom,#board,#fstrip){opacity:0!important;pointer-events:none;visibility:hidden}   /* Explore: the map, its caption and Exit */
 #ridecap.pnl.float{left:0;right:auto;top:0;bottom:auto!important;translate:none;width:max-content;max-width:min(250px,calc(100vw - 16px));padding:7px 12px;pointer-events:none;transform-origin:var(--px,50%) 100%}   /* placeRideCap moves it */
 #ridecap.float::after{content:"";position:absolute;left:var(--px,50%);bottom:-15px;width:26px;height:15px;margin-left:-13px;background:var(--panel);clip-path:polygon(0 0,100% 0,50% 100%)}
-#ridecap.float .rc-t{white-space:normal} #ridecap.float .rc-n .rc-k{display:none}
+#ridecap.float .rc-t{white-space:normal} #ridecap.float .rc-n{display:grid;gap:2px} #ridecap.float .rc-n .rc-k{display:none} #ridecap.float .rc-s{justify-content:space-between;gap:14px}
 #xpExit{display:none;position:absolute;left:50%;translate:-50% 0;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:4;height:40px;padding:0 20px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);font-size:14px;font-weight:600;cursor:pointer}
 #xpExit:hover{background:var(--pressed)} body.touring #xpExit{display:block}
 
@@ -1378,6 +1378,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="?"){e.preventDefault();if(welcomeOpen){closeWelcome("tour");return}introOpen?closeIntro():openIntro();return}
   if(welcomeOpen&&e.key==="Escape"){closeWelcome("watch");return}
   if(introOpen){if(e.key==="Escape")closeIntro();return}
+  if(e.key==="Escape"&&tour&&!selected){endChase(performance.now(),false);return}
   if(e.key==="Escape"&&chase&&chase.cap&&!selected){closeCard();return}
   if(e.key==="Escape"){if(sndMenu.classList.contains("on")){closeSndMenu();sndBtn.focus({preventScroll:true})}else if($("apanel").classList.contains("on"))closeAlerts();else if(spopRec)closeStationPop();else if(document.body.classList.contains("boardsheet"))closeBoardSheet();
     else if(selected){if(!rideCard())closeCard()}else if(focusKey)setFocus(null)}
@@ -3244,13 +3245,13 @@ function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.ph
   if(quick)ciStop();else if(!chase.manual&&chase.phase==="ride")ciSay("end",chase.t);
   if(chase.phase==="rest"&&quick){finishChase();return}
   hideChaseCard();
-  chase={...chase,phase:quick?"exit":"out",t0:now,from:{...vb},fromA:ROT.a,fromTilt:chaseTilt}}
+  chase={...chase,phase:quick?"exit":"out",t0:now,from:{...vb},fromA:angDiff(0,ROT.a),fromTilt:chaseTilt}}
 // the train of the moment is introduced by a slim caption, not the rider's data card; "Details" opens the full card
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
   chase.cap=true;ridecap.classList.toggle("float",!!tour);if(!tour)ridecap.style.transform="";if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
-function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=tour?1:isNarrow()?2:3;
-  const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
+function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=tour||isNarrow()?2:3;
+  const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).filter((s,i,a)=>!i||s.name!==a[i-1].name).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
   next.innerHTML=`<div class="rc-m"><div class="rc-l">${tour?"":`<span class="rc-k">Train of the moment</span>`}${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
     +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">${tour?"Next":"Next stops"}</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
     +(tour?"":`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`);

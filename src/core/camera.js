@@ -113,6 +113,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="?"){e.preventDefault();if(welcomeOpen){closeWelcome("tour");return}introOpen?closeIntro():openIntro();return}
   if(welcomeOpen&&e.key==="Escape"){closeWelcome("watch");return}
   if(introOpen){if(e.key==="Escape")closeIntro();return}
+  if(e.key==="Escape"&&tour&&!selected){endChase(performance.now(),false);return}
   if(e.key==="Escape"&&chase&&chase.cap&&!selected){closeCard();return}
   if(e.key==="Escape"){if(sndMenu.classList.contains("on")){closeSndMenu();sndBtn.focus({preventScroll:true})}else if($("apanel").classList.contains("on"))closeAlerts();else if(spopRec)closeStationPop();else if(document.body.classList.contains("boardsheet"))closeBoardSheet();
     else if(selected){if(!rideCard())closeCard()}else if(focusKey)setFocus(null)}
