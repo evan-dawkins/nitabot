@@ -24,6 +24,7 @@ src/layers/ats.js
 src/layers/satellite.js
 src/layers/buses.js
 src/layers/trains3d.js
+src/layers/people.js
 src/layers/glmap.js
 src/holiday/christmas.js
 src/core/main.js
