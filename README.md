@@ -8,7 +8,7 @@ Free, on a phone or a computer. Nothing to install, no account.
 
 ![Riding along with a Red Line train over satellite photos](docs/2026-12-24-ride.jpg)
 
-I built it to leave running on a second screen, like a fish tank, and to be handy when you actually need to catch a train. Every train is drawn where it last reported. If its data stops making sense, NITABot holds it in place instead of guessing where it went.
+I built it to leave running on a second screen, like a fish tank, and to be handy when you actually need to catch a train. Trains move smoothly, about where they should be right now, based on their latest reports. If a train's data stops making sense, NITABot holds it in place instead of guessing where it went.
 
 ## What you can do
 
@@ -44,9 +44,11 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 
 ## Good to know
 
-- Positions update about every 30 seconds, and each report is already a little old when it arrives. So a train keeps moving from its last report, speeding up and braking like a real one. An 'L' train goes no farther than its next station. A Metra train follows Metra's own predicted stop times and pauses at its stops. With no new report for two and a half minutes, it stops and turns grey. Buses only glide between real reports.
+- CTA and Metra send positions about every 30 seconds, and each one is already a little old when it arrives. NITABot works out where the train should be by now and drives it there, speeding up and braking like a real one. That makes its spot a good estimate, not an exact one.
+- An 'L' train goes no farther than its next station until a new report comes in. A Metra train follows Metra's own predicted stop times, pauses at its stops, and skips the ones an express skips.
+- Buses glide between real reports and never run ahead of them.
 - A small amber dot on a train means CTA or Metra says it's running late. Tap the train to see more.
-- A grey train or bus hasn't reported in a few minutes.
+- A grey train or bus hasn't reported in a few minutes. It waits where it is until it does.
 - If Metra's data stops, a banner says so. The 'L' keeps working on its own.
 - 3D trains all have the same number of cars. That's for looks: the feeds don't say how long a train is.
 - The O'Hare airport train is simulated, because it has no live data, and it's labelled that way. You can follow one too.
