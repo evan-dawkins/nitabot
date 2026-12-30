@@ -30,6 +30,23 @@ FIX = {
     "Ingleside": "ˈɪŋɡəlsˌaɪd",   # ING-gul-side
     "LaVergne": "ləvˈɜːn",        # luh-VERN
     "Joliet": "dʒˈoʊliˌɛt",       # JOH-lee-et
+    "Algonquin": "ælɡˈɑːnkwɪn",   # al-GON-kwin
+    "Avondale": "ˈævəndˌeɪl",     # AV-un-dale
+    "Batavia": "bətˈeɪviə",       # buh-TAY-vee-uh
+    "Burnham": "bˈɜːnəm",         # BURN-um
+    "Cragin": "kɹˈeɪɡɪn",         # CRAY-gin
+    "Darien": "dˈɛɹiən",          # DAIR-ee-en
+    "Dundee": "dʌndˈiː",          # dun-DEE
+    "Evanston": "ˈɛvənstən",      # EV-un-stun
+    "Gresham": "ɡɹˈɛʃəm",         # GRESH-um
+    "Hegewisch": "hˈɛɡwɪʃ",       # HEG-wish
+    "La Grange": "lə ɡɹˈeɪndʒ",   # luh GRANGE
+    "Lyons": "lˈaɪənz",           # LYE-unz
+    "Markham": "mˈɑːɹkəm",        # MARK-um
+    "Matteson": "mˈæɾəsən",       # MATT-uh-sun
+    "Monee": "moʊnˈiː",           # moh-NEE
+    "Romeoville": "ɹˈoʊmioʊvˌɪl", # ROH-mee-oh-vill
+    "Steger": "stˈiːɡɚ",          # STEE-gur
 }
 
 

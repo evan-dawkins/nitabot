@@ -164,6 +164,6 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     close.forEach((b,i)=>{const s=s0,c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;crowd.add(b,"bus",b.stand,b.cars,s,near,O,now);
       M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));for(const m of body)m.setMatrixAt(i,M)});
     crowd.end();for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
-  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,people:crowd.n,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,people:crowd.n,doors:crowd.doors,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
 // where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
 function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}

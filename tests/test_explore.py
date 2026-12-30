@@ -27,8 +27,11 @@ def recorded():
         if not os.path.isdir(d):
             continue
         m = json.load(open(os.path.join(d, "manifest.json")))
+        go = {"go_same", "go_near_0", "go_near_1", "go_mid_0", "go_mid_1", "go_from", "go_far_0", "go_far_1", *(f"for_{k}" for k in (("bus", "metra", *T.NET["lines"])))}
+        miss = [n for n, _ in json.load(open(os.path.join(ROOT, "places.json"))) for s in [re.sub(r"[^a-z0-9]+", "_", n.lower()).strip("_")] if s not in m["lines"].get("pl_" + s[0], {})]
+        check(f"voice/{sys_}: every neighborhood and town has a recording", go <= set(m["core"]) and not miss, str(miss[:4]))
         core = {"op_0", "op_1", "s_dly", "ns", "t_now", *(f"t_{n}" for n in range(1, 31))} | ({f"fly_{k}_{v}" for k in ("bus", "metra", *T.NET["lines"]) for v in (0, 1)})
-        check(f"voice/{sys_}: the shared lines, and a file for every route", core <= set(m["core"]) and all(("rt" in v or k.startswith("st_")) and os.path.getsize(os.path.join(d, k + ".mp3")) > 3000 for k, v in m["lines"].items()), f"{len(m['lines'])} routes")
+        check(f"voice/{sys_}: the shared lines, and a file for every route", core <= set(m["core"]) and all(("rt" in v or k.startswith(("st_", "pl_"))) and os.path.getsize(os.path.join(d, k + ".mp3")) > 3000 for k, v in m["lines"].items()), f"{len(m['lines'])} routes")
     slug = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
     m = json.load(open(os.path.join(ROOT, "voice", "bus", "manifest.json")))["lines"]
     cross = {slug(re.sub(r"\s*\([^)]*\)?", "", s[1].split(" & ")[-1])) for s in json.load(open(os.path.join(ROOT, "busstops.json")))}
@@ -70,8 +73,13 @@ def main():
           const at=['cta','metra','bus'].map(k=>new Set(seq.map((x,i)=>x===k?i%%4:-1)).size);return{n,same,at,first:seq.slice(0,12)}}""" % KIND)
         check("Metra, the L and CTA buses get even turns, however many buses there are", len(r["n"]) == 3 and max(r["n"].values()) - min(r["n"].values()) <= 2, str(r["n"]))
         check("in no fixed order, and never the same one twice running", r["same"] == 0 and min(r["at"]) == 5, " ".join(r["first"]))
+        r = E("""async()=>{await __cta.loadPlaces();const at=(la,lo)=>__cta.placeAt(__cta.geo(la,lo)),f=(to,from,km)=>[...new Set(Array.from({length:40},()=>__cta.flyLine('blue','Blue Line train',to,from,km).tx))].sort();
+          return{at:[at(41.9296,-87.7078),at(41.7730,-88.1500),at(41.8800,-87.6290),at(42.0451,-87.6877),at(41.8576,-87.6614),at(41.9,-87.4)],same:f('Pilsen','Pilsen',1),near:f('Lincoln Park','Logan Square',4),mid:f('Pilsen','Uptown',12),far:f('Naperville','Rogers Park',47),none:__cta.flyLine('blue','x','','',3)}}""")
+        check("it knows the neighborhood or town at a point, and that the lake is neither", r["at"] == ["Logan Square", "Naperville", "the Loop", "Evanston", "Pilsen", ""], str(r["at"]))
+        check("taking off, it says where to, by how far it is", r["same"] == ["Staying in Pilsen, for a Blue Line train."] and r["near"] == ["A short hop to Lincoln Park, for a Blue Line train.", "Just over to Lincoln Park, for a Blue Line train."]
+              and r["mid"] == ["Let's fly over to Pilsen, for a Blue Line train.", "Next, over to Pilsen, for a Blue Line train."] and r["far"] == ["A longer flight this time, to Naperville, for a Blue Line train.", "From Rogers Park, over to Naperville, for a Blue Line train."] and r["none"] is None, str(r))
         said = E("""()=>{const o={};for(const b of [__cta.buses.find(b=>b.id==='2')])if(b)for(const k of['start','mid','fly'])o['cta '+k]=__cta.busLines(k,b).map(l=>l.tx).join(' ');return o}""")
-        check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and re.match("Let's (fly over to a|check out this) CTA bus", said["cta fly"]), str(said))
+        check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and said["cta fly"].endswith(" Lakeview, for a CTA bus."), str(said))
 
         check("a place with no recording is left out, not guessed", "Berwyn" not in E("__cta.busLines('start',Object.assign({},__cta.buses.find(b=>b.id==='2'),{dest:'Berwyn'})).map(l=>l.tx).join()"))
         E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000); check("the card goes away as it flies on", not E(CARD))
@@ -85,16 +93,17 @@ def main():
           const r=b.L.routes[0];__cta.chase.t=b;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const at=r.ac[r.stops[9].i];await w(600);
           Object.assign(b,{hold:0,d0:at-60*m,d1:at+60*m,dur:22000,t0:performance.now()});const o={seen:0,back:0,stood:0,last:0,off:0},T=performance.now();let was=b.d0,at0=T;
           while(performance.now()-T<19000){await w(100);const n0=performance.now(),gap=n0-at0;at0=n0;if(b.t0<T-50)return{poll:1};const d=b.pose.d;if(d<was-1e-6)o.back++;was=d;const n=__gl.busGL.drawn.people;
-            if(b.stand>0){o.stood+=gap;o.off=Math.abs(d-at)/m;o.seen=Math.max(o.seen,n);o.last=n;}}
+            if(b.stand>0){if(b.stand>900&&b.stand<5000)o.doors=Math.max(o.doors||0,__gl.busGL.drawn.doors);if(b.stand<60)o.shut=__gl.busGL.drawn.doors;o.stood+=gap;o.off=Math.abs(d-at)/m;o.seen=Math.max(o.seen,n);o.last=n;}}
           o.end=(was-at+60*m)/(120*m);
           Object.assign(b,{d0:was,d1:was+100*m,dur:30000,hold:3000,t0:performance.now()});await w(1500);o.held=b.stand>0&&b.pose.d===was;await w(2500);o.went=b.pose.d>was;return o}""")
         check("a bus with time to spare stops at its stop, never backs up, and is nearly there on time", r["stood"] > 4500 and r["off"] < 1 and r["back"] == 0 and .65 < r["end"] < .9, str(r)); T.BUS["down"] = False
         check("news while people are boarding: they finish, then it goes", r["held"] and r["went"])
+        check("a bus opens both its doors, and shuts them before it leaves", r["doors"] == 2 and not r.get("shut"), str(r))
         check("people get on and off, and all are aboard before it leaves", r["seen"] >= 1 and r["last"] == 0)
         r = E("""async()=>{const w=ms=>new Promise(ok=>setTimeout(ok,ms)),t=__cta.trains.find(t=>t.ahead&&t.known&&!t.stale&&!t.held&&t.L.sys==='cta'),a=t.ahead,p=a.stops[Math.floor(a.stops.length/2)];
           a.t0=performance.now();a.at=a.at.map((_,i)=>i<20?p:p+(i-19)*.05);__cta.chase.t=t;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const o={left:__cta.stopLeft(t,performance.now()),seen:0};
-          for(let i=0;i<80;i++){await w(100);o.seen=Math.max(o.seen,__gl.people)}await w(2400);o.moving=__cta.stopLeft(t,performance.now());o.after=__gl.people;return o}""")
-        check("the same at a station, and nobody's left once the train is off", 9000 < r["left"] <= 10000 and r["seen"] >= 3 and r["moving"] == 0 and r["after"] == 0, str(r))
+          for(let i=0;i<80;i++){await w(100);o.seen=Math.max(o.seen,__gl.people);o.doors=Math.max(o.doors||0,__gl.doors)}await w(2400);o.moving=__cta.stopLeft(t,performance.now());o.after=__gl.people+__gl.doors;return o}""")
+        check("the same at a station, and nobody's left once the train is off", 9000 < r["left"] <= 10000 and r["seen"] >= 3 and r["doors"] >= 8 and r["moving"] == 0 and r["after"] == 0, str(r))
         # after many flights the turns have added up: going home takes the short way round
         r = E("""async()=>{const f=()=>new Promise(requestAnimationFrame),s=()=>Math.sin(__cta.ROT.a);__cta.chase.a+=6*Math.PI;await f();await f();const before=__cta.ROT.a,look=s();document.getElementById('xpExit').click();
           await f();let was=__cta.ROT.a,sum=0;const jump=Math.abs(s()-look);for(const T=performance.now();__cta.chase&&performance.now()-T<9000;){await f();sum+=Math.abs(__cta.ROT.a-was);was=__cta.ROT.a}return{before,sum,jump}}""")
@@ -119,12 +128,14 @@ def main():
         r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),w=ms=>new Promise(ok=>setTimeout(ok,ms)),n=[__n.length];__cta.chase.fly=null;__cta.chase.phase='ride';__cta.chase.t0=performance.now();__cta.chase.ciMid=true;
           await __cta.ciSay('start',b);await w(300);n.push(__n.length,__cta.chase.said);await __cta.ciSay('mid',b);await w(300);n.push(__n.length);__cta.chase.said='Next stop, Elsewhere';await __cta.ciSay('mid',b);await w(300);n.push(__n.length);return n}""")
         check("the voice names a next stop once a ride, and again only when it's a new one", r[1] > r[0] and r[2] and r[3] == r[1] and r[4] > r[3], str(r))
+        r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),n=__n.length;await __cta.ciSay('fly',b);await new Promise(r=>setTimeout(r,300));return __n.length-n}""")
+        check("the take-off line is spoken in three pieces, with the place's own recording", r == 3 and any("/voice/bus/pl_" in u for u in got), str(r))
         check("voice: no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
 
         pg, errs = N.open_at(br, port, reduced_motion="reduce"); E = pg.evaluate
         pg.click("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=2000)
         check("reduced motion: it cuts there, flat, with no flying", E("__gl.map.getPitch()") < 1 and E("__cta.ROT.a") == 0); was = E("__cta.chase.t.id")
-        E(SKIP, 31000); pg.wait_for_timeout(500); check("and cuts on to the next", E("__cta.chase.t.id") != was and E("__cta.chase.phase") == "ride" and E("__gl.people+__gl.busGL.drawn.people") == 0 and not errs); pg.context.close()
+        E(SKIP, 31000); pg.wait_for_timeout(500); check("and cuts on to the next", E("__cta.chase.t.id") != was and E("__cta.chase.phase") == "ride" and E("__gl.people+__gl.busGL.drawn.people+__gl.doors") == 0 and not errs); pg.context.close()
 
         pg, errs = N.open_at(br, port, viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True); E = pg.evaluate
         r = E("[...document.querySelectorAll('.mark .tools .ibtn')].filter(b=>b.offsetWidth).map(b=>{const r=b.getBoundingClientRect();return[r.left,r.right]})")
