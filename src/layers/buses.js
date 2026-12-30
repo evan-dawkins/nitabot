@@ -9,7 +9,7 @@
    A bus's card is the station card (spop), as the airport train's is. Never counted as trains, in the ticker or read out.
    ===================================================================== */
 const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
-let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
+const busKept=()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}};let busOn=busKept();
 let buses=[],busGrow=1,busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
 const onRide=()=>!!tour||!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");

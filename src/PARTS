@@ -28,5 +28,6 @@ src/layers/trains3d.js
 src/layers/people.js
 src/layers/glmap.js
 src/holiday/christmas.js
+src/core/night.js
 src/core/main.js
 src/shell/end.html
