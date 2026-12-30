@@ -189,5 +189,5 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,busGL,get people(){return crowd.n},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,get people(){return crowd.n},get doors(){return crowd.doors},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));

@@ -3348,9 +3348,9 @@ function ground(v,a,cx,cy){const dx=v.x+v.w/2-cx,dy=v.y+v.h/2-cy,c=Math.cos(a),s
 function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
   const c=ground(vb,ROT.a,ROT.cx,ROT.cy),w=vb.w,a=ROT.a,tilt=chaseTilt,still=reduceMotion();
   if(chase)hideChaseCard();
-  tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
+  const next=!!tour.last;tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
   chase={phase:"in",t0:now,start:-1e9,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:!still&&canTilt()};
-  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,w1:v.w,
+  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,km,next,w1:v.w,
     ms:still?0:Math.min(FLY.MAX,Math.max(FLY.MIN,7000+2200*Math.log(1+km)))};
   // it faces where it's going, then turns in behind the train
   f.d1=km>FLY.TURN?angDiff(a,-Math.PI/2-Math.atan2(t.shown[1]-c[1],t.shown[0]-c[0])):0;f.mid=a+f.d1;
@@ -3438,9 +3438,26 @@ function ciLines(kind,f){
 // a bus: its route, where it's headed, if it's late and its next stop, by the cross street as the bus itself says it (for
 // Pace, just the minutes). "fly" is Explore taking off for its next train or bus
 const crossOf=n=>n.split(" & ").pop().replace(/\s*\([^)]*\)?/g,"").trim();
+// the neighborhood or town at a point of the map (places.json, tools/build_places.py): asked for when Explore first speaks
+let places=null,placesAsk=null;
+const loadPlaces=()=>placesAsk||=fetch("places.json").then(r=>r.ok?r.json():Promise.reject()).then(l=>{places=l.map(([name,rings])=>({name,rings:rings.map(r=>{const p=[r.slice(0,2)];for(let i=2;i<r.length;i+=2)p.push([p[p.length-1][0]+r[i],p[p.length-1][1]+r[i+1]]);return p})}))}).catch(()=>{placesAsk=null});
+function placeAt(p){if(!places)return"";const[la,lo]=ungeo(...p),x=lo*1e4,y=la*1e4;
+  const hit=places.find(q=>{let on=false;for(const r of q.rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on});return hit?hit.name:""}
+/* Taking off, it says where to, by how far it is: "Staying in Pilsen,", "Just over to ...", "Let's fly over to ..." or, on a
+   long one, "From Rogers Park, over to Naperville,". Outside every town it just says what it's flying to. */
+const HOP=6,HAUL=25;                                                       // kilometres
+function flyLine(k,what,to,from,km,M){const v=Math.random()<.5?0:1,pl=n=>["pl_"+vslug(n)[0],vslug(n)],has=n=>n&&(!M||M.lines[pl(n)[0]]?.[pl(n)[1]]);
+  if(!has(to)||M&&!M.core["for_"+k])return null;
+  const end=["core","for_"+k],tx=`for ${/^[AEIO]/.test(what)?"an":"a"} ${what}.`;
+  if(to===from)return{p:[["core","go_same"],pl(to),end],tx:`Staying in ${to}, ${tx}`};
+  if(km<HOP)return{p:[["core","go_near_"+v],pl(to),end],tx:`${v?"A short hop to":"Just over to"} ${to}, ${tx}`};
+  if(!(km>HAUL))return{p:[["core","go_mid_"+v],pl(to),end],tx:`${v?"Next, over to":"Let's fly over to"} ${to}, ${tx}`};
+  return!v&&has(from)?{p:[["core","go_from"],pl(from),["core","go_far_0"],pl(to),end],tx:`From ${from}, over to ${to}, ${tx}`}
+    :{p:[["core","go_far_1"],pl(to),end],tx:`A longer flight this time, to ${to}, ${tx}`}}
 function busLines(kind,b){const sys=kind==="fly"&&!b.pace?"bus":voSys(b),M=VOS[sys].man,L=[],lk=b.rt;
   if(kind==="fly"){const v=Math.random()<.5?0:1,k=b.bus?sys:!v&&b.L.sys==="metra"?"metra":b.L.key,what=b.bus?busOf(b)+" bus":k==="metra"?"Metra train":b.L.name+" train";
-    L.push({p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
+    const f=chase&&chase.fly,far=f&&f.next;                                 // the first flight starts from the whole map: no distance to speak of
+    L.push(flyLine(k,what,placeAt(b.shown),far?placeAt(f.c):"",far?f.km:null,M)||{p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
   if(kind==="start"){const v=Math.random()<.5?0:1;
     L.push({p:[["core","op_"+v],[lk,"rt"]],tx:`${v?"Let's ride along with":"Checking in on"} ${busOf(b)} route ${b.rt}.`});
     if(b.dest)L.push({p:[[lk,"to_"+vslug(b.dest)]],tx:`It's headed to ${b.dest}.`});
@@ -3455,7 +3472,7 @@ async function ciSay(kind,t){
   const fly=kind==="fly";if(!ciOn||!t||t.bus&&kind==="end")return;          // off a bus and home: nothing to add
   const sys=fly&&!t.pace?"bus":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
-  await voManifest(sys);if(gen!==VO.gen)return;
+  await Promise.all([voManifest(sys),fly&&loadPlaces()]);if(gen!==VO.gen)return;
   const nextOf=l=>l.tx.startsWith("Next ")&&l.tx.slice(0,l.tx.lastIndexOf(","));   // "Next up, Howard", without the minutes
   const lines=(fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t))).filter(l=>kind!=="mid"||!nextOf(l)||nextOf(l)!==chase?.said);   // a stop named at the start isn't named again halfway
   if(!lines.length)return;
@@ -3469,7 +3486,7 @@ async function ciSay(kind,t){
   const a0=actx.currentTime+.12;let at=a0;
   duckG.gain.cancelScheduledValues(a0);duckG.gain.setTargetAtTime(.4,actx.currentTime,.25);
   for(const l of lines){for(const[pk,k]of l.p){const ix=pk==="core"?V.man.core[k]:V.man.lines[pk][k],src=actx.createBufferSource();
-      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-.03}
+      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-(k.startsWith("go_")?.12:.03)}   // "over to" runs straight into the place's name
     at+=.32}
   duckG.gain.setTargetAtTime(1,at,.6)}
 // in a background tab (sound on, check-ins on) rides and check-ins carry on: the ride clock ticks once a second
@@ -3978,7 +3995,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     close.forEach(b=>{const s=s0,c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;crowd.add(b,"bus",b.stand,b.cars,s,near,O,now);
       M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));const i=b.pace?np++:nc++;for(const m of b.pace?paceBody:body)m.setMatrixAt(i,M)});
     crowd.end();for(const m of[...body,...paceBody]){m.count=body.includes(m)?nc:np;m.instanceMatrix.needsUpdate=true}}
-  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,people:crowd.n,cars:scene.visible?body[0].count+paceBody[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,people:crowd.n,doors:crowd.doors,cars:scene.visible?body[0].count+paceBody[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
 // where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
 function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}
 /* =====================================================================
@@ -4041,10 +4058,11 @@ function trainModels(THREE){
 /* =====================================================================
    PEOPLE getting on and off, for show: no feed says how many riders there are, and the guide says so. They come and go only
    while a 3D train or bus stands at a stop (stopLeft, busStand), a handful at each door, always on its right-hand side. Those
-   getting off go first, and everyone is aboard before it pulls away (unless news of a train sends it off early). None with reduced motion. Metres in the vehicle's own frame:
+   getting off go first, and everyone is aboard before the doors slide shut and it pulls away (unless news of a train sends
+   it off early). None with reduced motion. Metres in the vehicle's own frame:
    +x is its front, -y its right. shortcut: which side a station's platform is on isn't known, add it if a feed ever says
    ===================================================================== */
-const DOORS={cta:[[-2.8,2.5],1.65,[0,1,2,3]],metra:[[0],1.6,[1,2,3]],bus:[[4.9,-.9],1.3,[0]]};   // along the car, half its width, which cars (a Metra engine has none)
+const DOORS={cta:[[-2.8,2.5],1.65,[0,1,2,3],[1.7,2.5,2.15]],metra:[[0],1.6,[1,2,3],[2.2,2.1,1.8]],bus:[[4.9,-.9],1.3,[0],[1.2,2.3,1.6]]};   // along the car, half its width, which cars (a Metra engine has none), and a door's width, height and middle
 const PAX={WALK:2300,LEAST:3500,MOST:14000,SIZE:{cta:2,metra:2,bus:1.5},MAX:400};                                      // ms, ms, ms, how much bigger than life (trains are seen from further off), how many drawn at once
 const COATS=["#C8452F","#2F6DB5","#E0A02B","#3C7A57","#7B4FA0","#29384A","#D9DEE3","#B5487A"],SKINS=["#F1CDB0","#D9A47C","#A8714A","#6F4630"];
 // how long a train goes on standing at a station, in ms: 0 if it's moving, or waiting between two
@@ -4052,8 +4070,8 @@ function stopLeft(t,now){const a=t.ahead;if(!a){const l=t.dwell&&t.plan&&t.plan.
   const m=GP.k/1000,i=Math.max(0,Math.min(PLAN-2,Math.floor((now-a.t0)/1000/STEP))),p=a.at[i];if(a.at[i+1]-p>.05*m||!a.stops.some(x=>Math.abs(x-p)<(t.L.sys==="metra"?40:12)*m))return 0;
   let j=i+1;while(j<PLAN&&a.at[j]-p<.05*m)j++;return j*STEP*1000-(now-a.t0)}
 // the cast for one stop: seconds are shared out so the last one is aboard as the doors close
-function paxCast(sys,ms){const[xs,,cars]=DOORS[sys],R=Math.random,out=[],span=Math.min(ms,PAX.MOST)-PAX.WALK-300,half=span*.45;
-  for(const car of cars)xs.forEach((x,d)=>{const one=(off,i,n)=>out.push({car,x:x+(R()-.5)*.5,off,t0:(off?0:half)+(i+R()*.6)/n*(off?half:span-half),dx:(R()-.5)*5,far:2.6+R()*3,coat:Math.floor(R()*COATS.length),skin:Math.floor(R()*SKINS.length),tall:.88+R()*.2});
+function paxCast(sys,ms){const[xs,,cars]=DOORS[sys],R=Math.random,out=[],span=Math.min(ms,PAX.MOST)-PAX.WALK-1000,half=span*.45;
+  for(const car of cars)xs.forEach((x,d)=>{const one=(off,i,n)=>out.push({car,x:x+(R()-.5)*.5,off,t0:400+(off?0:half)+(i+R()*.6)/n*(off?half:span-half),dx:(R()-.5)*5,far:2.6+R()*3,coat:Math.floor(R()*COATS.length),skin:Math.floor(R()*SKINS.length),tall:.88+R()*.2});
       const bus=sys==="bus",off=bus?d?1+Math.floor(R()*3):0:sys==="metra"?1+Math.floor(R()*4):Math.floor(R()*3),on=bus?d?0:1+Math.floor(R()*3):sys==="metra"?1+Math.floor(R()*4):Math.floor(R()*3);   // a bus: on at the front, off at the back
       for(let i=0;i<off;i++)one(true,i,off);for(let i=0;i<on;i++)one(false,i,on)});
   return out}
@@ -4063,14 +4081,19 @@ function peopleLayer(THREE,scene,order){
   const mat=new THREE.MeshLambertMaterial({vertexColors:true}),mk=list=>{const m=new THREE.InstancedMesh(part(list),mat,PAX.MAX);m.count=0;m.frustumCulled=false;m.renderOrder=order;m.setColorAt(0,new THREE.Color);scene.add(m);return m};
   const coat=mk([[new THREE.CylinderGeometry(.2,.3,.85,7).rotateX(Math.PI/2).translate(0,0,1.03),"#FFFFFF"],...[-.12,.12].map(y=>[new THREE.BoxGeometry(.17,.16,.65).translate(0,y,.32),"#2A3440"])]),
     head=mk([[new THREE.SphereGeometry(.17,8,6).translate(0,0,1.62),"#FFFFFF"]]);
+  const door=new THREE.BoxGeometry(1,.05,1),way=mk([[door,"#FFE7AE"]]),leaf=mk([[door,"#AEB9C2"],[new THREE.BoxGeometry(.6,.03,.42).translate(0,-.03,.2),"#1D2B38"]]);let nd=0;   // the lit doorway, and the two halves that slide off it
   const coats=COATS.map(c=>new THREE.Color(c)),skins=SKINS.map(c=>new THREE.Color(c)),M=new THREE.Matrix4,Q=new THREE.Matrix4;let n=0;
-  return{begin(){n=0},
+  return{begin(){n=nd=0},
     // t: the train or bus; left: how much longer it stands; cars: where its cars are; s: map units in a drawn metre
     add(t,sys,left,cars,s,near,O,now){
       if(reduceMotion()){t.pax=null;return}
-      if(left>0&&!t.pax)t.pax={t0:now,cast:left<PAX.LEAST?[]:paxCast(sys,left)};                  // too short a stop for anyone: nobody comes
+      if(left>0&&!t.pax)t.pax={t0:now,at:now,open:0,cast:left<PAX.LEAST?[]:paxCast(sys,left)};                  // too short a stop for anyone: nobody comes
       const x=t.pax;if(!x)return;if(left>0)x.gone=0;else{x.gone||=now;if(now-x.gone>400){t.pax=null;return}}   // it's off: whoever is still out steps away
       const e=now-x.t0,out=x.gone?1-(now-x.gone)/400:1,wide=DOORS[sys][1],big=PAX.SIZE[sys];
+      x.open=Math.max(0,Math.min(1,x.open+(left>600&&x.cast.length?1:-1)*(now-x.at)/500));x.at=now;const ajar=smooth(x.open),k0=s*near,[dw,dh,dz]=DOORS[sys][3];
+      if(ajar>0)for(const i of DOORS[sys][2]){const c=cars[i];if(c)for(const dx of DOORS[sys][0]){if(nd>=PAX.MAX/2)break;
+        const at=(m,j,x,y,w)=>m.setMatrixAt(j,M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(Q.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(Q.makeTranslation(x*k0,y*k0,dz*k0)).multiply(Q.makeScale(w*k0,k0,dh*k0)));
+        at(way,nd,dx,-wide-.09,dw);for(const e of[-1,1])at(leaf,nd*2+(e>0),dx+e*dw*(.25+.5*ajar),-wide-.15,dw/2);nd++}}
       for(const p of x.cast){const c=cars[p.car];if(!c||n>=PAX.MAX)continue;
         const u=(e-p.t0)/PAX.WALK;if(p.off?u<0||u>1:u>1)continue;                                   // off: out of the door and away. On: waits, then walks to the door
         const w=Math.max(0,Math.min(1,p.off?u:1-u)),size=out*Math.min(1,p.off?Math.min(u*6,(1-u)*5):Math.min(e/350,(1-u)*6));if(size<=0)continue;
@@ -4078,8 +4101,9 @@ function peopleLayer(THREE,scene,order){
         const turn=Math.atan2(p.off?-p.far:p.far,p.off?2*p.dx*w:-2*p.dx*w);
         M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(Q.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(Q.makeTranslation(lx*k,ly*k,bob*k)).multiply(Q.makeRotationZ(turn)).multiply(Q.makeScale(k*big*size,k*big*size,k*big*size*p.tall));
         coat.setMatrixAt(n,M);head.setMatrixAt(n,M);coat.setColorAt(n,coats[p.coat]);head.setColorAt(n++,skins[p.skin])}},
-    end(){for(const m of[coat,head]){m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}},
-    get n(){return n}}}
+    end(){for(const m of[coat,head]){m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+      way.count=nd;leaf.count=nd*2;way.instanceMatrix.needsUpdate=leaf.instanceMatrix.needsUpdate=true},
+    get n(){return n},get doors(){return nd}}}
 /* =====================================================================
    THE MAP: MapLibre GL draws the land, water, streets and photos, and three.js the tracks, trails and 3D
    trains, both on the graphics card in one canvas under #map. Nothing here moves the camera or takes a tap: it follows vb, ROT and
@@ -4271,7 +4295,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,busGL,get people(){return crowd.n},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,get people(){return crowd.n},get doors(){return crowd.doors},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));
 /* =====================================================================
    CHRISTMAS (December 24 and 25, Chicago time, every year)
@@ -4457,7 +4481,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLine,placeAt,loadPlaces,geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

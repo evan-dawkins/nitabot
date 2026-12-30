@@ -22,9 +22,9 @@ function ground(v,a,cx,cy){const dx=v.x+v.w/2-cx,dy=v.y+v.h/2-cy,c=Math.cos(a),s
 function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
   const c=ground(vb,ROT.a,ROT.cx,ROT.cy),w=vb.w,a=ROT.a,tilt=chaseTilt,still=reduceMotion();
   if(chase)hideChaseCard();
-  tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
+  const next=!!tour.last;tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
   chase={phase:"in",t0:now,start:-1e9,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:!still&&canTilt()};
-  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,w1:v.w,
+  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,km,next,w1:v.w,
     ms:still?0:Math.min(FLY.MAX,Math.max(FLY.MIN,7000+2200*Math.log(1+km)))};
   // it faces where it's going, then turns in behind the train
   f.d1=km>FLY.TURN?angDiff(a,-Math.PI/2-Math.atan2(t.shown[1]-c[1],t.shown[0]-c[0])):0;f.mid=a+f.d1;
