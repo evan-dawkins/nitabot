@@ -962,6 +962,7 @@ body.chasing .xmerry{display:none}
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="none" stroke="var(--stalec)" stroke-width="1.5"/></svg>Out of date</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="10" cy="7" r="4" fill="#F0A92E" stroke="var(--bg)" stroke-width="1.5"/></svg>Running late</span>
     <span><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1.5" y="1" width="19" height="12" rx="3.4" fill="var(--bus)"/><text x="11" y="9.8" text-anchor="middle" font-size="8" font-weight="700" fill="var(--busink)">22</text></svg>CTA bus</span>
+    <span><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="3.2" r="2.2" fill="#A8714A"/><path d="M8 13l1-7h4l1 7z" fill="#2F6DB5"/></svg>Riders, just for show</span>
   </div>
   </details>
   <details class="more ks"><summary><span>Keyboard shortcuts</span></summary>
@@ -3312,7 +3313,9 @@ function tourPick(){const by={};
   for(const t of[...trains,...buses])if(t!==tour.last&&chaseOk(t))(by[tourKind(t)]||=[]).push(t);
   if(!tour.bag.some(k=>by[k])){tour.bag=[...TOUR_KINDS];for(let i=tour.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tour.bag[i],tour.bag[j]]=[tour.bag[j],tour.bag[i]]}}
   const k=tour.bag.find(k=>by[k]);if(!k)return null;tour.bag.splice(tour.bag.indexOf(k),1);
-  const go=by[k].filter(onTheMove);return ciPick(go.length?go:by[k])}
+  const go=by[k].filter(onTheMove),soon=go.filter(stopsSoon);return ciPick(soon.length?soon:go.length?go:by[k])}
+// a train that pulls into a station during its ride (the flight there takes about 13 seconds): there are people to watch
+const stopsSoon=t=>{const a=t.ahead;if(!a)return false;const i=Math.floor((performance.now()-a.t0)/1000/STEP),p=a.at[i+14/STEP],q=a.at[i+36/STEP];return p!=null&&q!=null&&a.stops.some(x=>x>p&&x<=q)}
 // the ground at the middle of the screen, for a view turned by a around (cx, cy)
 function ground(v,a,cx,cy){const dx=v.x+v.w/2-cx,dy=v.y+v.h/2-cy,c=Math.cos(a),s=Math.sin(a);return[cx+dx*c+dy*s,cy-dx*s+dy*c]}
 function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
@@ -3777,7 +3780,7 @@ function takeBuses(d){const now=performance.now(),seen=Date.now(),missing=new Se
     if(!b){b={bus:true,id:v.id,L:{sys:"bus",key:"bus",api:"",routes:[]},ri:0,dirSign:1,known:true,held:false,src,from:p,to:p,t0:now,dur:1,shown:p,rot:null};
       b.rec={bus:true,id:"bus:"+v.id,t:b,xy:p,full:"Bus",label:"Bus"};busById.set(v.id,b);buses.push(b)}
     else if(src>b.src){const gap=src-b.src;b.from=gap>STALE_AFTER||metres(b.to,p)>VMAX.cta*gap/1000+SLACK.metra?p:b.shown;   // too long or too far to know the way it went: put it there
-      b.to=p;b.t0=now;b.dur=Math.max(5000,Math.min(75000,gap));b.src=src}
+      b.to=p;b.t0=now;b.dur=Math.max(5000,Math.min(75000,gap));b.src=src;b.hold=b.pax&&b.stand<b.dur/2?b.stand:0}   // news while people are boarding: they finish first
     else if(src<b.src){b.seen=seen;continue}
     Object.assign(b,{rt:String(v.rt||""),dest:String(v.to||""),hdg:+v.hdg||0,at:+v.at||0,late:!!v.late,seen});
     if(b.pid!==v.pid){b.pid=v.pid;b.L.routes=[]}
@@ -3794,7 +3797,7 @@ async function pollBuses(){busAsking=true;busTry=Date.now();
 /* a route path: its streets as map points, and its stops */
 async function getPath(pid){busPaths.set(pid,{asked:Date.now()});
   try{const d=await busGet("/pattern?pid="+pid),anc=[],stops=[];
-    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p,lat,lon})}
+    for(const[lat,lon,,id,name]of d.pts){const p=geo(lat,lon),q=anc[anc.length-1];if(!q||p[0]!==q[0]||p[1]!==q[1])anc.push(p);if(id)stops.push({id,name,xy:p,lat,lon,i:anc.length-1})}
     if(anc.length<2)throw new Error("no path");
     busPaths.set(pid,{anc,off:anc,ac:cum(anc),feet:d.feet||1,stops});busNews++;
     for(const b of buses)if(b.pid===pid)putOnPath(b)}
@@ -3823,6 +3826,17 @@ function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following==
 
 // which way the street runs around a spot, over 40 m each way: route paths jog out to the curb at every stop, and a bus shouldn't swing round for that
 function busAng(r,d){const m=.04*GP.k,p=alongOff(r,d-m),q=alongOff(r,d+m);return metres(p,q)<10?null:Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI}
+/* Between two reports a bus stops at the bus stops it passes, if there's time to spare: it arrives when it would have anyway.
+   Which stops it really made isn't known. No spare time, or no stop on the way: it drives straight on. */
+const BUS_GO=9,BUS_WAIT=[5500,11000];                                         // m/s between stops; ms at a stop, the least and the most
+const stopDs=r=>r.sd||=r.stops.map(s=>r.ac[s.i]).sort((a,b)=>a-b);
+function busLegs(b,r){const key=[b.t0,b.d0,b.d1,b.dur].join();if(b.legKey===key)return b.legs;b.legKey=key;
+  const m=GP.k/1000,far=b.d1-b.d0,hold=b.hold||0,time=b.dur-hold,spare=time-far/m/BUS_GO*1000,on=stopDs(r).map(x=>Math.min(x,b.d1+10*m)).filter((x,i,a)=>x>b.d0+15*m&&x<b.d1+10*m&&x!==a[i-1]).map(x=>Math.min(x,b.d1)),
+    n=Math.min(on.length,Math.floor(spare/BUS_WAIT[0])),legs=hold?[{a:b.d0,b:b.d0,t0:0,dur:hold,stop:true}]:[];if(n<1){legs.push({a:b.d0,b:b.d1,t0:hold,dur:time,f:u=>u});return b.legs=legs}
+  const wait=Math.min(BUS_WAIT[1],spare/n),go=time-wait*n;let at=b.d0,t=hold;
+  for(let i=0;i<=n;i++){const to=i<n?on[Math.floor((i+.5)*on.length/n)]:b.d1,dur=go*(to-at)/far;if(dur>0)legs.push({a:at,b:to,t0:t,dur,f:i===n?easeIn:i?easeBoth:easeOut});t+=dur;at=to;
+    if(i<n){legs.push({a:to,b:to,t0:t,dur:wait,stop:true});t+=wait}}
+  return b.legs=legs}
 let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
   const g=tour&&chase&&chase.t.bus?2:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them twice as big: they're a tenth of a train
@@ -3830,7 +3844,7 @@ function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlph
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
   busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.4);
   for(const b of buses){const u=Math.max(0,Math.min(1,(now-b.t0)/b.dur)),r=b.d1!=null&&b.L.routes[0];let ang;
-    if(r){const d=b.d0+(b.d1-b.d0)*u,p=alongOff(r,d);b.shown=p;b.pose={d};ang=busAng(r,d)??b.rot??b.hdg-90}
+    b.stand=0;if(r){const e=u*b.dur,l=busLegs(b,r).findLast(l=>e>=l.t0),d=l.stop?l.a:l.a+(l.b-l.a)*l.f(Math.min(1,(e-l.t0)/l.dur)),p=alongOff(r,d);b.shown=p;b.pose={d};if(l.stop)b.stand=Math.max(0,l.t0+l.dur-e);ang=busAng(r,d)??b.rot??b.hdg-90}
     else{b.shown=[b.from[0]+(b.to[0]-b.from[0])*u,b.from[1]+(b.to[1]-b.from[1])*u];b.pose=null;ang=b.rot!=null&&metres(b.from,b.to)<20?b.rot:b.hdg-90}   // a bus standing still can report any heading
     b.rec.xy=b.shown;const t=b.rot==null||still?null:((ang-b.rot)%360+540)%360-180;b.rot=t==null?ang:b.rot+t*turn;
     const a=busAge(b);b.stale=a>STALE_AFTER;b.hidden=a>HIDE_UNRESOLVED}
@@ -3879,7 +3893,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
   const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-.5,-.7,1);scene.add(sun,new THREE.AmbientLight(0xffffff,1.5));
   const pick=dotted([["position",2],["v",3]],1,{sz:{value:22},c:{value:new THREE.Color},e:{value:new THREE.Color}},{head:"attribute vec3 v;varying vec3 q;",size:"v.z",body:"q=v;"},DOT,252);pick.geometry.attributes.v.setXYZ(0,1,1,1);   // the stop whose card is open
   const NB=500,body=model.bus(NB),M=new THREE.Matrix4,R=new THREE.Matrix4;scene.add(...body,stops);stops.renderOrder=-1;   // stops lie on the street, under the buses
-  let line=null,linePid=null,stopsAt=-1;
+  const crowd=peopleLayer(THREE,scene,2);let line=null,linePid=null,stopsAt=-1;
   function place({O,upp,big,MM,fade}){
     const on=busAlpha*fade*(focusKey&&!onRide()?.12:1),z=mapZoom(),near=busNear(),k=Math.max(0,Math.min(1,(z-12.3)/.6)),sign=k*k*(3-2*k),l=document.documentElement.dataset.theme;
     if(l!==look){look=l;cells.clear();for(const m of[dots,stops,pick]){m.material.uniforms.c.value=rgb(css("--bus"));m.material.uniforms.e.value=rgb(css("--bg"))}}
@@ -3898,15 +3912,15 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
     const s0=Math.max(MM,big*.8*busGrow),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
     for(const b of buses){b.in3d=false;if(b.hidden||n>=MAX)continue;
-      if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}
+      if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}if(!b.in3d)b.pax=null;
       const a=b.in3d?1-near:1,up=b===sel?1.35:1;P.position.setXY(n,...b.shown);P.v.setXYZ(n,1,b.stale?1:0,up);
       if(signs.visible){S.position.setXY(n,...b.shown);S.v.setXYZ(n,a,0,up);S.cell.setXY(n,...cellOf(b.rt,b.stale))}n++}
     for(const g of[dots.geometry,signs.geometry]){g.setDrawRange(0,n);for(const q in g.attributes)g.attributes[q].needsUpdate=true}
-    // every bus the same size: one that gave way to its neighbours kept shrinking and growing
-    close.forEach((b,i)=>{const s=s0,c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;
+    crowd.begin();const now=performance.now();   // every bus the same size: one that gave way to its neighbours kept shrinking and growing
+    close.forEach((b,i)=>{const s=s0,c=(b.cars=busCar(b,s))[0];b.px=BUS_LEN*s/2/upp;crowd.add(b,"bus",b.stand,b.cars,s,near,O,now);
       M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(R.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(R.makeScale(s*near,s*near,s*near));for(const m of body)m.setMatrixAt(i,M)});
-    for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
-  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
+    crowd.end();for(const m of body){m.count=close.length;m.instanceMatrix.needsUpdate=true}}
+  return{scene,place,get drawn(){return{dots:dots.visible,signs:signs.visible,n:dots.geometry.drawRange.count,people:crowd.n,cars:scene.visible?body[0].count:0,stops:stops.visible?stops.geometry.drawRange.count:0,line:!!line,pick:pick.visible}}}}
 // where a 3D bus stands: on the right-hand side of its street, so two going opposite ways pass side by side
 function busCar(b,s){const a=b.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),side=1.9*s;return[{x:b.shown[0]-uy*side,y:b.shown[1]+ux*side,ux,uy,l:BUS_LEN*s/2,w:1.3*s}]}
 /* =====================================================================
@@ -3966,6 +3980,48 @@ function trainModels(THREE){
   // buses can be many: one body and one shadow, drawn n times over
   make.bus=n=>[[flats.bus,shade],[coachBus(),lit]].map(([g,mat],i)=>{const m=new THREE.InstancedMesh(g,mat,n);m.count=0;m.frustumCulled=false;m.renderOrder=i;return m});
   return make}
+/* =====================================================================
+   PEOPLE getting on and off, for show: no feed says how many riders there are, and the guide says so. They come and go only
+   while a 3D train or bus stands at a stop (stopLeft, busStand), a handful at each door, always on its right-hand side. Those
+   getting off go first, and everyone is aboard before it pulls away (unless news of a train sends it off early). None with reduced motion. Metres in the vehicle's own frame:
+   +x is its front, -y its right. shortcut: which side a station's platform is on isn't known, add it if a feed ever says
+   ===================================================================== */
+const DOORS={cta:[[-2.8,2.5],1.65,[0,1,2,3]],metra:[[0],1.6,[1,2,3]],bus:[[4.9,-.9],1.3,[0]]};   // along the car, half its width, which cars (a Metra engine has none)
+const PAX={WALK:2300,LEAST:3500,MOST:14000,SIZE:{cta:2,metra:2,bus:1.5},MAX:400};                                      // ms, ms, ms, how much bigger than life (trains are seen from further off), how many drawn at once
+const COATS=["#C8452F","#2F6DB5","#E0A02B","#3C7A57","#7B4FA0","#29384A","#D9DEE3","#B5487A"],SKINS=["#F1CDB0","#D9A47C","#A8714A","#6F4630"];
+// how long a train goes on standing at a station, in ms: 0 if it's moving, or waiting between two
+function stopLeft(t,now){const a=t.ahead;if(!a){const l=t.dwell&&t.plan&&t.plan.find(l=>l.stop&&now-t.segT0<l.t0+l.dur);return l?l.t0+l.dur-(now-t.segT0):0}
+  const m=GP.k/1000,i=Math.max(0,Math.min(PLAN-2,Math.floor((now-a.t0)/1000/STEP))),p=a.at[i];if(a.at[i+1]-p>.05*m||!a.stops.some(x=>Math.abs(x-p)<(t.L.sys==="metra"?40:12)*m))return 0;
+  let j=i+1;while(j<PLAN&&a.at[j]-p<.05*m)j++;return j*STEP*1000-(now-a.t0)}
+// the cast for one stop: seconds are shared out so the last one is aboard as the doors close
+function paxCast(sys,ms){const[xs,,cars]=DOORS[sys],R=Math.random,out=[],span=Math.min(ms,PAX.MOST)-PAX.WALK-300,half=span*.45;
+  for(const car of cars)xs.forEach((x,d)=>{const one=(off,i,n)=>out.push({car,x:x+(R()-.5)*.5,off,t0:(off?0:half)+(i+R()*.6)/n*(off?half:span-half),dx:(R()-.5)*5,far:2.6+R()*3,coat:Math.floor(R()*COATS.length),skin:Math.floor(R()*SKINS.length),tall:.88+R()*.2});
+      const bus=sys==="bus",off=bus?d?1+Math.floor(R()*3):0:sys==="metra"?1+Math.floor(R()*4):Math.floor(R()*3),on=bus?d?0:1+Math.floor(R()*3):sys==="metra"?1+Math.floor(R()*4):Math.floor(R()*3);   // a bus: on at the front, off at the back
+      for(let i=0;i<off;i++)one(true,i,off);for(let i=0;i<on;i++)one(false,i,on)});
+  return out}
+function peopleLayer(THREE,scene,order){
+  const part=(list)=>{const pos=[],nor=[],col=[];for(let[g,c]of list){g=g.index?g.toNonIndexed():g;const k=new THREE.Color(c);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)col.push(k.r,k.g,k.b)}
+    const g=new THREE.BufferGeometry;for(const[k,a]of[["position",pos],["normal",nor],["color",col]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return g};
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),mk=list=>{const m=new THREE.InstancedMesh(part(list),mat,PAX.MAX);m.count=0;m.frustumCulled=false;m.renderOrder=order;m.setColorAt(0,new THREE.Color);scene.add(m);return m};
+  const coat=mk([[new THREE.CylinderGeometry(.2,.3,.85,7).rotateX(Math.PI/2).translate(0,0,1.03),"#FFFFFF"],...[-.12,.12].map(y=>[new THREE.BoxGeometry(.17,.16,.65).translate(0,y,.32),"#2A3440"])]),
+    head=mk([[new THREE.SphereGeometry(.17,8,6).translate(0,0,1.62),"#FFFFFF"]]);
+  const coats=COATS.map(c=>new THREE.Color(c)),skins=SKINS.map(c=>new THREE.Color(c)),M=new THREE.Matrix4,Q=new THREE.Matrix4;let n=0;
+  return{begin(){n=0},
+    // t: the train or bus; left: how much longer it stands; cars: where its cars are; s: map units in a drawn metre
+    add(t,sys,left,cars,s,near,O,now){
+      if(reduceMotion()){t.pax=null;return}
+      if(left>0&&!t.pax)t.pax={t0:now,cast:left<PAX.LEAST?[]:paxCast(sys,left)};                  // too short a stop for anyone: nobody comes
+      const x=t.pax;if(!x)return;if(left>0)x.gone=0;else{x.gone||=now;if(now-x.gone>400){t.pax=null;return}}   // it's off: whoever is still out steps away
+      const e=now-x.t0,out=x.gone?1-(now-x.gone)/400:1,wide=DOORS[sys][1],big=PAX.SIZE[sys];
+      for(const p of x.cast){const c=cars[p.car];if(!c||n>=PAX.MAX)continue;
+        const u=(e-p.t0)/PAX.WALK;if(p.off?u<0||u>1:u>1)continue;                                   // off: out of the door and away. On: waits, then walks to the door
+        const w=Math.max(0,Math.min(1,p.off?u:1-u)),size=out*Math.min(1,p.off?Math.min(u*6,(1-u)*5):Math.min(e/350,(1-u)*6));if(size<=0)continue;
+        const lx=p.x+p.dx*w*w,ly=-wide-.15-p.far*w,walking=u>0&&u<1,bob=walking?Math.abs(Math.sin(e/110+p.dx))*.09:0,k=s*near;
+        const turn=Math.atan2(p.off?-p.far:p.far,p.off?2*p.dx*w:-2*p.dx*w);
+        M.makeTranslation(c.x-O[0],O[1]-c.y,0).multiply(Q.makeRotationZ(Math.atan2(-c.uy,c.ux))).multiply(Q.makeTranslation(lx*k,ly*k,bob*k)).multiply(Q.makeRotationZ(turn)).multiply(Q.makeScale(k*big*size,k*big*size,k*big*size*p.tall));
+        coat.setMatrixAt(n,M);head.setMatrixAt(n,M);coat.setColorAt(n,coats[p.coat]);head.setColorAt(n++,skins[p.skin])}},
+    end(){for(const m of[coat,head]){m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}},
+    get n(){return n}}}
 /* =====================================================================
    THE MAP: MapLibre GL draws the land, water, streets and photos, and three.js the tracks, trails and 3D
    trains, both on the graphics card in one canvas under #map. Nothing here moves the camera or takes a tap: it follows vb, ROT and
@@ -4073,16 +4129,19 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     const now=performance.now();for(const t of on){const less=t.fitHold==null||t.fitTo<=t.fitHold;if(less)t.fitUntil=now+15000;if(less||now>t.fitUntil)t.fitHold=t.fitTo}}
   const bigNow=upp=>Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);   // metres -> map units, as drawn
   const busGL=busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model});
-  function placeTrains(O,upp,near){warmNext();
+  const crowd=peopleLayer(THREE,scene,402);
+  function placeTrains(O,upp,near){warmNext();crowd.begin();
     const big=bigNow(upp);const now=performance.now();if(near>.01&&now-fitAt>=250){fitAt=now;fitTrains([...trains,...atsTrains].filter(t=>t.in3d&&t.pose),big)}
     const dt=now-placedAt;placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
-      if(!t.in3d){t.fit=t.fitHold=null;if(m)m.visible=false;continue}
+      if(!t.in3d){t.fit=t.fitHold=t.pax=null;if(m)m.visible=false;continue}
       if(!m){models.set(t,m=model(t.L));scene.add(m)}m.visible=true;
       const to=t.fitHold;t.fit=t.fit==null||to==null||reduceMotion()?to:t.fit+(to-t.fit)*(1-Math.exp(-dt/(to<t.fit?1000:4000)));const s=Math.max(MM,big*(t.fit??1)),cars=t.cars=carsAt(t,s);
-      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)})}
+      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)});
+      if(!t.ats)crowd.add(t,t.L.sys,stopLeft(t,now),cars,s,near,O,now)}
+    crowd.end();
     if(now-underAt>=100){underAt=now;hideUnder(near)}}
   /* station markers sit in #map, on top of this canvas: one a 3D train is standing over steps aside until it has passed */
   let underAt=0;const under=new Set;
@@ -4154,7 +4213,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,busGL,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,get people(){return crowd.n},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));
 /* =====================================================================
    CHRISTMAS (December 24 and 25, Chicago time, every year)
@@ -4340,7 +4399,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,busLines,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,busLines,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

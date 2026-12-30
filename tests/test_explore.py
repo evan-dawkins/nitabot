@@ -74,6 +74,22 @@ def main():
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(2500); w = E("__cta.vb.w/__cta.GP.k"); px = []
         for _ in range(8): px.append(E("__cta.chase.t.px")); pg.wait_for_timeout(200)
         check("a bus gets a closer ride than a train, drawn big, and holds its size", w < .8 and min(px) > 30 and max(px) - min(px) < .5, f"{w:.2f} km across, {2 * min(px):.0f} px long")
+        # riders, at a bus stop and at a station: the plan is set by hand so the stop comes at once
+        T.BUS["down"] = True                                                   # no news of it meanwhile
+        r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),m=__cta.GP.k/1000,w=ms=>new Promise(ok=>setTimeout(ok,ms));for(let i=0;i<60&&!b.L.routes[0];i++)await w(200);
+          const r=b.L.routes[0];__cta.chase.t=b;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const at=r.ac[r.stops[9].i];await w(600);
+          Object.assign(b,{hold:0,d0:at-60*m,d1:at+60*m,dur:22000,t0:performance.now()});const o={seen:0,back:0,stood:0,last:0,off:0},T=performance.now();let was=b.d0;
+          while(performance.now()-T<19000){await w(100);if(b.t0<T-50)return{poll:1};const d=b.pose.d;if(d<was-1e-6)o.back++;was=d;const n=__gl.busGL.drawn.people;
+            if(b.stand>0){o.stood++;o.off=Math.abs(d-at)/m;o.seen=Math.max(o.seen,n);o.last=n;}}
+          o.end=(was-at+60*m)/(120*m);
+          Object.assign(b,{d0:was,d1:was+100*m,dur:30000,hold:3000,t0:performance.now()});await w(1500);o.held=b.stand>0&&b.pose.d===was;await w(2500);o.went=b.pose.d>was;return o}""")
+        check("a bus with time to spare stops at its stop, never backs up, and is nearly there on time", r["stood"] > 40 and r["off"] < 1 and r["back"] == 0 and .65 < r["end"] < .9, str(r)); T.BUS["down"] = False
+        check("news while people are boarding: they finish, then it goes", r["held"] and r["went"])
+        check("people get on and off, and all are aboard before it leaves", r["seen"] >= 1 and r["last"] == 0)
+        r = E("""async()=>{const w=ms=>new Promise(ok=>setTimeout(ok,ms)),t=__cta.trains.find(t=>t.ahead&&t.known&&!t.stale&&!t.held&&t.L.sys==='cta'),a=t.ahead,p=a.stops[Math.floor(a.stops.length/2)];
+          a.t0=performance.now();a.at=a.at.map((_,i)=>i<20?p:p+(i-19)*.05);__cta.chase.t=t;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const o={left:__cta.stopLeft(t,performance.now()),seen:0};
+          for(let i=0;i<80;i++){await w(100);o.seen=Math.max(o.seen,__gl.people)}await w(2400);o.moving=__cta.stopLeft(t,performance.now());o.after=__gl.people;return o}""")
+        check("the same at a station, and nobody's left once the train is off", 9000 < r["left"] <= 10000 and r["seen"] >= 3 and r["moving"] == 0 and r["after"] == 0, str(r))
         pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); pg.wait_for_function("!__cta.chase", timeout=6000)
         check("Esc ends it, back to the whole flat map", E("Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0&&__gl.map.getPitch()<1") and not E("document.body.classList.contains('touring')"))
         pg.keyboard.press("e"); pg.wait_for_timeout(2500); check("E starts it again", E("!!__cta.tour&&!!__cta.chase.fly"))
@@ -95,7 +111,7 @@ def main():
         pg, errs = N.open_at(br, port, reduced_motion="reduce"); E = pg.evaluate
         pg.click("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=2000)
         check("reduced motion: it cuts there, flat, with no flying", E("__gl.map.getPitch()") < 1 and E("__cta.ROT.a") == 0); was = E("__cta.chase.t.id")
-        E(SKIP, 31000); pg.wait_for_timeout(500); check("and cuts on to the next", E("__cta.chase.t.id") != was and E("__cta.chase.phase") == "ride" and not errs); pg.context.close()
+        E(SKIP, 31000); pg.wait_for_timeout(500); check("and cuts on to the next", E("__cta.chase.t.id") != was and E("__cta.chase.phase") == "ride" and E("__gl.people+__gl.busGL.drawn.people") == 0 and not errs); pg.context.close()
 
         pg, errs = N.open_at(br, port, viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True); E = pg.evaluate
         r = E("[...document.querySelectorAll('.mark .tools .ibtn')].filter(b=>b.offsetWidth).map(b=>{const r=b.getBoundingClientRect();return[r.left,r.right]})")
