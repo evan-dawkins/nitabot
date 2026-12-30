@@ -428,7 +428,10 @@ body.ambient .top{border-bottom-color:transparent}
 #ridecap .rc-x:not(.rc-q){width:28px;padding:0;font-size:17px;color:var(--muted)}
 body:not(.ambient) #ridecap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.touring :is(.console,.zoom,#board,#fstrip){opacity:0!important;pointer-events:none;visibility:hidden}   /* Explore: the map, its caption and Exit */
-body.touring #ridecap{bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+#ridecap.pnl.float{left:0;right:auto;top:0;bottom:auto!important;translate:none;width:min(300px,calc(100vw - 16px));align-items:flex-start}   /* placeRideCap moves it */
+#ridecap.float::after{content:"";position:absolute;left:var(--px,50%);bottom:-15px;width:26px;height:15px;margin-left:-13px;background:var(--panel);clip-path:polygon(0 0,100% 0,50% 100%);opacity:var(--up,0)}
+#ridecap.float .rc-l{flex-wrap:wrap;gap:3px 8px} #ridecap.float .rc-l .rc-k{display:block;width:100%} #ridecap.float .rc-t{flex:1;white-space:normal}
+#ridecap.float .rc-n{display:grid;gap:2px} #ridecap.float .rc-n .rc-k{display:none} #ridecap.float .rc-s{justify-content:space-between}
 #ridecap .rc-q{height:36px;padding:0 15px}
 
 /* ---------- line bullet (sign-style line code) ---------- */
@@ -3183,7 +3186,7 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
-function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?!tour?.7:mapBg==="satellite"?.4:.3:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
+function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?!tour?.7:mapBg==="satellite"?.4:.3:1)*(tour?.72:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
   const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
   const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
@@ -3244,7 +3247,7 @@ function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.ph
 // the train of the moment is introduced by a slim caption, not the rider's data card; "Details" opens the full card
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
-  chase.cap=true;if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
+  chase.cap=true;ridecap.classList.toggle("float",!!tour);if(!tour)ridecap.style.transform="";if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
 function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=isNarrow()?2:3;
   const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
   next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">${tour?chase.fly?"Flying to":"Riding along":"Train of the moment"}</span>${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
@@ -3255,6 +3258,20 @@ function openRideCard(){if(!chase||!chase.t)return;const t=chase.t;hideRideCap(f
   selected=t;t.g.classList.add("sel");card.classList.add("on");if(isNarrow())document.body.classList.add("sheet");
   chase.card=true;renderCard();placeCard();labelsDirty=true}
 function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap.classList.remove("on");if(unsel&&chase.t&&chase.t.g&&selected!==chase.t)chase.t.g.classList.remove("sel")}
+/* In Explore the caption floats just above the train or bus and points at it, a little to the left so the way ahead stays in
+   view. On the flight there (nothing to point at yet), or with no room above, it waits at the bottom of the screen. */
+let capUp=0,capAt=null;                                                  // how far up it is (0 to 1), and where it last pointed
+const capBox=[0,0,0],capSee=new ResizeObserver(()=>{const top=document.querySelector(".top").getBoundingClientRect().bottom-stage.getBoundingClientRect().top;   // measured when it changes: every frame made rides choppy
+  capBox.splice(0,3,ridecap.offsetWidth,ridecap.offsetHeight,top)});capSee.observe(ridecap);capSee.observe(document.querySelector(".top"));
+function placeRideCap(now,dt){if(!tour||!chase||!chase.cap)return;
+  const t=chase.t,W=cw(),H=ch(),[w,h,bar]=capBox,c=t.in3d&&t.cars&&t.cars[0];
+  const q=scr(c?[c.x,c.y]:t.shown),roof=c?c.l*2/CAR3[t.L.sys].len*4.3*q[2]*W/vb.w*Math.sin(PITCH):14,y=q[1]-roof-18-h;
+  const there=glOn&&(!chase.fly||now-chase.t0>chase.fly.ms*.85)&&q[0]>30&&q[0]<W-30&&q[1]<H-20&&y>bar+8;
+  capUp=reduceMotion()?+there:Math.max(0,Math.min(1,capUp+(there?dt:-dt)/.7));const k=smooth(capUp);
+  if(there||!capAt)capAt=[q[0],y];                                      // on its way down it leaves from where it was
+  const x=Math.max(8,Math.min(W-w-8,capAt[0]-w+56)),dx=(W-w)/2,dy=H-h-22;
+  ridecap.style.transform=`translate(${Math.round(dx+(x-dx)*k)}px,${Math.round(dy+(capAt[1]-dy)*k)}px)`;
+  ridecap.style.setProperty("--px",Math.max(20,Math.min(w-20,capAt[0]-x)).toFixed(1)+"px");ridecap.style.setProperty("--up",k.toFixed(2))}
 ridecap.addEventListener("pointerdown",e=>e.stopPropagation());
 ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard();else if(e.target.closest(".rc-x")&&chase){hideRideCap(true);endChase(performance.now(),false)}});
 // the card of the train being ridden right now: only its × closes it
@@ -3428,13 +3445,16 @@ async function ciSay(kind,t){
   const sys=fly?"bus":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
   await voManifest(sys);if(gen!==VO.gen)return;
-  const lines=fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t));if(!lines.length)return;
+  const nextOf=l=>l.tx.startsWith("Next ")&&l.tx.slice(0,l.tx.lastIndexOf(","));   // "Next up, Howard", without the minutes
+  const lines=(fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t))).filter(l=>kind!=="mid"||!nextOf(l)||nextOf(l)!==chase?.said);   // a stop named at the start isn't named again halfway
+  if(!lines.length)return;
   // can we speak it? every piece must be recorded and loaded, and audio must be allowed (after a first click)
   let voice=!!(V.man&&actx&&actx.state==="running");
   if(voice){const packs=[...new Set(lines.flatMap(l=>l.p.map(q=>q[0])))];
     const bufs=await Promise.race([Promise.all(packs.map(pk=>voPack(pk,sys))),new Promise(r=>setTimeout(()=>r(null),2500))]);if(gen!==VO.gen)return;
     voice=!!bufs&&bufs.every(Boolean)&&lines.every(l=>l.p.every(([pk,k])=>V.man[pk==="core"?"core":"lines"]&&(pk==="core"?V.man.core[k]:V.man.lines[pk]&&V.man.lines[pk][k])))}
   if(!voice)return;                                                        // no voice yet (before the first click): stay quiet
+  if(chase)chase.said=lines.map(nextOf).find(Boolean)||chase.said;
   const a0=actx.currentTime+.12;let at=a0;
   duckG.gain.cancelScheduledValues(a0);duckG.gain.setTargetAtTime(.4,actx.currentTime,.25);
   for(const l of lines){for(const[pk,k]of l.p){const ix=pk==="core"?V.man.core[k]:V.man.lines[pk][k],src=actx.createBufferSource();
@@ -3839,7 +3859,7 @@ function busLegs(b,r){const key=[b.t0,b.d0,b.d1,b.dur].join();if(b.legKey===key)
   return b.legs=legs}
 let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
-  const g=tour&&chase&&chase.t.bus?2:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them twice as big: they're a tenth of a train
+  const g=tour&&chase&&chase.t.bus?2.4:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them over twice as big: they're a tenth of a train
   if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
   busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.4);
@@ -4386,7 +4406,7 @@ function frame(now){
           t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
     {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.signO)t.badge.style.opacity=t.signO=o}                 // close in, the 3D train takes over from its sign (still there to tap)
   }
-  waterFrame(now);busFrame(now,dt);atsFrame();satFrame();
+  waterFrame(now);busFrame(now,dt);atsFrame();placeRideCap(now,dt);satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     {const w=twPx().toFixed(2)+"px";if(w!==lastTw)document.documentElement.style.setProperty("--tw",lastTw=w)}
@@ -4399,7 +4419,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,busLines,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

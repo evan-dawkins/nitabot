@@ -31,7 +31,7 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
-function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?!tour?.7:mapBg==="satellite"?.4:.3:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
+function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?!tour?.7:mapBg==="satellite"?.4:.3:1)*(tour?.72:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
   const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
   const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
@@ -92,7 +92,7 @@ function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.ph
 // the train of the moment is introduced by a slim caption, not the rider's data card; "Details" opens the full card
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
-  chase.cap=true;if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
+  chase.cap=true;ridecap.classList.toggle("float",!!tour);if(!tour)ridecap.style.transform="";if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
 function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=isNarrow()?2:3;
   const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
   next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">${tour?chase.fly?"Flying to":"Riding along":"Train of the moment"}</span>${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
@@ -103,6 +103,20 @@ function openRideCard(){if(!chase||!chase.t)return;const t=chase.t;hideRideCap(f
   selected=t;t.g.classList.add("sel");card.classList.add("on");if(isNarrow())document.body.classList.add("sheet");
   chase.card=true;renderCard();placeCard();labelsDirty=true}
 function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap.classList.remove("on");if(unsel&&chase.t&&chase.t.g&&selected!==chase.t)chase.t.g.classList.remove("sel")}
+/* In Explore the caption floats just above the train or bus and points at it, a little to the left so the way ahead stays in
+   view. On the flight there (nothing to point at yet), or with no room above, it waits at the bottom of the screen. */
+let capUp=0,capAt=null;                                                  // how far up it is (0 to 1), and where it last pointed
+const capBox=[0,0,0],capSee=new ResizeObserver(()=>{const top=document.querySelector(".top").getBoundingClientRect().bottom-stage.getBoundingClientRect().top;   // measured when it changes: every frame made rides choppy
+  capBox.splice(0,3,ridecap.offsetWidth,ridecap.offsetHeight,top)});capSee.observe(ridecap);capSee.observe(document.querySelector(".top"));
+function placeRideCap(now,dt){if(!tour||!chase||!chase.cap)return;
+  const t=chase.t,W=cw(),H=ch(),[w,h,bar]=capBox,c=t.in3d&&t.cars&&t.cars[0];
+  const q=scr(c?[c.x,c.y]:t.shown),roof=c?c.l*2/CAR3[t.L.sys].len*4.3*q[2]*W/vb.w*Math.sin(PITCH):14,y=q[1]-roof-18-h;
+  const there=glOn&&(!chase.fly||now-chase.t0>chase.fly.ms*.85)&&q[0]>30&&q[0]<W-30&&q[1]<H-20&&y>bar+8;
+  capUp=reduceMotion()?+there:Math.max(0,Math.min(1,capUp+(there?dt:-dt)/.7));const k=smooth(capUp);
+  if(there||!capAt)capAt=[q[0],y];                                      // on its way down it leaves from where it was
+  const x=Math.max(8,Math.min(W-w-8,capAt[0]-w+56)),dx=(W-w)/2,dy=H-h-22;
+  ridecap.style.transform=`translate(${Math.round(dx+(x-dx)*k)}px,${Math.round(dy+(capAt[1]-dy)*k)}px)`;
+  ridecap.style.setProperty("--px",Math.max(20,Math.min(w-20,capAt[0]-x)).toFixed(1)+"px");ridecap.style.setProperty("--up",k.toFixed(2))}
 ridecap.addEventListener("pointerdown",e=>e.stopPropagation());
 ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard();else if(e.target.closest(".rc-x")&&chase){hideRideCap(true);endChase(performance.now(),false)}});
 // the card of the train being ridden right now: only its × closes it
