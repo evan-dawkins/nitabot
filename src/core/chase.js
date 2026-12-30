@@ -93,30 +93,30 @@ function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.ph
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
   chase.cap=true;ridecap.classList.toggle("float",!!tour);if(!tour)ridecap.style.transform="";if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
-function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=isNarrow()?2:3;
+function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=tour?1:isNarrow()?2:3;
   const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
-  next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">${tour?chase.fly?"Flying to":"Riding along":"Train of the moment"}</span>${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
-    +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">Next stops</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
-    +(tour?`<button class="rc-x rc-q" title="Stop exploring (Esc)">Exit</button>`:`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`);
+  next.innerHTML=`<div class="rc-m"><div class="rc-l">${tour?"":`<span class="rc-k">Train of the moment</span>`}${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
+    +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">${tour?"Next":"Next stops"}</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
+    +(tour?"":`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`);
   patch(ridecap,next)}                                                    // redrawn every second: the buttons keep their focus
 function openRideCard(){if(!chase||!chase.t)return;const t=chase.t;hideRideCap(false);
   selected=t;t.g.classList.add("sel");card.classList.add("on");if(isNarrow())document.body.classList.add("sheet");
   chase.card=true;renderCard();placeCard();labelsDirty=true}
 function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap.classList.remove("on");if(unsel&&chase.t&&chase.t.g&&selected!==chase.t)chase.t.g.classList.remove("sel")}
-/* In Explore the caption floats just above the train or bus and points at it, a little to the left so the way ahead stays in
-   view. On the flight there (nothing to point at yet), or with no room above, it waits at the bottom of the screen. */
-let capUp=0,capAt=null;                                                  // how far up it is (0 to 1), and where it last pointed
+/* In Explore the caption pops up over the train or bus once the camera has landed, and points at it. It hangs back over where
+   the vehicle came from, so the way ahead stays in view. */
+let capSide=1,capTo=1;                                                    // 1: it hangs to the left of the arrow; 0: to the right
 const capBox=[0,0,0],capSee=new ResizeObserver(()=>{const top=document.querySelector(".top").getBoundingClientRect().bottom-stage.getBoundingClientRect().top;   // measured when it changes: every frame made rides choppy
   capBox.splice(0,3,ridecap.offsetWidth,ridecap.offsetHeight,top)});capSee.observe(ridecap);capSee.observe(document.querySelector(".top"));
 function placeRideCap(now,dt){if(!tour||!chase||!chase.cap)return;
-  const t=chase.t,W=cw(),H=ch(),[w,h,bar]=capBox,c=t.in3d&&t.cars&&t.cars[0];
-  const q=scr(c?[c.x,c.y]:t.shown),roof=c?c.l*2/CAR3[t.L.sys].len*4.3*q[2]*W/vb.w*Math.sin(PITCH):14,y=q[1]-roof-18-h;
-  const there=glOn&&(!chase.fly||now-chase.t0>chase.fly.ms*.85)&&q[0]>30&&q[0]<W-30&&q[1]<H-20&&y>bar+8;
-  capUp=reduceMotion()?+there:Math.max(0,Math.min(1,capUp+(there?dt:-dt)/.7));const k=smooth(capUp);
-  if(there||!capAt)capAt=[q[0],y];                                      // on its way down it leaves from where it was
-  const x=Math.max(8,Math.min(W-w-8,capAt[0]-w+56)),dx=(W-w)/2,dy=H-h-22;
-  ridecap.style.transform=`translate(${Math.round(dx+(x-dx)*k)}px,${Math.round(dy+(capAt[1]-dy)*k)}px)`;
-  ridecap.style.setProperty("--px",Math.max(20,Math.min(w-20,capAt[0]-x)).toFixed(1)+"px");ridecap.style.setProperty("--up",k.toFixed(2))}
+  const t=chase.t,W=cw(),H=ch(),[w,h,bar]=capBox,c=t.in3d&&t.cars&&t.cars[0],at=c?[c.x,c.y]:t.shown,q=scr(at);
+  const roof=c?c.l*2/CAR3[t.L.sys].len*4.3*q[2]*W/vb.w*Math.sin(PITCH):14;
+  if(c){const a=scr([c.x+c.ux*c.l,c.y+c.uy*c.l]),dx=a[0]-q[0];if(Math.abs(dx)>.3*Math.hypot(dx,a[1]-q[1]))capTo=+(dx>0)}   // nearly straight up the screen: stay on the side it's on
+  capSide=now-chase.t0<100||reduceMotion()?capTo:capSide+(capTo-capSide)*(1-Math.exp(-dt*3));
+  const x=Math.max(8,Math.min(W-w-8,q[0]-26-(w-52)*capSide)),y=Math.max(bar+8,Math.min(H-h-80,q[1]-roof-18-h));
+  ridecap.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  ridecap.style.setProperty("--px",Math.max(20,Math.min(w-20,q[0]-x)).toFixed(1)+"px")}
+$("xpExit").onclick=()=>endChase(performance.now(),false);
 ridecap.addEventListener("pointerdown",e=>e.stopPropagation());
 ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard();else if(e.target.closest(".rc-x")&&chase){hideRideCap(true);endChase(performance.now(),false)}});
 // the card of the train being ridden right now: only its × closes it

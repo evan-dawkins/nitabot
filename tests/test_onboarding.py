@@ -61,7 +61,7 @@ def main():
         pg.wait_for_timeout(2200)
         check("first zoom out to all of Metra: a one-time tip about the 'L' fading", E("__cta.hintTag") == "metra" and "Metra" in E("document.getElementById('hint').innerText"))
         E("document.querySelector('#hint .hx').click()"); E("Object.assign(__cta.vb,__cta.fitAll())"); pg.wait_for_timeout(600)
-        pg.keyboard.press("/"); pg.keyboard.type("zzq"); pg.wait_for_timeout(300)
+        pg.keyboard.press("/"); pg.keyboard.type("zzq"); pg.wait_for_function("!sres.innerText.includes('Getting bus stops')", timeout=8000); pg.wait_for_timeout(300)
         t = E("document.getElementById('sres').innerText")
         check("empty search suggests what to try", "No station or bus stop matches" in t and "Try part of the name" in t, t)
         pg.keyboard.press("Escape")
