@@ -27,7 +27,8 @@ SPEED = 0.88                                   # these four match build_voice.py
 SOFTEN = ("lowpass=f=7000,equalizer=f=6500:t=q:w=1.5:g=-5,equalizer=f=250:t=q:w=1:g=2,"
           "acompressor=threshold=-22dB:ratio=2.5:attack=15:release=200,volume=-3dB")
 WAY = {"midn": "Heading north, up to", "mids": "Heading south, down to", "midw": "Heading west, out to", "mide": "Swinging east, over to",
-       "farn": "Heading way up north to", "fars": "Heading way down south to", "farw": "Going all the way out west to", "fare": "Going all the way back east to"}
+       "farn0": "Heading way up north to", "fars0": "Heading way down south to", "farw0": "Going all the way out west to", "fare0": "Going all the way back east to",
+       "farn1": "All the way up north to", "fars1": "A proper trek down south to", "farw1": "A proper trek out west to", "fare1": "A long way back east to"}
 LEAD, TAIL, GAP = 0.06, 0.10, 0.25
 WORDS = {"St": "Street", "Ave": "Avenue", "Rd": "Road", "Dr": "Drive", "Pl": "Place", "Blvd": "Boulevard", "Ln": "Lane", "Ct": "Court", "Pkwy": "Parkway",
          "Hwy": "Highway", "Rte": "Route", "Rt": "Route", "Ctr": "Center", "Bldg": "Building", "TC": "Transit Center", "Hgts": "Heights", "Apts": "Apartments",
@@ -99,8 +100,10 @@ def fly_packs():
         (f"see_{k}_0", f"Let's catch {a(t)}."), (f"see_{k}_1", f"We'll hop on {a(t)}."), (f"fly_{k}_0", f"Let's fly over to {a(t)}."), (f"fly_{k}_1", f"Let's check out this {t}."))]}
     for name, ways in far_ways().items():
         p = say(name)
-        out[vslug(name)] = [("first", f"Let's start in {p}."), ("same", f"Sticking around {p}."), ("next_0", f"Right next door, in {p}."), ("next_1", f"Next one over, {p}."), ("near", f"Just a short hop over to {p}."),
-                            *((f"{far}_{d}", WAY[far + d] + f" {p}.") for far, d in ways)]
+        out[vslug(name)] = [("first", f"Let's start in {p}."), ("same", f"Sticking around {p}."), ("next_0", f"Right next door, in {p}."), ("next_1", f"Next one over, {p}."), ("next_2", f"Just around the corner, in {p}."),
+                            ("near_0", f"Just a short hop over to {p}."), ("near_1", f"Popping over to {p}."),
+                            *((f"mid_{d}", WAY["mid" + d] + f" {p}.") for far, d in ways if far == "mid"),
+                            *((f"far_{d}_{v}", WAY[f"far{d}{v}"] + f" {p}.") for far, d in ways if far == "far" for v in (0, 1))]
     return out
 
 

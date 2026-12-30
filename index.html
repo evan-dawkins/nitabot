@@ -3491,14 +3491,15 @@ function nextDoor(a,b){const at=n=>places&&places.find(p=>p.name===n),A=at(a),B=
    "Heading north, up to ...", "Heading way up north to Wilmette." Each is one recording, not spliced. A way nobody often flies
    there isn't recorded (far_ways in tools/build_bus_voice.py), and outside every town it says only what it's flying to. */
 const HOP=10,HAUL=22,LONG=50;                                              // kilometres
-const FLY_SAY={first:"Let's start in",same:"Sticking around",next_0:"Right next door, in",next_1:"Next one over,",near:"Just a short hop over to",
+const FLY_SAY={first:"Let's start in",same:"Sticking around",next_0:"Right next door, in",next_1:"Next one over,",next_2:"Just around the corner, in",near_0:"Just a short hop over to",near_1:"Popping over to",
   mid_n:"Heading north, up to",mid_s:"Heading south, down to",mid_w:"Heading west, out to",mid_e:"Swinging east, over to",
-  far_n:"Heading way up north to",far_s:"Heading way down south to",far_w:"Going all the way out west to",far_e:"Going all the way back east to"};
+  far_n_0:"Heading way up north to",far_s_0:"Heading way down south to",far_w_0:"Going all the way out west to",far_e_0:"Going all the way back east to",
+  far_n_1:"All the way up north to",far_s_1:"A proper trek down south to",far_w_1:"A proper trek out west to",far_e_1:"A long way back east to"};
 // d: which way, in map units (y runs south); null on the first flight, which has no distance to speak of
 function flyLines(k,what,to,from,d,M){const v=()=>Math.random()<.5?0:1,s=vslug(to),clip=x=>!M||M.lines[s]?.[x],an=/^[AEIO]/.test(what)?"an ":"a ",km=d?Math.hypot(...d)/GP.k:0;
   const ew=d&&(d[0]>0?"e":"w"),ns=d&&(d[1]>0?"s":"n"),far=km<HAUL?"mid_":"far_",[x,y]=d?d.map(Math.abs):[0,0];
-  const ways=!d?["first"]:to===from?["same"]:nextDoor(to,from)?["next_"+v()]:km<HOP?["near"]:x>y?[far+ew,...(y>x*.4?[far+ns]:[])]:[far+ns,...(x>y*.4?[far+ew]:[])];   // on a slant, either way will do
-  const w=to&&ways.find(clip),i=v(),L=[];
+  const ways=!d?["first"]:to===from?["same"]:nextDoor(to,from)?["next_"+Math.floor(Math.random()*3)]:km<HOP?["near_"+v()]:x>y?[far+ew,...(y>x*.4?[far+ns]:[])]:[far+ns,...(x>y*.4?[far+ew]:[])];   // on a slant, either way will do
+  const w=to&&ways.map(x=>x.startsWith("far")?x+"_"+v():x).find(clip),i=v(),L=[];
   if(!w){const i=v();return[{p:[["core",`fly_${k}_${i}`]],tx:`Let's ${i?"check out this ":"fly over to "+an}${what}.`}]}
   if(km>LONG&&to!==from){const i=v();L.push({p:[["core","long_"+i]],tx:["This is a long one.","This one's a bit of a trip."][i]})}
   L.push({p:[[s,w]],tx:`${FLY_SAY[w]} ${to}.`},{p:[["core",`see_${k}_${i}`]],tx:`${i?"We'll hop on":"Let's catch"} ${an}${what}.`});return L}
