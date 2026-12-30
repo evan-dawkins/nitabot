@@ -2,8 +2,8 @@
 </head>
 <body>
 
-<div class="top">
-  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b>NITABot</b><span>Unofficial Chicagoland transit map</span>
+<header class="top">
+  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b role="heading" aria-level="1">NITABot</b><span>Unofficial Chicagoland transit map</span>
     <div class="tools">
       <button id="searchBtn" class="ibtn" aria-label="Find a station or bus stop" title="Find a station or bus stop (/)" aria-haspopup="dialog" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.5 12.5l4.6 4.6"/></svg></button>
       <button id="xpBtn" class="ibtn" aria-pressed="false" aria-label="Explore: fly from train to bus (E)" title="Explore: fly from train to bus (E)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M13.2 6.8l-1.9 4.5-4.5 1.9 1.9-4.5z"/></svg></button>
@@ -23,9 +23,9 @@
     <span class="vh"><b id="count">–</b> trains reporting</span>
     <span class="asof" id="asof" role="status" aria-live="off" title="When NITABot last received fresh data from each feed (Chicago time)"></span>
   </div>
-</div>
+</header>
 
-<div class="console" id="console" role="group" aria-label="Focus a line">
+<div class="console" id="console" role="region" aria-label="Focus a line">
   <span class="focusnote" id="focusnote"></span>
 </div>
 <div class="zoom">
@@ -34,12 +34,13 @@
   <button id="fit" class="fit" title="Back to Chicago (0)" aria-label="Back to Chicago"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
 </div>
 
-<div id="stage">
+<main id="stage">
   <svg id="map" role="group" aria-label="Map of the CTA L and Metra with live train positions. Arrow keys move between stations and trains; Tab leaves the map."></svg>
   <svg id="labels" aria-hidden="true"></svg>
-</div>
+  <div id="me" role="img" aria-label="You are here" hidden></div>
+</main>
 <div id="horizon"></div>
-<div id="satcred" hidden>Imagery: USDA, USGS The National Map</div>
+<div id="satcred" role="contentinfo" aria-label="Map credits" hidden>Imagery: USDA, USGS The National Map</div>
 <div id="card" class="pnl" role="dialog" aria-label="Train details" tabindex="-1"></div>
 <div id="spop" class="pnl" role="dialog" aria-label="Station" tabindex="-1"></div>
 <section id="board" aria-label="Your stations"></section>
@@ -67,7 +68,9 @@
 <button id="xpExit" title="Stop exploring (Esc)">Exit</button>
 <div id="search" class="pnl" role="dialog" aria-label="Find a station or bus stop">
   <input id="sq" type="search" placeholder="Find a station or bus stop" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sres" aria-autocomplete="list" aria-label="Station or bus stop name">
+  <p id="nearmsg" role="status"></p>
   <ul id="sres" role="listbox" aria-label="Stations and bus stops"></ul>
+  <p id="shint" role="status"></p>
 </div>
 <div id="tip"></div>
 <div id="introVeil"></div>
@@ -102,6 +105,11 @@
   </details>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn&rsquo;t affiliated with the CTA or Metra either: train positions and times come from CTA&rsquo;s public Train Tracker data and Metra&rsquo;s public GTFS feeds.</p>
   <p class="about">Buses come from CTA&rsquo;s public Bus Tracker data.</p>
+  <p class="about">Positions and times are estimates and can be wrong or late. Check <a href="https://www.transitchicago.com/" target="_blank" rel="noopener">CTA</a> or <a href="https://metra.com/" target="_blank" rel="noopener">Metra</a> before you travel. <a href="privacy.html">Privacy and terms</a></p>
+  <details class="more"><summary>Map credits</summary>
+  <p>Street map: OpenStreetMap contributors, OpenMapTiles and OpenFreeMap. Satellite: USDA and USGS. Lake, shore and town borders: US Census Bureau. Neighborhoods: City of Chicago.</p>
+  <p>This site provides applications using data that has been modified for use from its original source, www.cityofchicago.org, the official website of the City of Chicago. The City of Chicago makes no claims as to the content, accuracy, timeliness, or completeness of any of the data provided at this site. The data provided at this site is subject to change at any time. It is understood that the data provided at this site is being used at one&rsquo;s own risk.</p>
+  </details>
   <div class="foot">
     <button class="go">Got it</button>
   </div>

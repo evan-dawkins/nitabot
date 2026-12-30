@@ -33,7 +33,7 @@ function syncLineBar(){consoleEl.classList.toggle("min",linesMin);
   const cur=focusKey?`<i style="background:${LINES[focusKey].color}"></i>${LINES[focusKey].code}`:"All lines";
   ctog.innerHTML=`<span class="cur">${cur}</span><span aria-hidden="true">${linesMin?"▸":"◂"}</span>`;
   ctog.setAttribute("aria-expanded",String(!linesMin));
-  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
+  ctog.setAttribute("aria-label",linesMin?`${focusKey?LINES[focusKey].code:"All lines"}: show all the line buttons`:"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
 const moreHint=()=>{const m=consoleEl.scrollWidth-consoleEl.clientWidth-consoleEl.scrollLeft>6;consoleEl.classList.toggle("more",m&&isNarrow())};
 consoleEl.addEventListener("scroll",moreHint,{passive:true});addEventListener("resize",moreHint);setTimeout(moreHint,300);   // phone: fade the right edge while more lines are off-screen
 let foldT=0;

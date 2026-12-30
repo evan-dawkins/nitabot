@@ -16,6 +16,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
 - **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you which neighborhood or town it's flying to, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
 - **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
+- **Find what's near you.** Open search and tap **Stations near me** for the closest stations and bus stops, with how far each one is in a straight line. Your browser asks first, and your location stays on your device.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
 - **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.
 - **See what's wrong.** CTA and Metra alerts are sorted into delays, disruptions, elevators and planned work.
@@ -64,6 +65,6 @@ NITABot was two projects: MetraBot, a live Metra map, and CTABot, a live map of 
 
 NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn't affiliated with the CTA, Metra or the RTA either. Train positions and times come from CTA's public Train Tracker data and Metra's public data feeds, and buses from CTA's public Bus Tracker data, provided as-is.
 
-Map data: Chicago Transit Authority; Metra; US Census Bureau; City of Chicago (neighborhoods); OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). The screenshots show the real page with sample trains.
+Map data: Chicago Transit Authority; Metra; US Census Bureau; City of Chicago (neighborhoods); OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). How the site handles your data, and the terms for using it: [privacy and terms](privacy.html). The screenshots show the real page with sample trains.
 
 Made by Evan Dawkins. The [technical notes](docs/2026-10-25-technical-notes.md) explain how it works.

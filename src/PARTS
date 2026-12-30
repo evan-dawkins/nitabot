@@ -16,6 +16,7 @@ src/systems/cta/busstops.js
 src/systems/metra/feed.js
 src/systems/metra/board.js
 src/core/favorites.js
+src/core/nearme.js
 src/core/chase.js
 src/core/explore.js
 src/core/checkins.js
