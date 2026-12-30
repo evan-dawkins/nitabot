@@ -81,6 +81,10 @@ def main():
         check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and re.match("Let's (fly over to a|check out this) CTA bus", said["cta fly"]), str(said))
 
         check("a place with no recording is left out, not guessed", "Berwyn" not in E("__cta.busLines('start',Object.assign({},__cta.buses.find(b=>b.id==='2'),{dest:'Berwyn'})).map(l=>l.tx).join()"))
+        E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000)
+        pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(2500); w = E("__cta.vb.w/__cta.GP.k"); px = []
+        for _ in range(8): px.append(E("__cta.chase.t.px")); pg.wait_for_timeout(200)
+        check("a bus gets a closer ride than a train, drawn big, and holds its size", w < .8 and min(px) > 30 and max(px) - min(px) < .5, f"{w:.2f} km across, {2 * min(px):.0f} px long")
         pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); pg.wait_for_function("!__cta.chase", timeout=6000)
         check("Esc ends it, back to the whole flat map", E("Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0&&__gl.map.getPitch()<1") and not E("document.body.classList.contains('touring')"))
         pg.keyboard.press("e"); pg.wait_for_timeout(2500); check("E starts it again", E("!!__cta.tour&&!!__cta.chase.fly"))
