@@ -10,7 +10,7 @@
    ===================================================================== */
 const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
 let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
-let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
+let buses=[],busGrow=1,busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
 const onRide=()=>!!tour||!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
 const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
@@ -72,6 +72,7 @@ function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following==
 function busAng(r,d){const m=.04*GP.k,p=alongOff(r,d-m),q=alongOff(r,d+m);return metres(p,q)<10?null:Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI}
 let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
+  const g=tour&&chase&&chase.t.bus?2:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them twice as big: they're a tenth of a train
   if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
   busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.4);
@@ -142,7 +143,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     if(!shows){for(const b of buses)b.in3d=false;for(const m of body)m.count=0;return}
     const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
     dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
-    const s0=Math.max(MM,big*.8),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
+    const s0=Math.max(MM,big*.8*busGrow),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
     for(const b of buses){b.in3d=false;if(b.hidden||n>=MAX)continue;
       if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}
       const a=b.in3d?1-near:1,up=b===sel?1.35:1;P.position.setXY(n,...b.shown);P.v.setXYZ(n,1,b.stale?1:0,up);
