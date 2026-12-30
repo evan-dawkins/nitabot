@@ -1,0 +1,107 @@
+"""Explore: flies from train to bus and on, until Exit or Esc. Headless Chromium against the MOCK Worker (tests/test_page.py);
+the live feeds, real phones and how the voice sounds are not tested here.
+
+Run from the repo root:   python3 tests/test_explore.py
+"""
+import glob, json, math, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_page as T
+import test_newmap as N
+import test_buses as B
+from playwright.sync_api import sync_playwright
+
+check, results = N.check, N.results
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+# the camera every frame: time, the ground in the middle of the screen, how wide the view is, its turn, phase, flying, who
+LOG = """()=>{window.__log=[];const f=()=>{const c=__cta.cam,x=__cta.chase,h=c.w*innerHeight/innerWidth,dx=c.x+c.w/2-c.cx,dy=c.y+h/2-c.cy,C=Math.cos(c.a),S=Math.sin(c.a);
+  __log.push([performance.now(),c.cx+dx*C+dy*S,c.cy-dx*S+dy*C,c.w,c.a,x?x.phase:'',!!(x&&x.fly),x&&x.t?x.t.id:'']);requestAnimationFrame(f)};f()}"""
+SKIP = "ms=>{__cta.chase.t0-=ms}"
+KIND = "(t=>t.bus?'bus':t.L.sys)"
+
+
+
+def recorded():
+    """every sentence a bus can be given has its recording"""
+    for sys_ in ("bus",):
+        d = os.path.join(ROOT, "voice", sys_)
+        if not os.path.isdir(d):
+            continue
+        m = json.load(open(os.path.join(d, "manifest.json")))
+        core = {"op_0", "op_1", "s_dly", "ns", "t_now", *(f"t_{n}" for n in range(1, 31))} | ({f"fly_{k}_{v}" for k in ("bus", "metra", *T.NET["lines"]) for v in (0, 1)})
+        check(f"voice/{sys_}: the shared lines, and a file for every route", core <= set(m["core"]) and all(("rt" in v or k.startswith("st_")) and os.path.getsize(os.path.join(d, k + ".mp3")) > 3000 for k, v in m["lines"].items()), f"{len(m['lines'])} routes")
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+    m = json.load(open(os.path.join(ROOT, "voice", "bus", "manifest.json")))["lines"]
+    cross = {slug(re.sub(r"\s*\([^)]*\)?", "", s[1].split(" & ")[-1])) for s in json.load(open(os.path.join(ROOT, "busstops.json")))}
+    miss = [c for c in cross if c not in m.get("st_" + c[:2], {})]; check("every CTA bus stop's cross street has a recording", not miss, f"{len(cross)} streets, missing {miss[:4]}")
+
+
+def main():
+    recorded()
+    srv = T.serve(); port = srv.server_address[1]
+    T.BUS.update(list=[B.bus(1), dict(B.bus(2, 41.95, -87.65, "151", late=True), to="Devon/Clark"), B.bus(3, 41.85, -87.70, "8A"), *(B.bus(100 + i, 41.75 + i * .004, -87.62, "9") for i in range(60))])
+    with sync_playwright() as p:
+        br = p.chromium.launch(args=N.GPU + ["--autoplay-policy=no-user-gesture-required"])
+        pg, errs = N.open_at(br, port); E = pg.evaluate
+        check("off at first, and no bus voice is downloaded", E("!__cta.tour&&document.getElementById('xpBtn').getAttribute('aria-pressed')==='false'"))
+        E(LOG); pg.click("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000)
+        cap = pg.inner_text("#ridecap"); check("the button starts a flight, and the card says where to, with Exit", "Flying to" in cap and "Exit" in cap and "Details" not in cap, cap.replace("\n", " | "))
+        check("only the map, the card and the top bar stay", E("['.console','.zoom','#board'].every(s=>getComputedStyle(document.querySelector(s)).visibility==='hidden')") and E("document.getElementById('xpBtn').getAttribute('aria-pressed')") == "true")
+        pg.wait_for_function("__cta.buses.length>0", timeout=5000); check("buses are there to visit without pressing Buses", E("!localStorage.getItem('nitabot.buses')"))
+        pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(1200)
+        check("it lands behind a train and rides along, tilted", E("__gl.map.getPitch()") > 55 and "Riding along" in pg.inner_text("#ridecap"))
+        check("the mouse and a click on empty map don't end it", [pg.mouse.move(300, 300), pg.mouse.move(500, 200), pg.wait_for_timeout(300), E("!!__cta.tour&&__cta.chase.phase==='ride'")][-1])
+        was = E("__cta.chase.t.id"); E(SKIP, 26000); pg.wait_for_timeout(1500); check("still riding at 28 seconds", E("__cta.chase.t.id") == was and E("__cta.chase.phase") == "ride")
+        pg.wait_for_function("w=>__cta.chase.fly&&__cta.chase.t.id!==w", arg=was, timeout=9000); check("after 30 it flies on to another one", True)
+        pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(500)
+        L = E("__log"); k = E("__cta.GP.k"); step = turn = 0; back = []
+        for a, b in zip(L, L[1:]):
+            dt = max(.016, (b[0] - a[0]) / 1000); step = max(step, math.hypot(a[1] - b[1], a[2] - b[2]) / b[3] / max(dt, .1)); turn = max(turn, abs(b[4] - a[4]) / max(dt, .1))
+        hop = [r for r in L if r[7] != L[0][7]]; second = [r for r in L if r[6]][-1][7]; flight = [r for r in L if r[6] and r[7] == second]
+        check("no cuts or jerks anywhere: the map never jumps, and turns gently", step < 1.6 and math.degrees(turn) < 95, f"fastest {step:.2f} screens and {math.degrees(turn):.0f} degrees a second")
+        far = max(r[3] for r in flight) / k; check("it never pulls back to the whole map between two", far < 27, f"{far:.1f} km across at most, whole map {E('__cta.FIT_W') / k:.0f}")
+        secs = (flight[-1][0] - flight[0][0]) / 1000; check("a flight takes 9 to 15 seconds", 8.5 < secs < 16, f"{secs:.1f} s")
+
+        # who it picks: 400 picks from what's on the map now
+        r = E("""()=>{const n={},seq=[];let same=0;for(let i=0;i<400;i++){const l=__cta.tour.last,t=__cta.tourPick();if(t===l)same++;__cta.tour.last=t;const k=%s(t);n[k]=(n[k]||0)+1;seq.push(k)}
+          const at=['cta','metra','bus'].map(k=>new Set(seq.map((x,i)=>x===k?i%%4:-1)).size);return{n,same,at,first:seq.slice(0,12)}}""" % KIND)
+        check("Metra, the L and CTA buses get even turns, however many buses there are", len(r["n"]) == 3 and max(r["n"].values()) - min(r["n"].values()) <= 2, str(r["n"]))
+        check("in no fixed order, and never the same one twice running", r["same"] == 0 and min(r["at"]) == 5, " ".join(r["first"]))
+        said = E("""()=>{const o={};for(const b of [__cta.buses.find(b=>b.id==='2')])if(b)for(const k of['start','mid','fly'])o['cta '+k]=__cta.busLines(k,b).map(l=>l.tx).join(' ');return o}""")
+        check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and re.match("Let's (fly over to a|check out this) CTA bus", said["cta fly"]), str(said))
+
+        check("a place with no recording is left out, not guessed", "Berwyn" not in E("__cta.busLines('start',Object.assign({},__cta.buses.find(b=>b.id==='2'),{dest:'Berwyn'})).map(l=>l.tx).join()"))
+        pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); pg.wait_for_function("!__cta.chase", timeout=6000)
+        check("Esc ends it, back to the whole flat map", E("Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0&&__gl.map.getPitch()<1") and not E("document.body.classList.contains('touring')"))
+        pg.keyboard.press("e"); pg.wait_for_timeout(2500); check("E starts it again", E("!!__cta.tour&&!!__cta.chase.fly"))
+        pg.click("#ridecap .rc-q"); pg.wait_for_function("!__cta.chase", timeout=6000); check("Exit works mid-flight", E("!__cta.tour&&Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0"))
+        E("__cta.startRide()"); pg.wait_for_function("__cta.chaseCap", timeout=9000)
+        check("Train of the moment is as it was, trains only", "Train of the moment" in pg.inner_text("#ridecap") and "Details" in pg.inner_text("#ridecap") and E("!__cta.chase.t.bus&&!__cta.tour"))
+        pg.click("#xpBtn"); pg.wait_for_timeout(1000); check("and Explore can take off from it", E("!!__cta.tour&&!!__cta.chase.fly"))
+        E("()=>{const t=__cta.chase.t;t.held=true;window.__was=t.id}"); pg.wait_for_timeout(400); check("if the one it's flying to drops out, it picks another", E("!!__cta.tour&&__cta.chase.t.id!==__was"))
+        check("no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
+
+        # the voice: a bus ride speaks from its own recordings, and trains keep theirs
+        pg, errs = N.open_at(br, port); E = pg.evaluate; got = []; pg.on("request", lambda r: got.append(r.url) if "/voice/" in r.url else None)
+        pg.click("#xpBtn"); pg.wait_for_function("__cta.buses.length>0", timeout=6000)
+        E("()=>{__cta.setCheckins(true);window.__n=[];const g=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&this.buffer.numberOfChannels===1&&a.length===3)__n.push(a[2]);return g.apply(this,a)}}")
+        E("()=>{const b=__cta.buses.find(b=>b.id==='1');b.dest='Berwyn';__cta.ciSay('start',b)}"); pg.wait_for_timeout(4000)
+        check("the voice speaks on a bus, from that route's own file", E("__n.length") >= 2 and any(u.endswith("/voice/bus/49.mp3") for u in got) and E("__cta.actx.state") == "running", f"{E('__n.length')} pieces")
+        check("voice: no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
+
+        pg, errs = N.open_at(br, port, reduced_motion="reduce"); E = pg.evaluate
+        pg.click("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.phase==='ride'", timeout=2000)
+        check("reduced motion: it cuts there, flat, with no flying", E("__gl.map.getPitch()") < 1 and E("__cta.ROT.a") == 0); was = E("__cta.chase.t.id")
+        E(SKIP, 31000); pg.wait_for_timeout(500); check("and cuts on to the next", E("__cta.chase.t.id") != was and E("__cta.chase.phase") == "ride" and not errs); pg.context.close()
+
+        pg, errs = N.open_at(br, port, viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True); E = pg.evaluate
+        r = E("[...document.querySelectorAll('.mark .tools .ibtn')].filter(b=>b.offsetWidth).map(b=>{const r=b.getBoundingClientRect();return[r.left,r.right]})")
+        check("phone, 360 wide: every top button fits", all(a >= 0 and b <= 360 for a, b in r) and all(x[1] <= y[0] for x, y in zip(r, r[1:])) and E("document.documentElement.scrollWidth<=360"), f"{len(r)} buttons, last ends at {r[-1][1]:.0f}")
+        pg.tap("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000); pg.wait_for_timeout(600)
+        b = pg.locator("#ridecap .rc-q").bounding_box(); check("phone: Exit is easy to hit, and works", b["height"] >= 36 and b["x"] + b["width"] < 360)
+        pg.tap("#ridecap .rc-q"); pg.wait_for_function("!__cta.chase", timeout=6000); check("phone: no page errors", not errs, "; ".join(errs[:2])); pg.context.close(); br.close()
+    ok = sum(r[1] for r in results); print(f"\n{ok} of {len(results)} Explore checks passed (mock Worker, software graphics; live feeds, real phones and the sound itself not tested)")
+    sys.exit(ok != len(results))
+
+
+if __name__ == "__main__":
+    main()
