@@ -79,13 +79,16 @@ async function ciSay(kind,t){
   const sys=fly&&!t.pace?"bus":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
   await voManifest(sys);if(gen!==VO.gen)return;
-  const lines=fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t));if(!lines.length)return;
+  const nextOf=l=>l.tx.startsWith("Next ")&&l.tx.slice(0,l.tx.lastIndexOf(","));   // "Next up, Howard", without the minutes
+  const lines=(fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t))).filter(l=>kind!=="mid"||!nextOf(l)||nextOf(l)!==chase?.said);   // a stop named at the start isn't named again halfway
+  if(!lines.length)return;
   // can we speak it? every piece must be recorded and loaded, and audio must be allowed (after a first click)
   let voice=!!(V.man&&actx&&actx.state==="running");
   if(voice){const packs=[...new Set(lines.flatMap(l=>l.p.map(q=>q[0])))];
     const bufs=await Promise.race([Promise.all(packs.map(pk=>voPack(pk,sys))),new Promise(r=>setTimeout(()=>r(null),2500))]);if(gen!==VO.gen)return;
     voice=!!bufs&&bufs.every(Boolean)&&lines.every(l=>l.p.every(([pk,k])=>V.man[pk==="core"?"core":"lines"]&&(pk==="core"?V.man.core[k]:V.man.lines[pk]&&V.man.lines[pk][k])))}
   if(!voice)return;                                                        // no voice yet (before the first click): stay quiet
+  if(chase)chase.said=lines.map(nextOf).find(Boolean)||chase.said;
   const a0=actx.currentTime+.12;let at=a0;
   duckG.gain.cancelScheduledValues(a0);duckG.gain.setTargetAtTime(.4,actx.currentTime,.25);
   for(const l of lines){for(const[pk,k]of l.p){const ix=pk==="core"?V.man.core[k]:V.man.lines[pk][k],src=actx.createBufferSource();
