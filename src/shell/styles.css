@@ -399,7 +399,10 @@ body.ambient .top{border-bottom-color:transparent}
 #ridecap .rc-x:not(.rc-q){width:28px;padding:0;font-size:17px;color:var(--muted)}
 body:not(.ambient) #ridecap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.touring :is(.console,.zoom,#board,#fstrip){opacity:0!important;pointer-events:none;visibility:hidden}   /* Explore: the map, its caption and Exit */
-body.touring #ridecap{bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+#ridecap.pnl.float{left:0;right:auto;top:0;bottom:auto!important;translate:none;width:min(300px,calc(100vw - 16px));align-items:flex-start}   /* placeRideCap moves it */
+#ridecap.float::after{content:"";position:absolute;left:var(--px,50%);bottom:-15px;width:26px;height:15px;margin-left:-13px;background:var(--panel);clip-path:polygon(0 0,100% 0,50% 100%);opacity:var(--up,0)}
+#ridecap.float .rc-l{flex-wrap:wrap;gap:3px 8px} #ridecap.float .rc-l .rc-k{display:block;width:100%} #ridecap.float .rc-t{flex:1;white-space:normal}
+#ridecap.float .rc-n{display:grid;gap:2px} #ridecap.float .rc-n .rc-k{display:none} #ridecap.float .rc-s{justify-content:space-between}
 #ridecap .rc-q{height:36px;padding:0 15px}
 
 /* ---------- line bullet (sign-style line code) ---------- */

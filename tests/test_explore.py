@@ -48,9 +48,12 @@ def main():
         check("only the map, the card and the top bar stay", E("['.console','.zoom','#board'].every(s=>getComputedStyle(document.querySelector(s)).visibility==='hidden')") and E("document.getElementById('xpBtn').getAttribute('aria-pressed')") == "true")
         pg.wait_for_function("__cta.buses.length>0", timeout=5000); check("buses are there to visit without pressing Buses", E("!localStorage.getItem('nitabot.buses')"))
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(1200)
+        POINT = """()=>{const c=__cta.chase.t.cars[0],q=__cta.scr([c.x,c.y]),r=ridecap.getBoundingClientRect(),s=stage.getBoundingClientRect(),x=r.left+parseFloat(ridecap.style.getPropertyValue('--px'));
+          return{dx:Math.abs(x-s.left-q[0]),up:q[1]+s.top-r.bottom,on:r.left>=0&&r.right<=innerWidth&&r.top>document.querySelector('.top').getBoundingClientRect().bottom,k:+ridecap.style.getPropertyValue('--up')}}"""
+        pg.wait_for_function("ridecap.style.getPropertyValue('--up')==='1.00'", timeout=5000); r = E(POINT); check("the card floats over the train and points at it", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"], str(r))
         check("it lands behind a train and rides along, tilted", E("__gl.map.getPitch()") > 55 and "Riding along" in pg.inner_text("#ridecap"))
         check("the mouse and a click on empty map don't end it", [pg.mouse.move(300, 300), pg.mouse.move(500, 200), pg.wait_for_timeout(300), E("!!__cta.tour&&__cta.chase.phase==='ride'")][-1])
-        was = E("__cta.chase.t.id"); E(SKIP, 26000); pg.wait_for_timeout(1500); check("still riding at 28 seconds", E("__cta.chase.t.id") == was and E("__cta.chase.phase") == "ride")
+        was = E("__cta.chase.t.id"); E("()=>{__cta.chase.t0=performance.now()-26000}"); pg.wait_for_timeout(1500); check("still riding at 28 seconds", E("__cta.chase.t.id") == was and E("__cta.chase.phase") == "ride")
         pg.wait_for_function("w=>__cta.chase.fly&&__cta.chase.t.id!==w", arg=was, timeout=9000); check("after 30 it flies on to another one", True)
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(500)
         L = E("__log"); k = E("__cta.GP.k"); step = turn = 0; back = []
@@ -73,17 +76,18 @@ def main():
         E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000)
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(2500); w = E("__cta.vb.w/__cta.GP.k"); px = []
         for _ in range(8): px.append(E("__cta.chase.t.px")); pg.wait_for_timeout(200)
+        r = E(POINT); check("the card points at a bus too", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"], str(r))
         check("a bus gets a closer ride than a train, drawn big, and holds its size", w < .8 and min(px) > 30 and max(px) - min(px) < .5, f"{w:.2f} km across, {2 * min(px):.0f} px long")
         # riders, at a bus stop and at a station: the plan is set by hand so the stop comes at once
         T.BUS["down"] = True                                                   # no news of it meanwhile
         r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),m=__cta.GP.k/1000,w=ms=>new Promise(ok=>setTimeout(ok,ms));for(let i=0;i<60&&!b.L.routes[0];i++)await w(200);
           const r=b.L.routes[0];__cta.chase.t=b;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const at=r.ac[r.stops[9].i];await w(600);
-          Object.assign(b,{hold:0,d0:at-60*m,d1:at+60*m,dur:22000,t0:performance.now()});const o={seen:0,back:0,stood:0,last:0,off:0},T=performance.now();let was=b.d0;
-          while(performance.now()-T<19000){await w(100);if(b.t0<T-50)return{poll:1};const d=b.pose.d;if(d<was-1e-6)o.back++;was=d;const n=__gl.busGL.drawn.people;
-            if(b.stand>0){o.stood++;o.off=Math.abs(d-at)/m;o.seen=Math.max(o.seen,n);o.last=n;}}
+          Object.assign(b,{hold:0,d0:at-60*m,d1:at+60*m,dur:22000,t0:performance.now()});const o={seen:0,back:0,stood:0,last:0,off:0},T=performance.now();let was=b.d0,at0=T;
+          while(performance.now()-T<19000){await w(100);const n0=performance.now(),gap=n0-at0;at0=n0;if(b.t0<T-50)return{poll:1};const d=b.pose.d;if(d<was-1e-6)o.back++;was=d;const n=__gl.busGL.drawn.people;
+            if(b.stand>0){o.stood+=gap;o.off=Math.abs(d-at)/m;o.seen=Math.max(o.seen,n);o.last=n;}}
           o.end=(was-at+60*m)/(120*m);
           Object.assign(b,{d0:was,d1:was+100*m,dur:30000,hold:3000,t0:performance.now()});await w(1500);o.held=b.stand>0&&b.pose.d===was;await w(2500);o.went=b.pose.d>was;return o}""")
-        check("a bus with time to spare stops at its stop, never backs up, and is nearly there on time", r["stood"] > 40 and r["off"] < 1 and r["back"] == 0 and .65 < r["end"] < .9, str(r)); T.BUS["down"] = False
+        check("a bus with time to spare stops at its stop, never backs up, and is nearly there on time", r["stood"] > 4500 and r["off"] < 1 and r["back"] == 0 and .65 < r["end"] < .9, str(r)); T.BUS["down"] = False
         check("news while people are boarding: they finish, then it goes", r["held"] and r["went"])
         check("people get on and off, and all are aboard before it leaves", r["seen"] >= 1 and r["last"] == 0)
         r = E("""async()=>{const w=ms=>new Promise(ok=>setTimeout(ok,ms)),t=__cta.trains.find(t=>t.ahead&&t.known&&!t.stale&&!t.held&&t.L.sys==='cta'),a=t.ahead,p=a.stops[Math.floor(a.stops.length/2)];
@@ -106,6 +110,9 @@ def main():
         E("()=>{__cta.setCheckins(true);window.__n=[];const g=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&this.buffer.numberOfChannels===1&&a.length===3)__n.push(a[2]);return g.apply(this,a)}}")
         E("()=>{const b=__cta.buses.find(b=>b.id==='1');b.dest='Berwyn';__cta.ciSay('start',b)}"); pg.wait_for_timeout(4000)
         check("the voice speaks on a bus, from that route's own file", E("__n.length") >= 2 and any(u.endswith("/voice/bus/49.mp3") for u in got) and E("__cta.actx.state") == "running", f"{E('__n.length')} pieces")
+        r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),w=ms=>new Promise(ok=>setTimeout(ok,ms)),n=[__n.length];__cta.chase.fly=null;__cta.chase.phase='ride';__cta.chase.t0=performance.now();__cta.chase.ciMid=true;
+          await __cta.ciSay('start',b);await w(300);n.push(__n.length,__cta.chase.said);await __cta.ciSay('mid',b);await w(300);n.push(__n.length);__cta.chase.said='Next stop, Elsewhere';await __cta.ciSay('mid',b);await w(300);n.push(__n.length);return n}""")
+        check("the voice names a next stop once a ride, and again only when it's a new one", r[1] > r[0] and r[2] and r[3] == r[1] and r[4] > r[3], str(r))
         check("voice: no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
 
         pg, errs = N.open_at(br, port, reduced_motion="reduce"); E = pg.evaluate
@@ -118,6 +125,8 @@ def main():
         check("phone, 360 wide: every top button fits", all(a >= 0 and b <= 360 for a, b in r) and all(x[1] <= y[0] for x, y in zip(r, r[1:])) and E("document.documentElement.scrollWidth<=360"), f"{len(r)} buttons, last ends at {r[-1][1]:.0f}")
         pg.tap("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000); pg.wait_for_timeout(600)
         b = pg.locator("#ridecap .rc-q").bounding_box(); check("phone: Exit is easy to hit, and works", b["height"] >= 36 and b["x"] + b["width"] < 360)
+        E("()=>{__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0=performance.now()}"); pg.wait_for_timeout(2500)
+        r = E(POINT); check("phone: the card floats, all of it on screen, pointing at the train or bus", r["k"] == 1 and r["dx"] < 4 and r["on"], str(r))
         pg.tap("#ridecap .rc-q"); pg.wait_for_function("!__cta.chase", timeout=6000); check("phone: no page errors", not errs, "; ".join(errs[:2])); pg.context.close(); br.close()
     ok = sum(r[1] for r in results); print(f"\n{ok} of {len(results)} Explore checks passed (mock Worker, software graphics; live feeds, real phones and the sound itself not tested)")
     sys.exit(ok != len(results))

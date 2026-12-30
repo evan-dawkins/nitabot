@@ -83,7 +83,7 @@ function busLegs(b,r){const key=[b.t0,b.d0,b.d1,b.dur].join();if(b.legKey===key)
   return b.legs=legs}
 let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
-  const g=tour&&chase&&chase.t.bus?2:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them twice as big: they're a tenth of a train
+  const g=tour&&chase&&chase.t.bus?2.4:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them over twice as big: they're a tenth of a train
   if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
   busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.4);
