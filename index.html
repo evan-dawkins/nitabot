@@ -3182,7 +3182,7 @@ const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 const RIDE={SIDE:38*Math.PI/180,PITCH:60*Math.PI/180,FAR:6,NEAR:2.1,PHOTO:3,PHONE:1,EASE:9000};
 const swoop=()=>chase.manual?.6:1;                                    // you pressed Follow: get there sooner than a ride that starts by itself
 const lowRide=()=>glOn&&!!chase&&!!chase.goTilt;
-function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?.7:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
+function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chase&&chase.t&&chase.t.bus?!tour?.7:mapBg==="satellite"?.4:.3:1);if(!lowRide())return(isNarrow()&&!sideSheet()?RIDE.PHONE:near)*GP.k;
   const q=isNarrow()?Math.max(.36,cw()/1440):1;                          // a phone sees a narrower slice, so trains are as big as on a computer
   const g=easeIO(Math.max(0,Math.min(1,(performance.now()-chase.start-CH.IN*swoop()*.6)/(RIDE.EASE*swoop()))));return Math.exp(Math.log(RIDE.FAR)+(Math.log(near)-Math.log(RIDE.FAR))*g)*q*GP.k}
 // the new map's glides zoom at an even pace (each moment the same share closer), on the same straight path
@@ -3763,7 +3763,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,text
    ===================================================================== */
 const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
 let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
-let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
+let buses=[],busGrow=1,busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
 const onRide=()=>!!tour||!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
 const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
@@ -3825,6 +3825,7 @@ function busPopHTML(rec){const b=rec.t,f=stopsLeft(b),fol=riding(b)||following==
 function busAng(r,d){const m=.04*GP.k,p=alongOff(r,d-m),q=alongOff(r,d+m);return metres(p,q)<10?null:Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI}
 let busT=0,busSeen=0;
 function busFrame(now,dt){const want=busWanted(),k=+(reduceMotion()?want:busAlpha+Math.sign(want-busAlpha)*dt*2.5);busAlpha=Math.max(0,Math.min(1,k));
+  const g=tour&&chase&&chase.t.bus?2:1;busGrow=reduceMotion()?g:busGrow+(g-busGrow)*(1-Math.exp(-dt*1.2));   // Explore's bus ride draws them twice as big: they're a tenth of a train
   if(want&&!document.hidden&&!busAsking&&Date.now()-busTry>(busFails?Math.min(BUS_POLL,10000*busFails):BUS_POLL))pollBuses();
   if(!busAlpha){if(busSeen){busSeen=0;if(spopRec&&spopRec.bus)closeStationPop()}return}
   busSeen=1;const still=reduceMotion(),turn=1-Math.exp(-dt/.4);
@@ -3895,7 +3896,7 @@ function busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model}){
     if(!shows){for(const b of buses)b.in3d=false;for(const m of body)m.count=0;return}
     const e=uM.value.elements,wc=e[3]*O[0]+e[7]*O[1]+e[15];for(const m of[dots,signs,stops])m.material.uniforms.wc.value=wc;
     dots.material.uniforms.sz.value=7.5+3.5*Math.max(0,Math.min(1,(z-9.5)/3));dots.material.uniforms.o.value=on*(1-sign);signs.material.uniforms.o.value=on*sign;
-    const s0=Math.max(MM,big*.8),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
+    const s0=Math.max(MM,big*.8*busGrow),close=[],P=dots.geometry.attributes,S=signs.geometry.attributes,W=cw(),H=ch();let n=0;
     for(const b of buses){b.in3d=false;if(b.hidden||n>=MAX)continue;
       if(near>.01&&!b.stale&&close.length<NB){const q=scr(b.shown);b.in3d=q[0]>-200&&q[0]<W+200&&q[1]>-200&&q[1]<H+200;if(b.in3d)close.push(b)}
       const a=b.in3d?1-near:1,up=b===sel?1.35:1;P.position.setXY(n,...b.shown);P.v.setXYZ(n,1,b.stale?1:0,up);
@@ -4122,6 +4123,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     catch(e){console.warn("street map:",e.message);plain(true);if(mapBg==="street")satCred.textContent="The street map isn't answering, so this is a plain one. Trying again every 30 seconds.";
       setTimeout(()=>{if(glOn&&mapBg==="street")getStreets()},30000)}
     asking=false;paint()}
+  let drawn="",drawnAt=0,slow=0,lastMove=0;                              // before mapChanged: S can be pressed while the rest is still loading
   mapChanged=()=>{if(mapBg==="street")getStreets();paint()};
 
   /* ---- colours, from the page's own theme ---- */
@@ -4140,7 +4142,6 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
     render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();if(busGL.scene.visible){renderer.render(busGL.scene,cam);renderer.clearDepth()}renderer.render(scene,cam);renderer.resetState()}});
-  let drawn="",drawnAt=0,slow=0,lastMove=0;
   function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;

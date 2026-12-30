@@ -155,6 +155,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     catch(e){console.warn("street map:",e.message);plain(true);if(mapBg==="street")satCred.textContent="The street map isn't answering, so this is a plain one. Trying again every 30 seconds.";
       setTimeout(()=>{if(glOn&&mapBg==="street")getStreets()},30000)}
     asking=false;paint()}
+  let drawn="",drawnAt=0,slow=0,lastMove=0;                              // before mapChanged: S can be pressed while the rest is still loading
   mapChanged=()=>{if(mapBg==="street")getStreets();paint()};
 
   /* ---- colours, from the page's own theme ---- */
@@ -173,7 +174,6 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   map.addLayer({id:"tracks",type:"custom",renderingMode:"3d",
     onAdd(m,gl){renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
     render(gl,a){place(a.defaultProjectionData.mainMatrix);renderer.resetState();if(busGL.scene.visible){renderer.render(busGL.scene,cam);renderer.clearDepth()}renderer.render(scene,cam);renderer.resetState()}});
-  let drawn="",drawnAt=0,slow=0,lastMove=0;
   function keepUp(now){const gap=now-lastMove,r=map.getPixelRatio();lastMove=now;if(gap>250)return;      // a graphics card that can't keep up while the map moves gets fewer pixels, until the page is reloaded
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;
