@@ -54,14 +54,15 @@ def main():
         pg, errs = N.open_at(br, port); E = pg.evaluate
         check("off at first, and no bus voice is downloaded", E("!__cta.tour&&document.getElementById('xpBtn').getAttribute('aria-pressed')==='false'"))
         E(LOG); pg.click("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000)
-        cap = pg.inner_text("#ridecap"); check("the button starts a flight, and the card says where to, with Exit", "Flying to" in cap and "Exit" in cap and "Details" not in cap, cap.replace("\n", " | "))
+        CARD = "ridecap.classList.contains('on')"
+        check("the button starts a flight: no card yet, just Exit", not E(CARD) and pg.is_visible("#xpExit"))
         check("only the map, the card and the top bar stay", E("['.console','.zoom','#board'].every(s=>getComputedStyle(document.querySelector(s)).visibility==='hidden')") and E("document.getElementById('xpBtn').getAttribute('aria-pressed')") == "true")
         pg.wait_for_function("__cta.buses.length>0", timeout=5000); check("buses are there to visit without pressing Buses", E("!localStorage.getItem('nitabot.buses')"))
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(1200)
         POINT = """()=>{const c=__cta.chase.t.cars[0],q=__cta.scr([c.x,c.y]),r=ridecap.getBoundingClientRect(),s=stage.getBoundingClientRect(),x=r.left+parseFloat(ridecap.style.getPropertyValue('--px'));
-          return{dx:Math.abs(x-s.left-q[0]),up:q[1]+s.top-r.bottom,on:r.left>=0&&r.right<=innerWidth&&r.top>document.querySelector('.top').getBoundingClientRect().bottom,k:+ridecap.style.getPropertyValue('--up')}}"""
-        pg.wait_for_function("ridecap.style.getPropertyValue('--up')==='1.00'", timeout=5000); r = E(POINT); check("the card floats over the train and points at it", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"], str(r))
-        check("it lands behind a train and rides along, tilted", E("__gl.map.getPitch()") > 55 and "Riding along" in pg.inner_text("#ridecap"))
+          return{dx:Math.abs(x-s.left-q[0]),up:q[1]+s.top-r.bottom,on:r.left>=0&&r.right<=innerWidth&&r.top>document.querySelector('.top').getBoundingClientRect().bottom,clear:(a=>(a[0]-q[0])*(r.left+r.width/2-x)<=0||Math.abs(a[0]-q[0])<.35*Math.hypot(a[0]-q[0],a[1]-q[1]))(__cta.scr([c.x+c.ux*c.l,c.y+c.uy*c.l]))}}"""
+        pg.wait_for_timeout(600); r = E(POINT); check("the card pops up on landing, over the train, and points at it", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"] and r["clear"], str(r))
+        check("it lands behind a train and rides along, tilted", E("__gl.map.getPitch()") > 55 and E(CARD))
         check("the mouse and a click on empty map don't end it", [pg.mouse.move(300, 300), pg.mouse.move(500, 200), pg.wait_for_timeout(300), E("!!__cta.tour&&__cta.chase.phase==='ride'")][-1])
         was = E("__cta.chase.t.id"); E("()=>{__cta.chase.t0=performance.now()-26000}"); pg.wait_for_timeout(1500); check("still riding at 28 seconds", E("__cta.chase.t.id") == was and E("__cta.chase.phase") == "ride")
         pg.wait_for_function("w=>__cta.chase.fly&&__cta.chase.t.id!==w", arg=was, timeout=9000); check("after 30 it flies on to another one", True)
@@ -84,10 +85,10 @@ def main():
         check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and re.match("Let's (fly over to a|check out this) CTA bus", said["cta fly"]), str(said))
 
         check("a place with no recording is left out, not guessed", "Berwyn" not in E("__cta.busLines('start',Object.assign({},__cta.buses.find(b=>b.id==='2'),{dest:'Berwyn'})).map(l=>l.tx).join()"))
-        E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000)
+        E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000); check("the card goes away as it flies on", not E(CARD))
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(2500); w = E("__cta.vb.w/__cta.GP.k"); px = []
         for _ in range(8): px.append(E("__cta.chase.t.px")); pg.wait_for_timeout(200)
-        r = E(POINT); check("the card points at a bus too", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"], str(r))
+        r = E(POINT); check("the card points at a bus too", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"] and r["clear"], str(r))
         check("a bus gets a closer ride than a train, drawn big, and holds its size", w < .8 and min(px) > 30 and max(px) - min(px) < .5, f"{w:.2f} km across, {2 * min(px):.0f} px long")
         # riders, at a bus stop and at a station: the plan is set by hand so the stop comes at once
         T.BUS["quiet"] = "CTA"                                                # no news of it meanwhile
@@ -108,7 +109,7 @@ def main():
         pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); pg.wait_for_function("!__cta.chase", timeout=6000)
         check("Esc ends it, back to the whole flat map", E("Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0&&__gl.map.getPitch()<1") and not E("document.body.classList.contains('touring')"))
         pg.keyboard.press("e"); pg.wait_for_timeout(2500); check("E starts it again", E("!!__cta.tour&&!!__cta.chase.fly"))
-        pg.click("#ridecap .rc-q"); pg.wait_for_function("!__cta.chase", timeout=6000); check("Exit works mid-flight", E("!__cta.tour&&Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0"))
+        pg.click("#xpExit"); pg.wait_for_function("!__cta.chase", timeout=6000); check("Exit works mid-flight", E("!__cta.tour&&Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0"))
         E("__cta.startRide()"); pg.wait_for_function("__cta.chaseCap", timeout=9000)
         check("Train of the moment is as it was, trains only", "Train of the moment" in pg.inner_text("#ridecap") and "Details" in pg.inner_text("#ridecap") and E("!__cta.chase.t.bus&&!__cta.tour"))
         pg.click("#xpBtn"); pg.wait_for_timeout(1000); check("and Explore can take off from it", E("!!__cta.tour&&!!__cta.chase.fly"))
@@ -135,10 +136,10 @@ def main():
         r = E("[...document.querySelectorAll('.mark .tools .ibtn')].filter(b=>b.offsetWidth).map(b=>{const r=b.getBoundingClientRect();return[r.left,r.right]})")
         check("phone, 360 wide: every top button fits", all(a >= 0 and b <= 360 for a, b in r) and all(x[1] <= y[0] for x, y in zip(r, r[1:])) and E("document.documentElement.scrollWidth<=360"), f"{len(r)} buttons, last ends at {r[-1][1]:.0f}")
         pg.tap("#xpBtn"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000); pg.wait_for_timeout(600)
-        b = pg.locator("#ridecap .rc-q").bounding_box(); check("phone: Exit is easy to hit, and works", b["height"] >= 36 and b["x"] + b["width"] < 360)
-        E("()=>{__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0=performance.now()}"); pg.wait_for_timeout(2500)
-        r = E(POINT); check("phone: the card floats, all of it on screen, pointing at the train or bus", r["k"] == 1 and r["dx"] < 4 and r["on"], str(r))
-        pg.tap("#ridecap .rc-q"); pg.wait_for_function("!__cta.chase", timeout=6000); check("phone: no page errors", not errs, "; ".join(errs[:2])); pg.context.close(); br.close()
+        b = pg.locator("#xpExit").bounding_box(); check("phone: Exit is easy to hit, and works", b["height"] >= 36 and b["x"] + b["width"] < 360)
+        E("()=>{__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.phase==='ride'", timeout=5000); pg.wait_for_timeout(2500)   # the flight ends at once
+        r = E(POINT); check("phone: the card is all on screen, pointing at the train or bus", r["clear"] and r["dx"] < 4 and r["on"], str(r))
+        pg.tap("#xpExit"); pg.wait_for_function("!__cta.chase", timeout=6000); check("phone: no page errors", not errs, "; ".join(errs[:2])); pg.context.close(); br.close()
     ok = sum(r[1] for r in results); print(f"\n{ok} of {len(results)} Explore checks passed (mock Worker, software graphics; live feeds, real phones and the sound itself not tested)")
     sys.exit(ok != len(results))
 

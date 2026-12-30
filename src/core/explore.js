@@ -32,7 +32,7 @@ function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
   // it climbs with the distance, and crosses the ground faster the higher it is, so the map goes by at an even pace
   const top=Math.min(maxW(),Math.min(FLY.HIGH,km*.45)*GP.k);f.up=Math.max(0,Math.log(top)-(Math.log(w)+Math.log(v.w))/2)||0;
   let sum=0;f.way=[0];for(let i=1;i<=100;i++)f.way.push(sum+=flyW(f,(i-.5)/100)*Math.sin(Math.PI*(i-.5)/100));f.way=f.way.map(x=>x/sum);
-  wakeOn();document.body.classList.add("chasing");showChaseCard(t);ciSay("fly",t)}
+  wakeOn();document.body.classList.add("chasing");ciSay("fly",t)}
 const flyW=(f,k)=>Math.exp(Math.log(f.w)+(Math.log(f.w1)-Math.log(f.w))*smooth(k)+f.up*Math.sin(Math.PI*k)**2);
 const tourHeading=(t,now)=>reduceMotion()?0:chaseHeading(t,now)+(lowRide()?RIDE.SIDE:0);
 // (a frame's own time can be a moment before the click that started the flight)
@@ -40,7 +40,7 @@ function flyFrame(now,dt){const f=chase.fly,t=chase.t,k=f.ms?Math.max(0,Math.min
   const i=Math.min(99,Math.floor(k*100)),s=f.way[i]+(f.way[i+1]-f.way[i])*(k*100-i),c=[f.c[0]+(to[0]-f.c[0])*s,f.c[1]+(to[1]-f.c[1])*s],w=Math.min(Math.max(maxW(),f.w),flyW(f,k)),h=w*ch()/cw();
   ROT.a=f.a+f.d1*smooth(k/.45)+(chase.a-f.mid)*smooth((k-.45)/.55);ROT.cx=c[0];ROT.cy=c[1];Object.assign(vb,{x:c[0]-w/2,y:c[1]-h/2,w,h});
   const flat=chase.goTilt?1:0;setTilt((f.tilt+(flat-f.tilt)*smooth(k/.5))*(1-.25*Math.sin(Math.PI*k)**2*Math.min(1,f.up)));
-  if(k>=1){chase.fly=null;chase.phase="ride";chase.t0=now;ciSay("start",t)}}
+  if(k>=1){chase.fly=null;chase.phase="ride";chase.t0=now;showChaseCard(t);ciSay("start",t)}}
 function startTour(){if(tour)return;closeStationPop();closeCard();closeAlerts();closeSearch();if(focusKey)setFocus(null);
   tour={bag:[],last:null};if(ciOn)for(const s of["bus","pace"])voManifest(s).then(m=>m&&actx&&voPack("core",s));
   if(chase&&chase.phase==="rest")chase=null;if(!chase)ROT.a=0;tourNext(performance.now());

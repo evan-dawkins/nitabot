@@ -396,14 +396,14 @@ body.ambient .top{border-bottom-color:transparent}
 #ridecap .rc-s b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #ridecap button{height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--edge);background:var(--panel2);font-size:13px;font-weight:600;cursor:pointer;flex:none}
 #ridecap button:hover{background:var(--pressed)}
-#ridecap .rc-x:not(.rc-q){width:28px;padding:0;font-size:17px;color:var(--muted)}
+#ridecap .rc-x{width:28px;padding:0;font-size:17px;color:var(--muted)}
 body:not(.ambient) #ridecap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.touring :is(.console,.zoom,#board,#fstrip){opacity:0!important;pointer-events:none;visibility:hidden}   /* Explore: the map, its caption and Exit */
-#ridecap.pnl.float{left:0;right:auto;top:0;bottom:auto!important;translate:none;width:min(300px,calc(100vw - 16px));align-items:flex-start}   /* placeRideCap moves it */
-#ridecap.float::after{content:"";position:absolute;left:var(--px,50%);bottom:-15px;width:26px;height:15px;margin-left:-13px;background:var(--panel);clip-path:polygon(0 0,100% 0,50% 100%);opacity:var(--up,0)}
-#ridecap.float .rc-l{flex-wrap:wrap;gap:3px 8px} #ridecap.float .rc-l .rc-k{display:block;width:100%} #ridecap.float .rc-t{flex:1;white-space:normal}
-#ridecap.float .rc-n{display:grid;gap:2px} #ridecap.float .rc-n .rc-k{display:none} #ridecap.float .rc-s{justify-content:space-between}
-#ridecap .rc-q{height:36px;padding:0 15px}
+#ridecap.pnl.float{left:0;right:auto;top:0;bottom:auto!important;translate:none;width:max-content;max-width:min(250px,calc(100vw - 16px));padding:7px 12px;pointer-events:none;transform-origin:var(--px,50%) 100%}   /* placeRideCap moves it */
+#ridecap.float::after{content:"";position:absolute;left:var(--px,50%);bottom:-15px;width:26px;height:15px;margin-left:-13px;background:var(--panel);clip-path:polygon(0 0,100% 0,50% 100%)}
+#ridecap.float .rc-t{white-space:normal} #ridecap.float .rc-n .rc-k{display:none}
+#xpExit{display:none;position:absolute;left:50%;translate:-50% 0;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:4;height:40px;padding:0 20px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);font-size:14px;font-weight:600;cursor:pointer}
+#xpExit:hover{background:var(--pressed)} body.touring #xpExit{display:block}
 
 /* ---------- line bullet (sign-style line code) ---------- */
 .bullet{display:inline-flex;align-items:center;justify-content:center;height:19px;padding:0 5px;border-radius:4px;font-size:11.5px;
