@@ -3,6 +3,7 @@
   voice/bus/
     core.mp3                  "Checking in on", "Next stop,", "in about N minutes.", the late line, and Explore's take-off
                               lines ("Let's check out this Blue Line train."), for trains too
+    pl_x.mp3                  the neighborhoods and towns Explore flies to (places.json), by first letter
     <route>.mp3               "the 9 Ashland bus." and "It's headed to X." for every place the timetable sends that route
     manifest.json             where each piece starts and how long it is
 Pieces are named after what the live feed calls the place (vslug), so a place with a new name is left out, never guessed.
@@ -75,6 +76,11 @@ def packs(sys_):
     """{pack: [(key, text)]}"""
     out = {"core": [("op_0", "Checking in on"), ("op_1", "Let's ride along with"), ("s_dly", "CTA says it's running late."), ("ns", "Next stop,"),
                     ("t_now", "coming up now."), ("t_1", "in about a minute."), *((f"t_{n}", f"in about {num2words(n)} minutes.") for n in range(2, 31))]}
+    # Explore's take-off, by how far it is: "Just over to" + "Lincoln Park," + "for a CTA bus.", or "From" X, "over to" Y,
+    out["core"] += [("go_same", "Staying in"), ("go_near_0", "Just over to"), ("go_near_1", "A short hop to"), ("go_mid_0", "Let's fly over to"), ("go_mid_1", "Next, over to"),
+                    ("go_from", "From"), ("go_far_0", "over to"), ("go_far_1", "A longer flight this time, to")]
+    for n in sorted({p[0] for p in json.load(open(os.path.join(ROOT, "places.json")))}):
+        out.setdefault("pl_" + vslug(n)[0], []).append((vslug(n), say(n) + ","))
     go = {"bus": "CTA bus"}
     # Explore takes off for trains too
     lines = json.load(open(os.path.join(ROOT, "data", "network.json")))["lines"]
@@ -88,7 +94,7 @@ def packs(sys_):
     for t in times:
         if t["trip_id"] in trip:
             to[trip[t["trip_id"]]].add(t["stop_headsign"])
-    out["core"] += [x for k, t in go.items() for x in ((f"fly_{k}_0", f"Let's fly over to {'an' if t[0] in 'AEIO' else 'a'} {t}."), (f"fly_{k}_1", f"Let's check out this {t}."))]
+    out["core"] += [x for k, t in go.items() for x in ((f"fly_{k}_0", f"Let's fly over to {'an' if t[0] in 'AEIO' else 'a'} {t}."), (f"fly_{k}_1", f"Let's check out this {t}."), (f"for_{k}", f"for {'an' if t[0] in 'AEIO' else 'a'} {t}."))]
     for rt, places in sorted(to.items()):
         name = names.get(rt, "")
         if not name or re.match(re.sub(r"\D", "", rt) + r"(st|nd|rd|th)\b", name):    # "the 47 47th bus" helps nobody

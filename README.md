@@ -14,7 +14,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 
 - **Find your train.** Tap one to see where it's headed and its next stops.
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
-- **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you where it's flying, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
+- **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you which neighborhood or town it's flying to, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
 - **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
 - **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.
@@ -52,7 +52,7 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 - A grey train or bus hasn't reported in a few minutes. It waits where it is until it does.
 - If Metra's data stops, a banner says so. The 'L' keeps working on its own.
 - 3D trains all have the same number of cars. That's for looks: the feeds don't say how long a train is.
-- The little people getting on and off are for looks too: the feeds don't count riders. Buses pause at the stops they pass when there's time between two reports, but the feed doesn't say which stops they really made.
+- The little people getting on and off, and the doors that open for them, are for looks too: the feeds don't count riders. Buses pause at the stops they pass when there's time between two reports, but the feed doesn't say which stops they really made.
 - The O'Hare airport train is simulated, because it has no live data, and it's labelled that way. You can follow one too.
 - Check [CTA](https://www.transitchicago.com/) and [Metra](https://metra.com/) before you travel.
 
@@ -64,6 +64,6 @@ NITABot was two projects: MetraBot, a live Metra map, and CTABot, a live map of 
 
 NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn't affiliated with the CTA, Metra or the RTA either. Train positions and times come from CTA's public Train Tracker data and Metra's public data feeds, and buses from CTA's public Bus Tracker data, provided as-is.
 
-Map data: Chicago Transit Authority; Metra; US Census Bureau; OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). The screenshots show the real page with sample trains.
+Map data: Chicago Transit Authority; Metra; US Census Bureau; City of Chicago (neighborhoods); OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). The screenshots show the real page with sample trains.
 
 Made by Evan Dawkins. The [technical notes](docs/2026-10-25-technical-notes.md) explain how it works.

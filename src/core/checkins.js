@@ -60,9 +60,26 @@ function ciLines(kind,f){
   return M?L.filter(l=>l.p.every(([pk,k])=>pk==="core"?M.core&&M.core[k]:M.lines&&M.lines[pk]&&M.lines[pk][k])):L}
 // a bus: its route, where it's headed, if it's late and its next stop, by the cross street as the bus itself says it. "fly" is Explore taking off for its next train or bus
 const crossOf=n=>n.split(" & ").pop().replace(/\s*\([^)]*\)?/g,"").trim();
+// the neighborhood or town at a point of the map (places.json, tools/build_places.py): asked for when Explore first speaks
+let places=null,placesAsk=null;
+const loadPlaces=()=>placesAsk||=fetch("places.json").then(r=>r.ok?r.json():Promise.reject()).then(l=>{places=l.map(([name,rings])=>({name,rings:rings.map(r=>{const p=[r.slice(0,2)];for(let i=2;i<r.length;i+=2)p.push([p[p.length-1][0]+r[i],p[p.length-1][1]+r[i+1]]);return p})}))}).catch(()=>{placesAsk=null});
+function placeAt(p){if(!places)return"";const[la,lo]=ungeo(...p),x=lo*1e4,y=la*1e4;
+  const hit=places.find(q=>{let on=false;for(const r of q.rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on});return hit?hit.name:""}
+/* Taking off, it says where to, by how far it is: "Staying in Pilsen,", "Just over to ...", "Let's fly over to ..." or, on a
+   long one, "From Rogers Park, over to Naperville,". Outside every town it just says what it's flying to. */
+const HOP=6,HAUL=25;                                                       // kilometres
+function flyLine(k,what,to,from,km,M){const v=Math.random()<.5?0:1,pl=n=>["pl_"+vslug(n)[0],vslug(n)],has=n=>n&&(!M||M.lines[pl(n)[0]]?.[pl(n)[1]]);
+  if(!has(to)||M&&!M.core["for_"+k])return null;
+  const end=["core","for_"+k],tx=`for ${/^[AEIO]/.test(what)?"an":"a"} ${what}.`;
+  if(to===from)return{p:[["core","go_same"],pl(to),end],tx:`Staying in ${to}, ${tx}`};
+  if(km<HOP)return{p:[["core","go_near_"+v],pl(to),end],tx:`${v?"A short hop to":"Just over to"} ${to}, ${tx}`};
+  if(!(km>HAUL))return{p:[["core","go_mid_"+v],pl(to),end],tx:`${v?"Next, over to":"Let's fly over to"} ${to}, ${tx}`};
+  return!v&&has(from)?{p:[["core","go_from"],pl(from),["core","go_far_0"],pl(to),end],tx:`From ${from}, over to ${to}, ${tx}`}
+    :{p:[["core","go_far_1"],pl(to),end],tx:`A longer flight this time, to ${to}, ${tx}`}}
 function busLines(kind,b){const sys=kind==="fly"?"bus":voSys(b),M=VOS[sys].man,L=[],lk=b.rt;
   if(kind==="fly"){const v=Math.random()<.5?0:1,k=b.bus?"bus":!v&&b.L.sys==="metra"?"metra":b.L.key,what=b.bus?"CTA bus":k==="metra"?"Metra train":b.L.name+" train";
-    L.push({p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
+    const f=chase&&chase.fly,far=f&&f.next;                                 // the first flight starts from the whole map: no distance to speak of
+    L.push(flyLine(k,what,placeAt(b.shown),far?placeAt(f.c):"",far?f.km:null,M)||{p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
   if(kind==="start"){const v=Math.random()<.5?0:1;
     L.push({p:[["core","op_"+v],[lk,"rt"]],tx:`${v?"Let's ride along with":"Checking in on"} CTA route ${b.rt}.`});
     if(b.dest)L.push({p:[[lk,"to_"+vslug(b.dest)]],tx:`It's headed to ${b.dest}.`});
@@ -77,7 +94,7 @@ async function ciSay(kind,t){
   const fly=kind==="fly";if(!ciOn||!t||t.bus&&kind==="end")return;          // off a bus and home: nothing to add
   const sys=fly?"bus":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
-  await voManifest(sys);if(gen!==VO.gen)return;
+  await Promise.all([voManifest(sys),fly&&loadPlaces()]);if(gen!==VO.gen)return;
   const nextOf=l=>l.tx.startsWith("Next ")&&l.tx.slice(0,l.tx.lastIndexOf(","));   // "Next up, Howard", without the minutes
   const lines=(fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t))).filter(l=>kind!=="mid"||!nextOf(l)||nextOf(l)!==chase?.said);   // a stop named at the start isn't named again halfway
   if(!lines.length)return;
@@ -91,7 +108,7 @@ async function ciSay(kind,t){
   const a0=actx.currentTime+.12;let at=a0;
   duckG.gain.cancelScheduledValues(a0);duckG.gain.setTargetAtTime(.4,actx.currentTime,.25);
   for(const l of lines){for(const[pk,k]of l.p){const ix=pk==="core"?V.man.core[k]:V.man.lines[pk][k],src=actx.createBufferSource();
-      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-.03}
+      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-(k.startsWith("go_")?.12:.03)}   // "over to" runs straight into the place's name
     at+=.32}
   duckG.gain.setTargetAtTime(1,at,.6)}
 // in a background tab (sound on, check-ins on) rides and check-ins carry on: the ride clock ticks once a second
