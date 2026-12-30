@@ -1,5 +1,5 @@
 """Builds places.json: the outlines of Chicago's neighborhoods and the towns around it, so Explore's voice can say where it's
-flying ("Let's fly over to Logan Square,"). Only places with a stop, a station or a track in them are kept.
+flying ("Let's fly over to Logan Square,"). Only places with a stop or a station in them are kept.
 
   neighborhoods  City of Chicago, "Boundaries - Neighborhoods" (data.cityofchicago.org)
   towns          US Census Bureau, cartographic boundary files, places: cities, towns and villages in Illinois and Wisconsin
@@ -12,7 +12,7 @@ Run:  pip install shapely pyshp;  python3 tools/build_places.py      then tools/
 import io, json, os, sys, urllib.request, zipfile
 import shapefile
 from shapely import STRtree
-from shapely.geometry import LineString, Point, shape
+from shapely.geometry import Point, shape
 from shapely.ops import unary_union
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -32,7 +32,7 @@ def get(url):
 
 
 def reached():
-    """Every stop, station and stretch of track, as [lon, lat] shapes."""
+    """Every stop and station, as [lon, lat] points."""
     net, out = json.load(open(os.path.join(ROOT, "data", "network.json"))), []
     for f in ("busstops.json", "pacestops.json"):
         if os.path.exists(os.path.join(ROOT, f)):
