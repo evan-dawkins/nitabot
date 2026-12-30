@@ -37,6 +37,7 @@
 <div id="stage">
   <svg id="map" role="group" aria-label="Map of the CTA L and Metra with live train positions. Arrow keys move between stations and trains; Tab leaves the map."></svg>
   <svg id="labels" aria-hidden="true"></svg>
+  <div id="me" role="img" aria-label="You are here" hidden></div>
 </div>
 <div id="horizon"></div>
 <div id="satcred" hidden>Imagery: USDA, USGS The National Map</div>
@@ -67,6 +68,7 @@
 <button id="xpExit" title="Stop exploring (Esc)">Exit</button>
 <div id="search" class="pnl" role="dialog" aria-label="Find a station or bus stop">
   <input id="sq" type="search" placeholder="Find a station or bus stop" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sres" aria-autocomplete="list" aria-label="Station or bus stop name">
+  <p id="nearmsg" role="status"></p>
   <ul id="sres" role="listbox" aria-label="Stations and bus stops"></ul>
 </div>
 <div id="tip"></div>
