@@ -88,13 +88,13 @@ function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.ph
   if(quick)ciStop();else if(!chase.manual&&chase.phase==="ride")ciSay("end",chase.t);
   if(chase.phase==="rest"&&quick){finishChase();return}
   hideChaseCard();
-  chase={...chase,phase:quick?"exit":"out",t0:now,from:{...vb},fromA:ROT.a,fromTilt:chaseTilt}}
+  chase={...chase,phase:quick?"exit":"out",t0:now,from:{...vb},fromA:angDiff(0,ROT.a),fromTilt:chaseTilt}}
 // the train of the moment is introduced by a slim caption, not the rider's data card; "Details" opens the full card
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
   chase.cap=true;ridecap.classList.toggle("float",!!tour);if(!tour)ridecap.style.transform="";if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
-function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=tour?1:isNarrow()?2:3;
-  const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
+function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=tour||isNarrow()?2:3;
+  const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).filter((s,i,a)=>!i||s.name!==a[i-1].name).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
   next.innerHTML=`<div class="rc-m"><div class="rc-l">${tour?"":`<span class="rc-k">Train of the moment</span>`}${t.bus?`${busBadge(t)}<span class="rc-t">${busOf(t)} bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
     +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">${tour?"Next":"Next stops"}</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
     +(tour?"":`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`);
