@@ -119,6 +119,8 @@ def main():
         r = E("""async()=>{const w=ms=>new Promise(ok=>setTimeout(ok,ms)),t=__cta.trains.find(t=>t.ahead&&t.known&&!t.stale&&!t.held&&t.L.sys==='cta'),a=t.ahead,p=a.stops[Math.floor(a.stops.length/2)];
           a.t0=performance.now();a.at=a.at.map((_,i)=>i<20?p:p+(i-19)*.05);__cta.chase.t=t;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const o={left:__cta.stopLeft(t,performance.now()),seen:0};
           for(let i=0;i<80;i++){await w(100);o.seen=Math.max(o.seen,__gl.people);o.doors=Math.max(o.doors||0,__gl.doors)}await w(2400);o.moving=__cta.stopLeft(t,performance.now());o.after=__gl.people+__gl.doors;return o}""")
+        r2 = E("""()=>{const bad=[];for(const ms of[5200,5500,8000,14000,60000])for(const sys of['cta','metra','bus'])for(let i=0;i<40;i++)for(const p of __cta.paxCast(sys,ms))if(p.t0<__cta.PAX.DOOR||p.t0+__cta.PAX.WALK>ms-__cta.PAX.DOOR-200)bad.push([sys,ms,Math.round(p.t0)]);return bad}""")
+        check("nobody walks through a door before it's open, or once it starts to shut", not r2, str(r2[:3]))
         check("the same at a station, and nobody's left once the train is off", 9000 < r["left"] <= 10000 and r["seen"] >= 3 and r["doors"] >= 8 and r["moving"] == 0 and r["after"] == 0, str(r))
         # after many flights the turns have added up: going home takes the short way round
         r = E("""async()=>{const f=()=>new Promise(requestAnimationFrame),s=()=>Math.sin(__cta.ROT.a);__cta.chase.a+=6*Math.PI;await f();await f();const before=__cta.ROT.a,look=s();document.getElementById('xpExit').click();

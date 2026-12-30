@@ -21,14 +21,14 @@ function trainModels(THREE){
   const lCar=(color,cab)=>build((box,body)=>{const L=14.6,W=3.3,H=4.1,nose=cab?1.7:0;
     body(-L/2,L/2-nose,W,H,.85,"#D3DAE0");if(cab)body(L/2-nose,L/2,W,H,.85,color);wheels(box,L,W);
     for(const y of[-1,1]){const at=y*(W/2+.02);box(-nose/2,at,1.25,L-nose-.1,.08,.5,color);                        // the line's colour along each side
-      for(let i=0;i<5;i++)box(-L/2+1.6+i*2.62,at,2.75,1.75,.08,1,"#1D2B38");                                       // windows
-      for(const x of[-L*.19,L*.17])box(x,y*(W/2+.03),2.2,.12,.08,2.3,"#7F8A94")}                                   // doors
+      for(const[x,l]of[[-5.4,2],[-.82,1.35],[.82,1.35],[cab?4.6:5.4,cab?1.4:2]])box(x,at,2.75,l,.08,1,"#1D2B38")}      // windows, clear of the doors
+    shutDoors(box,"cta");
     for(const x of[-3.7,2.2])box(x,0,H+.12,3.4,W*.5,.34,"#7D8993");                                                // roof units
     if(cab){box(L/2+.03,0,2.75,.08,W*.72,1.15,"#101A23");for(const y of[-1.05,1.05])box(L/2+.05,y,1.45,.1,.42,.36,"#FFF3C2")}});
   const coach=color=>build((box,body)=>{const L=22,W=3.2,H=5;body(-L/2,L/2,W,H,.6,"#B9C2CA");wheels(box,L,W);
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,2.72,L-.1,.08,.42,color);                                  // the colour runs between its two decks
-      for(const z of[1.95,3.62])for(let i=0;i<8;i++)if(i!==3&&i!==4||z>3)box(-L/2+1.9+i*2.6,at,z,1.9,.08,.72,"#1D2B38");
-      box(0,y*(W/2+.03),1.8,2.4,.08,1.5,"#87929C")}
+      for(const z of[1.95,3.62])for(let i=0;i<8;i++)if(i!==3&&i!==4||z>3)box(-L/2+1.9+i*2.6,at,z,1.9,.08,.72,"#1D2B38")}
+    shutDoors(box,"metra");
     for(const x of[-L*.3,L*.3])box(x,0,H+.1,2.4,W*.45,.24,"#8A959F")});
   const loco=color=>build((box,body)=>{const L=22,W=3.1;wheels(box,L,W);box(0,0,.95,L,W*.95,.5,"#39444E");
     body(-L/2,L/2-6.4,W,4.3,.45,"#5C6873",1.2);body(L/2-6.4,L/2-1.6,W,4.9,.5,color,1.2);body(L/2-1.6,L/2,W*.86,3,.5,color,1.2);   // engine room, cab, short nose
@@ -42,7 +42,7 @@ function trainModels(THREE){
   const coachBus=C=>build((box,body)=>{const L=12.2,W=2.6,H=3.2;body(-L/2,L/2,W,H,.35,"#E9EEF2",.4);   // a city bus: windows, two doors on the right, a sign at the front
     for(const x of[-3.4,3.7])box(x,0,.5,1.05,W+.06,1,"#1C252D");box(0,0,H+.1,5.4,W*.6,.3,"#B9C4CD");
     for(const y of[-1,1]){const at=y*(W/2+.02);box(0,at,1.2,L-.1,.06,.34,C);for(let i=0;i<5;i++)box(-4.5+i*2.05,at,2.15,1.75,.06,1,"#1D2B38")}
-    for(const x of[4.9,-.9])box(x,-W/2-.04,1.65,1.1,.06,2.2,"#2C3B48");
+    shutDoors(box,"bus");
     box(L/2+.03,0,1.95,.08,W*.88,1.35,"#101A23");box(L/2+.05,0,2.86,.08,W*.62,.34,C);for(const y of[-.95,.95])box(L/2+.05,y,.85,.1,.36,.26,"#FFF3C2")});
   function parts(L){let p=made.get(L.sys+L.key);if(p)return p;
     if(L.sys==="ats"){const a=mover(L.color);p=[a,a,a]}else if(L.sys==="metra"){const a=loco(L.color),b=coach(L.color);p=[a,b,b,b]}else{const a=lCar(L.color,true),b=lCar(L.color,false);p=[a,b,b,a]}
