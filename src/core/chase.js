@@ -38,8 +38,9 @@ function rideWidth(){const near=(mapBg==="satellite"?RIDE.PHOTO:RIDE.NEAR)*(chas
 const glide=(a,b,k)=>{const q=b.w/a.w;return lerpVB(a,b,glOn&&Math.abs(q-1)>.01?(1-Math.pow(q,k))/(1-q):k)};
 const lerpVB=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k});
 function chaseOk(t){return t&&!t.gone&&!t.stale&&!t.held&&!t.hidden&&t.dirSign!==0&&t.rot!=null&&(t.bus||!focusKey||t.L.key===focusKey)}
+const onTheMove=t=>t.bus?metres(t.from,t.to)>60:t.ahead?t.ahead.pace>0||t.reps.length<2:Math.abs(t.segTo-t.segFrom)>.05;
 function pickChaseTrain(){const c=trains.filter(chaseOk);if(!c.length)return null;
-  const moving=c.filter(t=>t.ahead?t.ahead.pace>0||t.reps.length<2:Math.abs(t.segTo-t.segFrom)>.05),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
+  const moving=c.filter(onTheMove),pool=(moving.length?moving:c).filter(t=>t!==chaseLast||c.length===1);
   return pool[Math.floor(Math.random()*pool.length)]}
 const headingOf=t=>-Math.PI/2-t.rot*Math.PI/180;                     // the world turn that points this train up the screen
 // a heading along the map (radians) -> how it points on screen (degrees), with the ride's turn and tilt
@@ -55,7 +56,7 @@ function placeStations(){const on=turned();if(!on&&!stood)return;stood=on;
   for(const x of XLINKS){const a=seen(x.a.xy),b=seen(x.b.xy),d=`M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;x.c.setAttribute("d",d);x.i.setAttribute("d",d)}}
 // the same, but from where the track goes over the next stretch (about a quarter of the screen ahead), so the
 // camera starts round a bend smoothly and ignores small kinks
-function chaseHeading(t,now){const r=t.L.routes[t.ri];if(t.bus&&!(r&&t.pose))return angDiff(0,headingOf(t));const p=t.ats||t.bus?t.pose:poseAt(r,curS(t,now)),L=vb.w*.22,tot=r.ac[r.ac.length-1];
+function chaseHeading(t,now){const r=t.L.routes[t.ri];if(t.bus&&!(r&&t.pose))return angDiff(0,headingOf(t));const p=t.ats||t.bus?t.pose:poseAt(r,curS(t,now)),L=(chase&&chase.fly?chase.fly.w1:vb.w)*.22,tot=r.ac[r.ac.length-1];
   const d1=Math.max(0,Math.min(tot,p.d+t.dirSign*L)),d0=Math.max(0,Math.min(tot,p.d-t.dirSign*L*.25));
   if(!(Math.abs(d1-d0)>L*.3))return headingOf(t);
   const a=along(r.anc,r.ac,d0),b=along(r.anc,r.ac,d1);return angDiff(0,-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]))}   // the short way round
@@ -83,7 +84,7 @@ function rideAlong(t){
   chase={phase:"in",t0:now,start:now,t,manual:true,home:chaseTilt||t.ats?home:fitAll(),from:{...vb},a:0,tilt:0,goTilt:canTilt()};
   document.body.classList.add("chasing");redrawCard()}
 const riding=t=>!!(chase&&chase.manual&&chase.t===t&&(chase.phase==="in"||chase.phase==="ride"));
-function endChase(now,quick){if(!chase||chase.phase==="exit"||chase.phase==="out"&&!quick)return;
+function endChase(now,quick){endTour();if(!chase||chase.phase==="exit"||chase.phase==="out"&&!quick)return;
   if(quick)ciStop();else if(!chase.manual&&chase.phase==="ride")ciSay("end",chase.t);
   if(chase.phase==="rest"&&quick){finishChase();return}
   hideChaseCard();
@@ -91,23 +92,23 @@ function endChase(now,quick){if(!chase||chase.phase==="exit"||chase.phase==="out
 // the train of the moment is introduced by a slim caption, not the rider's data card; "Details" opens the full card
 const ridecap=$("ridecap");
 function showChaseCard(t){if(selected&&selected!==t)return;                     // you picked a train yourself: leave it alone
-  chase.cap=true;t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
-function renderRideCap(t){const v=t.cta||{},no=trainLabel(t);
-  const stops=nextStops(t,isNarrow()?2:3).filter(x=>x.away),next=document.createElement("div");
-  next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">Train of the moment</span>${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}</span></div>`
+  chase.cap=true;if(t.g)t.g.classList.add("sel");renderRideCap(t);ridecap.classList.add("on");labelsDirty=true}
+function renderRideCap(t){const v=t.cta||{},no=t.bus?"":trainLabel(t),n=isNarrow()?2:3;
+  const stops=t.bus?(stopsLeft(t).stops||[]).filter(s=>busDue(s.t)).slice(0,n).map(s=>({name:s.name,away:busMins(s.t)})):nextStops(t,n).filter(x=>x.away),next=document.createElement("div");
+  next.innerHTML=`<div class="rc-m"><div class="rc-l"><span class="rc-k">${tour?chase.fly?"Flying to":"Riding along":"Train of the moment"}</span>${t.bus?`${busBadge(t)}<span class="rc-t">CTA bus${t.dest?` <b>to ${esc(t.dest)}</b>`:""}`:`${bullet(t.L.key)}<span class="rc-t">${no?esc(no):esc(t.L.name)}${v.dest?` <b>to ${esc(v.dest)}</b>`:""}`}</span></div>`
     +(stops.length?`<div class="rc-n" aria-live="off"><span class="rc-k">Next stops</span>${stops.map(x=>`<span class="rc-s"><span>${esc(x.name)}</span> <b>${x.away}</b></span>`).join("")}</div>`:"")+`</div>`
-    +`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`;
+    +(tour?`<button class="rc-x rc-q" title="Stop exploring (Esc)">Exit</button>`:`<button class="rc-d">Details</button><button class="rc-x" aria-label="Stop riding along">×</button>`);
   patch(ridecap,next)}                                                    // redrawn every second: the buttons keep their focus
 function openRideCard(){if(!chase||!chase.t)return;const t=chase.t;hideRideCap(false);
   selected=t;t.g.classList.add("sel");card.classList.add("on");if(isNarrow())document.body.classList.add("sheet");
   chase.card=true;renderCard();placeCard();labelsDirty=true}
-function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap.classList.remove("on");if(unsel&&chase.t&&selected!==chase.t)chase.t.g.classList.remove("sel")}
+function hideRideCap(unsel){if(!chase||!chase.cap)return;chase.cap=false;ridecap.classList.remove("on");if(unsel&&chase.t&&chase.t.g&&selected!==chase.t)chase.t.g.classList.remove("sel")}
 ridecap.addEventListener("pointerdown",e=>e.stopPropagation());
 ridecap.addEventListener("click",e=>{if(e.target.closest(".rc-d"))openRideCard();else if(e.target.closest(".rc-x")&&chase){hideRideCap(true);endChase(performance.now(),false)}});
 // the card of the train being ridden right now: only its × closes it
 function rideCard(){return!!(chase&&(chase.manual||chase.card)&&ridden()===chase.t&&(chase.phase==="in"||chase.phase==="ride"))}
 function hideChaseCard(){if(!chase)return;hideRideCap(true);if(!chase.card)return;chase.card=false;if(selected===chase.t)closeCard()}
-function finishChase(){hideChaseCard();ciStop();wakeOff();chase=null;ROT.a=0;setTilt(0);worldRotKey="";world.removeAttribute("transform");document.body.classList.remove("chasing");labelsDirty=true}
+function finishChase(){endTour();hideChaseCard();ciStop();wakeOff();chase=null;ROT.a=0;setTilt(0);worldRotKey="";world.removeAttribute("transform");document.body.classList.remove("chasing");labelsDirty=true;lastVB=""}   // place the stations once more: the last frame can round to the same view
 function setTilt(k){chaseTilt=k;if(glOn){PITCH=k*RIDE.PITCH;horizon.style.opacity=k.toFixed(3);return}
   if(k<=.001){if(stage.classList.contains("tilt")){stage.classList.remove("tilt","moving");stage.style.transform="";horizon.style.opacity=0}return}
   stage.classList.add("tilt");stage.classList.toggle("moving",k<.999);stage.style.transform=`perspective(1000px) rotateX(${(34*k).toFixed(2)}deg) scale(${(1+.55*k).toFixed(3)})`;horizon.style.opacity=k.toFixed(3)}
@@ -117,23 +118,25 @@ function chaseFrame(now,dt){
     return false}
   const e=now-chase.t0,t=chase.t;
   if(chase.phase==="rest"){if(e>CH.REST&&!chaseBusy()){chase.home=fitAll();startRide(now)}return false}
+  if(tour&&!chaseBusy()&&(!chaseOk(t)||chase.phase==="ride"&&(e>FLY.RIDE||t.dirSign!==(chase.dir??=t.dirSign)))){tourNext(now);return true}
   if((chase.phase==="in"||chase.phase==="ride")&&(!chaseOk(t)||chaseBusy())){endChase(now,false);return true}   // (next frame starts the pull-back from here, instead of snapping)
   if((chase.phase==="in"||chase.phase==="ride")&&!chase.manual){if(chase.dir==null)chase.dir=t.dirSign;else if(t.dirSign!==chase.dir){endChase(now,false);return true}}   // it turned round: end the ride, don't spin the map
   if(chase.phase==="in"||chase.phase==="ride"){
     ROT.cx=t.shown[0];ROT.cy=t.shown[1];
-    const want=chaseHeading(t,now)+(lowRide()?RIDE.SIDE:0);
+    const want=tour?tourHeading(t,now):chaseHeading(t,now)+(lowRide()?RIDE.SIDE:0);
     {const d=angDiff(chase.a,want),w0=glOn?1.3:1.6;chase.av=(chase.av||0)+(w0*w0*d-2*w0*(chase.av||0))*dt;   // a soft spring, never faster than ~25 degrees a second
      chase.av=Math.max(-.45,Math.min(.45,chase.av));chase.a+=chase.av*dt}
-    if(chase.phase==="in"){const k=Math.min(1,e/(CH.IN*swoop())),z=easeIO(k),r=easeIO(Math.max(0,(k-.2)/.8));
+    if(chase.fly)flyFrame(now,dt);
+    else if(chase.phase==="in"){const k=Math.min(1,e/(CH.IN*swoop())),z=easeIO(k),r=easeIO(Math.max(0,(k-.2)/.8));
       if(k===0||chase.a===0)chase.a=want;
       Object.assign(vb,glide(chase.from,rideVB(t,dt),z));ROT.a=chase.a*r;setTilt(chase.goTilt?r:0);
       if(k>=1){chase.phase="ride";chase.t0=now;if(!chase.manual){showChaseCard(t);ciSay("start",t)}}}
     else{Object.assign(vb,rideVB(t,dt));ROT.a=chase.a;if(chase.goTilt)setTilt(1);
-      if(!chase.manual&&!chase.ciMid&&e>CH.RIDE*.5){chase.ciMid=true;ciSay("mid",t)}
-      if(e>CH.RIDE&&!chase.manual)endChase(now,false)}
+      if(!chase.manual&&!chase.ciMid&&e>(tour?FLY.RIDE:CH.RIDE)*.5){chase.ciMid=true;ciSay("mid",t)}
+      if(e>CH.RIDE&&!chase.manual&&!tour)endChase(now,false)}
   }else{                                                                // "out" (ride over) or "exit" (you moved): back to the flat, whole map
     const d=chase.phase==="exit"?CH.EXIT:CH.OUT,k=Math.min(1,e/d),z=easeIO(k);
-    if(t&&!t.gone){ROT.cx=t.shown[0];ROT.cy=t.shown[1]}
+    if(t&&!t.gone&&!chase.fly){ROT.cx=t.shown[0];ROT.cy=t.shown[1]}
     Object.assign(vb,glide(chase.from,chase.home,z));ROT.a=chase.fromA*(1-z);setTilt(chase.fromTilt*(1-z));
     if(k>=1){if(chase.phase==="exit"||chase.manual||chase.stop){const m=chase.manual;finishChase();if(m)redrawCard()}else{ROT.a=0;setTilt(0);document.body.classList.remove("chasing");chase={phase:"rest",t0:now,home:chase.home};labelsDirty=true}}
   }

@@ -23,6 +23,12 @@ pip install playwright && python3 -m playwright install chromium
 python3 tests/test_page.py
 ```
 
+Everything at once, several suites at a time (about 5 minutes):
+
+```
+python3 tests/run_all.py
+```
+
 For the long-running checks (background tabs, request budget, memory, keyboard, phone; about 3 minutes):
 
 ```
@@ -37,6 +43,7 @@ python3 tests/test_health_alerts.py  # Metra feed health (subtle mark, banner, r
 python3 tests/test_redesign.py       # drag never selects, crisp pings, transfers, state lines, welcome guide, favicon
 python3 tests/test_map_layers.py     # lake glints, satellite sharpness and reloading
 python3 tests/test_phone.py          # the phone's opening screen: saved stations, Find my station, fewer names, line buttons tucked away
+python3 tests/test_explore.py        # Explore: flights without jumps, who it picks, Exit and Esc, and that every line it can say is recorded
 python3 tests/test_newmap.py         # the map: lines up with the markers, 3D trains, backgrounds, rides, and what happens without a graphics card
 ```
 
@@ -110,6 +117,8 @@ One NITABot tab, visible all day: about 6,500 requests a day to the shared Worke
 ## CTA buses
 
 `src/layers/buses.js` shows every CTA bus on the new map. The simple map and Desk Glance have none.
+
+`src/core/explore.js` is Explore: it picks the next train or bus (Metra, 'L' and CTA bus get equal turns, shuffled) and flies the camera there; the ride itself is `src/core/chase.js`. Buses have their own voice clips in `voice/bus`, recorded by `tools/build_bus_voice.py` from CTA's timetable. A CTA bus's next stop is named by its cross street, from `busstops.json`. Run it again when routes, end points or stops change; until then a place with no clip is left out of what the voice says.
 
 - **Data.** Buses come from CTA's Bus Tracker API through their own Cloudflare Worker, `nitabot-bus`. Its code is `workers/nitabot-bus.js`, pasted into Cloudflare by hand. The API key is the Worker's secret `CTA_BUS_KEY` and is never in this repo or the page. The trains' Worker isn't involved.
 - **Limits.** CTA allows 100,000 requests a day per key. One refresh of all routes is 13 requests (10 routes each), and the Worker shares each answer for 25 seconds in each Cloudflare city, so one city refreshing nonstop uses about 37,000 a day. A tab showing buses asks the Worker about 2,900 times a day, plus a little for routes and stop times. That counts toward the same 100,000 a day Cloudflare allows all of this account's Workers.

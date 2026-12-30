@@ -123,6 +123,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
   if((e.key==="b"||e.key==="B")&&glOn)busBtn.click();
+  if(e.key==="e"||e.key==="E")xpBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
 /* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
 const styleBtn=$("styleBtn"),ARROWS_KEY="nitabot.arrows";
@@ -252,7 +253,7 @@ function soundNote(){let seen=false;try{seen=localStorage.getItem(SND_NOTE_KEY)=
   if(seen||!(sndOn||ciOn))return;
   if(welcomeOpen||hintNow){setTimeout(soundNote,1200);return}   // one message at a time: after the welcome and the first train
   try{localStorage.setItem(SND_NOTE_KEY,"1")}catch(_){}
-  const what=[sndOn&&SND_NAME[sndMode],ciOn&&"spoken train check-ins"].filter(Boolean).join(" and "),touch=matchMedia("(pointer:coarse)").matches;
+  const what=[sndOn&&SND_NAME[sndMode],ciOn&&"spoken check-ins"].filter(Boolean).join(" and "),touch=matchMedia("(pointer:coarse)").matches;
   sndNote.innerHTML=`<span>Sound is on: ${what}.${touch?" Change it any time in the View menu by the title.":" Press M to mute, or use the View menu."}</span>`
     +`<button class="sn-m">Mute</button><button class="sn-x" aria-label="Close">×</button>`;
   if(!isNarrow()){const b=sndBtn.getBoundingClientRect();sndNote.style.left=Math.max(8,b.left-10)+"px";sndNote.style.top=(b.bottom+8)+"px"}

@@ -1,7 +1,7 @@
 /* =====================================================================
    CTA BUSES
    Every CTA bus, from CTA's Bus Tracker through its own Worker (workers/nitabot-bus.js); the trains' Worker isn't
-   involved. Off until you press Buses (B), kept in this browser, and always on during a ride. Asked for only
+   involved. Off until you press Buses (B), kept in this browser, and always on during a ride or Explore. Asked for only
    while they show. A bus glides between two real reports and, unlike a train, never runs ahead of them. Close in it
    follows its route's own streets (asked for once per route path); further out a straight line is as good.
    There can be over a thousand, so the graphics card draws them (busLayer, used by glmap.js), not #map:
@@ -12,7 +12,7 @@ const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
 let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
 let buses=[],busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold=false,busNews=0;
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
-const onRide=()=>!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
+const onRide=()=>!!tour||!!chase&&(chase.phase==="in"||chase.phase==="ride"||chase.phase==="out");
 const busWanted=()=>glOn&&mode==="live"&&(busOn||onRide());
 const busNear=()=>{const k=Math.max(0,Math.min(1,(mapZoom()-13.7)/.6));return k*k*(3-2*k)};          // 0: signs, 1: 3D buses
 const busAge=b=>Date.now()-busSkew-b.src;                                  // since CTA last heard from it, by the Worker's clock

@@ -51,7 +51,7 @@ def main():
             for name, at, before, after in (("start", chicago(y, 12, 23, 23, 59, 30), False, True),
                                             ("end", chicago(y, 12, 25, 23, 59, 30), True, False)):
                 ctx, pg, errs = open_at(br, port, at=at)
-                a = on(pg); pg.clock.run_for(20000); b = on(pg); pg.clock.run_for(12000); c = on(pg)
+                a = on(pg); pg.clock.fast_forward(20000); b = on(pg); pg.clock.fast_forward(12000); c = on(pg)
                 check(f"{y} {name}: {'on' if before else 'off'} until midnight in Chicago", a == b == [before] * 4, f"{a} {b}")
                 check(f"{y} {name}: {'on' if after else 'off'} just after, with no reload", c == [after] * 4, str(c))
                 check(f"{y} {name}: no errors", not errs, "; ".join(errs[:3]))
@@ -61,7 +61,7 @@ def main():
         july, xmas = chicago(2026, 7, 4, 12), chicago(2026, 12, 25, 12)
         for q, at, want in (("?xmas=1", july, True), ("?xmas=0", xmas, False), ("?dashboard", xmas, False), ("?dashboard&xmas=1", xmas, False)):
             ctx, pg, errs = open_at(br, port, q, at)
-            pg.clock.run_for(61000)
+            pg.clock.fast_forward(61000)
             check(f"{q}: {'on' if want else 'off'}", on(pg) == [want] * 4 and pg.evaluate("document.querySelectorAll('.xhat').length>0") == want)
             ctx.close()
 
