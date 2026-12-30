@@ -67,21 +67,20 @@ spop.addEventListener("pointerdown",e=>e.stopPropagation());
 for(const q of document.querySelectorAll(".pnl"))q.addEventListener("transitionend",e=>{if(e.target===q&&(e.propertyName==="scale"||e.propertyName==="translate"))labelsDirty=true});   // re-place labels once a panel settles
 
 /* ---- find a station: / or the magnifier. Matches the start of a name first, then anywhere in it ---- */
-const search=$("search"),sInput=$("sq"),sList=$("sres"),searchBtn=$("searchBtn");
+const search=$("search"),sInput=$("sq"),sList=$("sres"),sHint=$("shint"),searchBtn=$("searchBtn");
 const normQ=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 let sHits=[],sIdx=0,searchBack=null;
 function runSearch(){const q=normQ(sInput.value);sIdx=0;if(q)nearReset();
-  if(!q&&!nearOn){sHits=[NEAR];sList.innerHTML=`<li role="option" id="sr0" class="nearrow" data-i="0" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.4"/><path d="M10 1.8v2.8M10 15.4v2.8M1.8 10h2.8M15.4 10h2.8M10 10h.01"/></svg><span class="sn">Stations near me<small>Your location stays on this device</small></span></li>`
-    +`<li class="sh-hint">Or type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}</li>`;sInput.setAttribute("aria-activedescendant","sr0");return}
+  if(!q&&!nearOn){sHits=[NEAR];sList.innerHTML=`<li role="option" id="sr0" class="nearrow" data-i="0" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.4"/><path d="M10 1.8v2.8M10 15.4v2.8M1.8 10h2.8M15.4 10h2.8M10 10h.01"/></svg><span class="sn">Stations near me<small>Your location stays on this device</small></span></li>`;
+    sHint.innerHTML=`Or type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}`;sInput.setAttribute("aria-activedescendant","sr0");return}
   const sc=r=>{const a=normQ(r.label),f=normQ(r.full);return a.startsWith(q)?0:f.startsWith(q)?1:(" "+f).includes(" "+q)?2:f.includes(q)?3:9};
   const[near,nearBus]=nearOn?nearHits():[];
   sHits=near||STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
   const trains=sHits.length,found=!near&&glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...nearBus||found.slice(0,8).map(s=>stopRec(s.row)));
   const busNote=!glOn||bstops&&!bstopsErr?"":bstopsErr?`${bstops?"Some bus":"Bus"} stops didn&rsquo;t load. Close this and try again.`:"Getting bus stops…";
   sList.innerHTML=(sHits.length?sHits.map((r,i)=>(i===trains?`<li class="sh-kick kick2" role="presentation">Bus stops</li>`:"")+`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
-      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}${near?`<small>${fmtMi(milesTo(r.xy))} away</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(x=>rtBadge(x,r.pace)).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
-    :busNote?"":`<li class="sh-hint">No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`)
-    +(more>0?`<li class="sh-hint">${more} more bus stops match. Add the cross street.</li>`:"")+(busNote?`<li class="sh-hint">${busNote}</li>`:"");
+      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}${near?`<small>${fmtMi(milesTo(r.xy))} away</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(x=>rtBadge(x,r.pace)).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join(""):"");
+  sHint.innerHTML=(sHits.length||busNote?"":`No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.`)+(more>0?`${more} more bus stops match. Add the cross street.`:"")+(busNote?" "+busNote:"");
   if(sHits.length)sInput.setAttribute("aria-activedescendant","sr0");else sInput.removeAttribute("aria-activedescendant")}
 function markSearch(){[...sList.querySelectorAll("[role=option]")].forEach((li,i)=>li.setAttribute("aria-selected",String(i===sIdx)));
   sInput.setAttribute("aria-activedescendant","sr"+sIdx);const li=$("sr"+sIdx);if(li)li.scrollIntoView({block:"nearest"})}

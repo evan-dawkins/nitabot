@@ -30,12 +30,13 @@ def recorded():
         if not os.path.isdir(d):
             continue
         m = json.load(open(os.path.join(d, "manifest.json")))
-        go = {"go_same", "go_near_0", "go_near_1", "go_mid_0", "go_mid_1", "go_from", "go_far_0", "go_far_1", *(f"for_{k}" for k in (("bus", "metra", *T.NET["lines"]) if sys_ == "bus" else ("pace",)))}
-        miss = [n for n, _ in json.load(open(os.path.join(ROOT, "places.json"))) for s in [re.sub(r"[^a-z0-9]+", "_", n.lower()).strip("_")] if s not in m["lines"].get("pl_" + s[0], {})]
-        check(f"voice/{sys_}: every neighborhood and town has a recording", go <= set(m["core"]) and not miss, str(miss[:4]))
-        core = {"op_0", "op_1", "s_dly", "ns", "t_now", *(f"t_{n}" for n in range(1, 31))} | ({f"fly_{k}_{v}" for k in ("bus", "metra", *T.NET["lines"]) for v in (0, 1)} if sys_ == "bus" else {"fly_pace_0", "fly_pace_1"})
-        check(f"voice/{sys_}: the shared lines, and a file for every route", core <= set(m["core"]) and all(("rt" in v or k.startswith(("st_", "pl_"))) and os.path.getsize(os.path.join(d, k + ".mp3")) > 3000 for k, v in m["lines"].items()), f"{len(m['lines'])} routes")
+        core = {"op_0", "op_1", "s_dly", "ns", "t_now", *(f"t_{n}" for n in range(1, 31))}
+        check(f"voice/{sys_}: the shared lines, and a file for every route", core <= set(m["core"]) and all(("rt" in v or k.startswith("st_")) and os.path.getsize(os.path.join(d, k + ".mp3")) > 3000 for k, v in m["lines"].items()), f"{len(m['lines'])} routes")
     slug = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+    d = os.path.join(ROOT, "voice", "fly"); m = json.load(open(os.path.join(d, "manifest.json")))
+    miss = [n for n, _ in json.load(open(os.path.join(ROOT, "places.json"))) if not {"first", "same", "next_0", "next_1", "near"} <= set(m["lines"].get(slug(n), {})) or os.path.getsize(os.path.join(d, slug(n) + ".mp3")) < 3000]
+    kinds = ("bus", "metra", *T.NET["lines"], *(["pace"] if os.path.isdir(os.path.join(ROOT, "voice", "pace")) else []))
+    check("voice/fly: every neighborhood and town has its take-off lines", {f"{w}_{k}_{v}" for w in ("see", "fly") for k in kinds for v in (0, 1)} <= set(m["core"]) and not miss, str(miss[:4]))
     m = json.load(open(os.path.join(ROOT, "voice", "bus", "manifest.json")))["lines"]
     cross = {slug(re.sub(r"\s*\([^)]*\)?", "", s[1].split(" & ")[-1])) for s in json.load(open(os.path.join(ROOT, "busstops.json")))}
     miss = [c for c in cross if c not in m.get("st_" + c[:2], {})]; check("every CTA bus stop's cross street has a recording", not miss, f"{len(cross)} streets, missing {miss[:4]}")
@@ -84,13 +85,17 @@ def main():
         want = 4 if has_pace else 3
         check("Metra, the L, CTA buses and Pace get even turns, however many buses there are", len(r["n"]) == want and max(r["n"].values()) - min(r["n"].values()) <= 2, str(r["n"]))
         check("in no fixed order, and never the same one twice running", r["same"] == 0 and (min(r["at"]) == 5 or want == 3), " ".join(r["first"]))
-        r = E("""async()=>{await __cta.loadPlaces();const at=(la,lo)=>__cta.placeAt(__cta.geo(la,lo)),f=(to,from,km)=>[...new Set(Array.from({length:40},()=>__cta.flyLine('blue','Blue Line train',to,from,km).tx))].sort();
-          return{at:[at(41.9296,-87.7078),at(41.7730,-88.1500),at(41.8800,-87.6290),at(42.0451,-87.6877),at(41.8576,-87.6614),at(41.9,-87.4)],same:f('Pilsen','Pilsen',1),near:f('Lincoln Park','Logan Square',4),mid:f('Pilsen','Uptown',12),far:f('Naperville','Rogers Park',47),none:__cta.flyLine('blue','x','','',3)}}""")
+        r = E("""async()=>{await __cta.loadPlaces();const at=(la,lo)=>__cta.placeAt(__cta.geo(la,lo)),KM=__cta.GP.k,f=(to,from,x,y,M)=>[...new Set(Array.from({length:60},()=>__cta.flyLines('blue','Blue Line train',to,from,x===null?null:[x*KM,y*KM],M).slice(0,-1).map(l=>l.tx).join(' ')))].sort();
+          return{at:[at(41.9296,-87.7078),at(41.7730,-88.1500),at(41.8800,-87.6290),at(42.0451,-87.6877),at(41.8576,-87.6614),at(41.9,-87.4)],first:f('Pilsen','',null),same:f('Pilsen','Pilsen',1,0),next:f('Bartlett','Elgin',8,3),near:f('Pilsen','Lincoln Park',1,7),
+            mid:f('Pilsen','Uptown',2,-12),far:f('Wilmette','Fuller Park',-4,-29),out:f('Naperville','Rogers Park',-46,30),slant:f('Naperville','Rogers Park',-30,20),gap:f('Wilmette','Fuller Park',-4,-29,{core:{},lines:{wilmette:{}}}),
+            see:[...new Set(Array.from({length:40},()=>__cta.flyLines('blue','Blue Line train','Pilsen','',null).pop().tx))].sort(),none:__cta.flyLines('blue','x','','',null).length}}""")
         check("it knows the neighborhood or town at a point, and that the lake is neither", r["at"] == ["Logan Square", "Naperville", "the Loop", "Evanston", "Pilsen", ""], str(r["at"]))
-        check("taking off, it says where to, by how far it is", r["same"] == ["Staying in Pilsen, for a Blue Line train."] and r["near"] == ["A short hop to Lincoln Park, for a Blue Line train.", "Just over to Lincoln Park, for a Blue Line train."]
-              and r["mid"] == ["Let's fly over to Pilsen, for a Blue Line train.", "Next, over to Pilsen, for a Blue Line train."] and r["far"] == ["A longer flight this time, to Naperville, for a Blue Line train.", "From Rogers Park, over to Naperville, for a Blue Line train."] and r["none"] is None, str(r))
+        check("taking off, it says where to, by how far and which way it is", r["first"] == ["Let's start in Pilsen."] and r["same"] == ["Sticking around Pilsen."] and r["next"] == ["Next one over, Bartlett.", "Right next door, in Bartlett."] and r["near"] == ["Just a short hop over to Pilsen."]
+              and r["mid"] == ["Heading north, up to Pilsen."] and r["far"] == ["Heading way up north to Wilmette."] and r["slant"] == ["Going all the way out west to Naperville."]
+              and r["out"] == ["This is a long one. Going all the way out west to Naperville.", "This one's a bit of a trip. Going all the way out west to Naperville."], str(r))
+        check("then what it's off to see; with no place, or no recording, only that", r["see"] == ["Let's catch a Blue Line train.", "We'll hop on a Blue Line train."] and r["none"] == 1 and r["gap"] == [""], str(r))
         said = E("""()=>{const o={};for(const b of [__cta.buses.find(b=>b.id==='2'),__cta.buses.find(b=>b.pace)])if(b)for(const k of['start','mid','fly'])o[(b.pace?'pace ':'cta ')+k]=__cta.busLines(k,b).map(l=>l.tx).join(' ');return o}""")
-        check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and said["cta fly"].endswith(" Lakeview, for a CTA bus."), str(said))
+        check("what it says on a bus: its route, where to, and if it's late", "151" in said["cta start"] and "It's headed to Devon/Clark." in said["cta start"] and "running late" in said["cta start"] and said["cta fly"].endswith((" Lakeview. Let's catch a CTA bus.", " Lakeview. We'll hop on a CTA bus.")), str(said))
 
         check("a place with no recording is left out, not guessed", "Berwyn" not in E("__cta.busLines('start',Object.assign({},__cta.buses.find(b=>b.id==='2'),{dest:'Berwyn'})).map(l=>l.tx).join()"))
         E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000); check("the card goes away as it flies on", not E(CARD))
@@ -140,7 +145,7 @@ def main():
           await __cta.ciSay('start',b);await w(300);n.push(__n.length,__cta.chase.said);await __cta.ciSay('mid',b);await w(300);n.push(__n.length);__cta.chase.said='Next stop, Elsewhere';await __cta.ciSay('mid',b);await w(300);n.push(__n.length);return n}""")
         check("the voice names a next stop once a ride, and again only when it's a new one", r[1] > r[0] and r[2] and r[3] == r[1] and r[4] > r[3], str(r))
         r = E("""async()=>{const b=__cta.buses.find(b=>b.id==='1'),n=__n.length;await __cta.ciSay('fly',b);await new Promise(r=>setTimeout(r,300));return __n.length-n}""")
-        check("the take-off line is spoken in three pieces, with the place's own recording", r == 3 and any("/voice/bus/pl_" in u for u in got), str(r))
+        check("the take-off is spoken in whole sentences, from the place's own recording", r in (2, 3) and any("/voice/fly/" in u and "core" not in u for u in got), str(r))
         check("voice: no page errors", not errs, "; ".join(errs[:2])); pg.context.close()
 
         pg, errs = N.open_at(br, port, reduced_motion="reduce"); E = pg.evaluate

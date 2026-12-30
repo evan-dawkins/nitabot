@@ -37,8 +37,8 @@ def stops(br, port):
     n = asked("/next"); pg.wait_for_timeout(500); check("stops: nothing downloaded until you search", not any("busstops" in u for u in got) and n == asked("/next"))
     pg.keyboard.press("/"); pg.fill("#sq", "addison and DAMEN"); pg.wait_for_selector("#sres [role=option]")
     t = pg.locator("#sres [role=option]").all_inner_texts(); check("a stop is found by its streets in any order, each side of the street apart", len(t) == 4 and all("Damen" in x and "Addison" in x for x in t) and sum("Northbound" in x and "50" in x for x in t) == 1, str(t))
-    pg.fill("#sq", "belmont"); t = pg.locator("#sres [role=option]").all_inner_texts(); check("stations come first, then stops, and it says when there are more", "&" not in t[0] and "&" in t[-1] and "more bus stops match" in pg.inner_text("#sres"), str(t[:2] + t[-1:]))
-    pg.fill("#sq", "zzqq"); check("no match says so", "No station or bus stop matches" in pg.inner_text("#sres"))
+    pg.fill("#sq", "belmont"); t = pg.locator("#sres [role=option]").all_inner_texts(); check("stations come first, then stops, and it says when there are more", "&" not in t[0] and "&" in t[-1] and "more bus stops match" in pg.inner_text("#search"), str(t[:2] + t[-1:]))
+    pg.fill("#sq", "zzqq"); check("no match says so", "No station or bus stop matches" in pg.inner_text("#search"))
     pg.fill("#sq", "damen & addison"); pg.locator("#sres [role=option]", has_text="Northbound").click(); pg.wait_for_selector("#spop .arr"); pg.wait_for_timeout(900)
     r = pg.locator("#spop .arr").all_inner_texts(); check("its card: next buses, soonest first, late ones marked", len(r) == 3 and "Foster" in r[0] and "3 min" in r[0] and "Delayed" in r[1] and "Northbound bus stop" in pg.inner_text("#spop"), str(r))
     check("the stop is marked on the map with the buses still off", E(DRAWN)["pick"] and E("__cta.busAlpha===0") and asks_none(got))
@@ -65,7 +65,7 @@ def stops(br, port):
     pg.tap("#spop .x"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.wait_for_function("__cta.busPaths.get(1)&&__cta.busPaths.get(1).stops"); pg.locator("#spop button.arr").nth(2).tap(); pg.wait_for_function("document.getElementById('spopName').textContent==='Western & Stop 3'", timeout=8000)
     check("a stop too new for the list still opens, where its route says it is", E("__cta.spopRec.row[3]>41.8") and not errs, "; ".join(errs[:2])); pg.context.close()
 
-    pg, errs = N.open_at(br, port, setup=lambda pg: pg.route("**/busstops.json", lambda r: r.fulfill(status=500, body="no"))); pg.keyboard.press("/"); pg.fill("#sq", "belmont"); pg.wait_for_function("/didn.t load/.test(document.getElementById('sres').innerText)", timeout=8000)
+    pg, errs = N.open_at(br, port, setup=lambda pg: pg.route("**/busstops.json", lambda r: r.fulfill(status=500, body="no"))); pg.keyboard.press("/"); pg.fill("#sq", "belmont"); pg.wait_for_function("/didn.t load/.test(document.getElementById('shint').innerText)", timeout=8000)
     check("the stop list won't load: it says so, and stations still work", pg.locator("#sres [role=option]").count() >= 3 and not errs, "; ".join(errs[:2])); pg.context.close()
 
 
@@ -103,7 +103,7 @@ def pace_stops(br, port):
     T.BUS["quiet"] = "Pace"; E("Date.now=(o=>()=>o()+61000)(Date.now)"); pg.wait_for_function("/these are Pace.s times/.test(document.getElementById('board').innerText)", timeout=8000); T.BUS["quiet"] = ""; check("Pace stops: when Pace goes quiet the last times stay, marked as paused", True)
     pg.click("#busBtn"); pg.wait_for_function("__cta.buses.length===1"); E("__cta.openStationPop(__cta.buses[0].rec)"); pg.locator("#spop button.arr").first.click(); pg.wait_for_function("n=>document.getElementById('spopName').textContent===n", arg=ids[7][1], timeout=8000)
     check("Pace stops: a bus's next stop opens", E("__cta.spopRec.row[0]") == ids[7][0] and not errs, "; ".join(errs[:2])); pg.context.close()
-    pg, errs = N.open_at(br, port, setup=lambda pg: pg.route("**/pacestops.json", lambda r: r.fulfill(status=500, body="no"))); pg.keyboard.press("/"); pg.fill("#sq", "damen addison"); pg.wait_for_function("/Some bus stops didn.t load/.test(document.getElementById('sres').innerText)", timeout=8000)
+    pg, errs = N.open_at(br, port, setup=lambda pg: pg.route("**/pacestops.json", lambda r: r.fulfill(status=500, body="no"))); pg.keyboard.press("/"); pg.fill("#sq", "damen addison"); pg.wait_for_function("/Some bus stops didn.t load/.test(document.getElementById('shint').innerText)", timeout=8000)
     check("Pace stops: if their list won't load, CTA's still show and it says so", pg.locator("#sres [role=option]").count() == 4 and not errs, "; ".join(errs[:2])); pg.context.close()
     row = '["352s0080","Halsted / 103rd","S",41.70658,-87.64296,"352"]'; pg, errs = N.open_at(br, port, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.busstops','[%s]')" % row.replace("'", "")))
     pg.wait_for_function("/4 min/.test(document.getElementById('fstrip').textContent)", timeout=8000); check("Pace stops: a saved one is on the phone's opening screen", pg.locator("#fstrip .busb.pace").count() == 2 and to in pg.inner_text("#fstrip") and not errs, pg.inner_text("#fstrip").replace("\n", " ")); pg.context.close(); T.BUS.update(pace=[], trip=[], ptrips=[])

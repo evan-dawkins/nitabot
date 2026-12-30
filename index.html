@@ -162,6 +162,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .key span{display:inline-flex;align-items:center;gap:6px}
 #intro .key svg{width:24px;height:15px;flex:none;overflow:visible}
 #intro .about{font-size:13px;line-height:1.45;color:var(--muted);padding-top:11px;border-top:1px solid var(--edge);margin-bottom:14px}
+#intro .about a{color:var(--ink);text-underline-offset:2px} #intro details.more p{font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 9px} #intro details.more p a{color:var(--ink)}
 #intro .foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #intro .go{height:38px;padding:0 20px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700;cursor:pointer}
 #intro .go:hover{opacity:.9}
@@ -256,7 +257,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #sres li .sn{flex:1 1 auto;min-width:6em}
 #sres li .sb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;flex:0 1 auto}
 #sres li[aria-selected="true"],#sres li[role=option]:hover{background:var(--hover)}
-#sres .sh-hint{color:var(--muted);cursor:default;font-size:13.5px}
+#shint{margin:6px 8px 4px} #shint:empty{display:none} #shint{color:var(--muted);cursor:default;font-size:13.5px}
 #card:focus,#spop:focus{outline:none}
 #card:focus-visible,#spop:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 ::selection{background:color-mix(in srgb,var(--live) 35%,transparent)}
@@ -333,7 +334,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 .awarn{margin:10px 12px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .sg.ahl .stn,.sg.ahl .pill{stroke:var(--warn)!important;stroke-width:3.2!important}
 .aitem{display:block;padding:10px 14px;border-bottom:1px solid var(--edge);cursor:pointer}
-.aitem:last-child{border-bottom:0}
+.aitem:last-child{border-bottom:0} .aitem .ahead:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
 .aitem:hover{background:var(--hover)}
 .aitem{transition:background-color var(--t-fast)}
 .aitem .tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;color:var(--muted);margin-bottom:3px}
@@ -881,8 +882,8 @@ body.chasing .xmerry{display:none}
 </head>
 <body>
 
-<div class="top">
-  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b>NITABot</b><span>Unofficial Chicagoland transit map</span>
+<header class="top">
+  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b role="heading" aria-level="1">NITABot</b><span>Unofficial Chicagoland transit map</span>
     <div class="tools">
       <button id="searchBtn" class="ibtn" aria-label="Find a station or bus stop" title="Find a station or bus stop (/)" aria-haspopup="dialog" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.5 12.5l4.6 4.6"/></svg></button>
       <button id="xpBtn" class="ibtn" aria-pressed="false" aria-label="Explore: fly from train to bus (E)" title="Explore: fly from train to bus (E)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M13.2 6.8l-1.9 4.5-4.5 1.9 1.9-4.5z"/></svg></button>
@@ -902,9 +903,9 @@ body.chasing .xmerry{display:none}
     <span class="vh"><b id="count">–</b> trains reporting</span>
     <span class="asof" id="asof" role="status" aria-live="off" title="When NITABot last received fresh data from each feed (Chicago time)"></span>
   </div>
-</div>
+</header>
 
-<div class="console" id="console" role="group" aria-label="Focus a line">
+<div class="console" id="console" role="region" aria-label="Focus a line">
   <span class="focusnote" id="focusnote"></span>
 </div>
 <div class="zoom">
@@ -913,13 +914,13 @@ body.chasing .xmerry{display:none}
   <button id="fit" class="fit" title="Back to Chicago (0)" aria-label="Back to Chicago"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
 </div>
 
-<div id="stage">
+<main id="stage">
   <svg id="map" role="group" aria-label="Map of the CTA L and Metra with live train positions. Arrow keys move between stations and trains; Tab leaves the map."></svg>
   <svg id="labels" aria-hidden="true"></svg>
   <div id="me" role="img" aria-label="You are here" hidden></div>
-</div>
+</main>
 <div id="horizon"></div>
-<div id="satcred" hidden>Imagery: USDA, USGS The National Map</div>
+<div id="satcred" role="contentinfo" aria-label="Map credits" hidden>Imagery: USDA, USGS The National Map</div>
 <div id="card" class="pnl" role="dialog" aria-label="Train details" tabindex="-1"></div>
 <div id="spop" class="pnl" role="dialog" aria-label="Station" tabindex="-1"></div>
 <section id="board" aria-label="Your stations"></section>
@@ -949,6 +950,7 @@ body.chasing .xmerry{display:none}
   <input id="sq" type="search" placeholder="Find a station or bus stop" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sres" aria-autocomplete="list" aria-label="Station or bus stop name">
   <p id="nearmsg" role="status"></p>
   <ul id="sres" role="listbox" aria-label="Stations and bus stops"></ul>
+  <p id="shint" role="status"></p>
 </div>
 <div id="tip"></div>
 <div id="introVeil"></div>
@@ -984,6 +986,11 @@ body.chasing .xmerry{display:none}
   </details>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn&rsquo;t affiliated with the CTA or Metra either: train positions and times come from CTA&rsquo;s public Train Tracker data and Metra&rsquo;s public GTFS feeds.</p>
   <p class="about">Buses come from CTA&rsquo;s public Bus Tracker data and Pace&rsquo;s public data. NITABot isn&rsquo;t affiliated with Pace.</p>
+  <p class="about">Positions and times are estimates and can be wrong or late. Check <a href="https://www.transitchicago.com/" target="_blank" rel="noopener">CTA</a> or <a href="https://metra.com/" target="_blank" rel="noopener">Metra</a> before you travel. <a href="privacy.html">Privacy and terms</a></p>
+  <details class="more"><summary>Map credits</summary>
+  <p>Street map: OpenStreetMap contributors, OpenMapTiles and OpenFreeMap. Satellite: USDA and USGS. Lake, shore and town borders: US Census Bureau. Neighborhoods: City of Chicago.</p>
+  <p>This site provides applications using data that has been modified for use from its original source, www.cityofchicago.org, the official website of the City of Chicago. The City of Chicago makes no claims as to the content, accuracy, timeliness, or completeness of any of the data provided at this site. The data provided at this site is subject to change at any time. It is understood that the data provided at this site is being used at one&rsquo;s own risk.</p>
+  </details>
   <div class="foot">
     <button class="go">Got it</button>
   </div>
@@ -1858,7 +1865,7 @@ function syncLineBar(){consoleEl.classList.toggle("min",linesMin);
   const cur=focusKey?`<i style="background:${LINES[focusKey].color}"></i>${LINES[focusKey].code}`:"All lines";
   ctog.innerHTML=`<span class="cur">${cur}</span><span aria-hidden="true">${linesMin?"▸":"◂"}</span>`;
   ctog.setAttribute("aria-expanded",String(!linesMin));
-  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
+  ctog.setAttribute("aria-label",linesMin?`${focusKey?LINES[focusKey].code:"All lines"}: show all the line buttons`:"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
 const moreHint=()=>{const m=consoleEl.scrollWidth-consoleEl.clientWidth-consoleEl.scrollLeft>6;consoleEl.classList.toggle("more",m&&isNarrow())};
 consoleEl.addEventListener("scroll",moreHint,{passive:true});addEventListener("resize",moreHint);setTimeout(moreHint,300);   // phone: fade the right edge while more lines are off-screen
 let foldT=0;
@@ -2345,14 +2352,15 @@ function renderAlerts(){
     const lines=a.keys.length?a.keys.map(k=>bullet(k)).join(""):`<span class="aall">${a.sys==="metra"?"Metra":"CTA"}${a.stns.length?"":" · all lines"}</span>`;
     const when=a.start&&a.start>serverNow()/1000?fmtFrom(a.start):a.end?fmtUntil(a.end):"";
     const mapb=a.stns.length||a.keys.length?`<button class="amap" data-id="${esc(a.id)}">Show on map</button>`:"";
-    const more=`<div class="more"><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
-    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}">`
-      +`<div><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
-      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div>${more}</div></div>`}).join("");
+    const more=`<div class="more"${openAlerts.has(a.id)?"":" inert"}><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
+    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}">`
+      +`<div><div class="ahead" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}"><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
+      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div></div>${more}</div></div>`}).join("");
 }
 function toggleAlertItem(it){const id=it.dataset.id;
   if(openAlerts.has(id))openAlerts.delete(id);else openAlerts.add(id);
-  it.classList.toggle("open");it.setAttribute("aria-expanded",String(openAlerts.has(id)));alertSig="";renderAlerts()}
+  const had=it.contains(document.activeElement);it.classList.toggle("open");alertSig="";renderAlerts();
+  if(had){const h=[...$("alist").querySelectorAll(".aitem")].find(x=>x.dataset.id===id);if(h)h.querySelector(".ahead").focus({preventScroll:true})}}   // the list is drawn afresh: keep the keyboard's place
 // an alert on the map: its stations if it names any (an elevator alert finds its station), else its line(s)
 function showAlertOnMap(a){
   if(a.stns.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of a.stns){x0=Math.min(x0,r.xy[0]);y0=Math.min(y0,r.xy[1]);x1=Math.max(x1,r.xy[0]);y1=Math.max(y1,r.xy[1])}
@@ -2635,7 +2643,7 @@ const stnName=rec=>rec.label;
 // line badge text: white when it reaches WCAG AA (4.5:1) on the line colour, else whichever of white / near-black reads better
 function lumOf(hex){const h=hex.replace("#",""),v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);
   return .2126*v[0]+.7152*v[1]+.0722*v[2]}
-function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":"#0B1620"}
+function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":d>=4.5?"#0B1620":"#000000"}
 const bullet=k=>`<span class="bullet" style="--lc:${LINES[k].color};background:${LINES[k].color};color:${inkOn(LINES[k].color)}">${LINES[k].code}</span>`;
 function feedHealthy(){return everLoaded&&Date.now()-lastOkAt<3*POLL}
 const ARR=new Map();let arrBusy=false;                                  // station id -> {at, etas} or {at, err}
@@ -2969,21 +2977,20 @@ spop.addEventListener("pointerdown",e=>e.stopPropagation());
 for(const q of document.querySelectorAll(".pnl"))q.addEventListener("transitionend",e=>{if(e.target===q&&(e.propertyName==="scale"||e.propertyName==="translate"))labelsDirty=true});   // re-place labels once a panel settles
 
 /* ---- find a station: / or the magnifier. Matches the start of a name first, then anywhere in it ---- */
-const search=$("search"),sInput=$("sq"),sList=$("sres"),searchBtn=$("searchBtn");
+const search=$("search"),sInput=$("sq"),sList=$("sres"),sHint=$("shint"),searchBtn=$("searchBtn");
 const normQ=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 let sHits=[],sIdx=0,searchBack=null;
 function runSearch(){const q=normQ(sInput.value);sIdx=0;if(q)nearReset();
-  if(!q&&!nearOn){sHits=[NEAR];sList.innerHTML=`<li role="option" id="sr0" class="nearrow" data-i="0" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.4"/><path d="M10 1.8v2.8M10 15.4v2.8M1.8 10h2.8M15.4 10h2.8M10 10h.01"/></svg><span class="sn">Stations near me<small>Your location stays on this device</small></span></li>`
-    +`<li class="sh-hint">Or type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}</li>`;sInput.setAttribute("aria-activedescendant","sr0");return}
+  if(!q&&!nearOn){sHits=[NEAR];sList.innerHTML=`<li role="option" id="sr0" class="nearrow" data-i="0" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.4"/><path d="M10 1.8v2.8M10 15.4v2.8M1.8 10h2.8M15.4 10h2.8M10 10h.01"/></svg><span class="sn">Stations near me<small>Your location stays on this device</small></span></li>`;
+    sHint.innerHTML=`Or type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}`;sInput.setAttribute("aria-activedescendant","sr0");return}
   const sc=r=>{const a=normQ(r.label),f=normQ(r.full);return a.startsWith(q)?0:f.startsWith(q)?1:(" "+f).includes(" "+q)?2:f.includes(q)?3:9};
   const[near,nearBus]=nearOn?nearHits():[];
   sHits=near||STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
   const trains=sHits.length,found=!near&&glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...nearBus||found.slice(0,8).map(s=>stopRec(s.row)));
   const busNote=!glOn||bstops&&!bstopsErr?"":bstopsErr?`${bstops?"Some bus":"Bus"} stops didn&rsquo;t load. Close this and try again.`:"Getting bus stops…";
   sList.innerHTML=(sHits.length?sHits.map((r,i)=>(i===trains?`<li class="sh-kick kick2" role="presentation">Bus stops</li>`:"")+`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
-      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}${near?`<small>${fmtMi(milesTo(r.xy))} away</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(x=>rtBadge(x,r.pace)).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
-    :busNote?"":`<li class="sh-hint">No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`)
-    +(more>0?`<li class="sh-hint">${more} more bus stops match. Add the cross street.</li>`:"")+(busNote?`<li class="sh-hint">${busNote}</li>`:"");
+      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}${near?`<small>${fmtMi(milesTo(r.xy))} away</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(x=>rtBadge(x,r.pace)).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join(""):"");
+  sHint.innerHTML=(sHits.length||busNote?"":`No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.`)+(more>0?`${more} more bus stops match. Add the cross street.`:"")+(busNote?" "+busNote:"");
   if(sHits.length)sInput.setAttribute("aria-activedescendant","sr0");else sInput.removeAttribute("aria-activedescendant")}
 function markSearch(){[...sList.querySelectorAll("[role=option]")].forEach((li,i)=>li.setAttribute("aria-selected",String(i===sIdx)));
   sInput.setAttribute("aria-activedescendant","sr"+sIdx);const li=$("sr"+sIdx);if(li)li.scrollIntoView({block:"nearest"})}
@@ -3383,7 +3390,7 @@ function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
   if(chase)hideChaseCard();
   const next=!!tour.last;tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
   chase={phase:"in",t0:now,start:-1e9,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:!still&&canTilt()};
-  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,km,next,w1:v.w,
+  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,next,w1:v.w,
     ms:still?0:Math.min(FLY.MAX,Math.max(FLY.MIN,7000+2200*Math.log(1+km)))};
   // it faces where it's going, then turns in behind the train
   f.d1=km>FLY.TURN?angDiff(a,-Math.PI/2-Math.atan2(t.shown[1]-c[1],t.shown[0]-c[0])):0;f.mid=a+f.d1;
@@ -3401,7 +3408,7 @@ function flyFrame(now,dt){const f=chase.fly,t=chase.t,k=f.ms?Math.max(0,Math.min
   const flat=chase.goTilt?1:0;setTilt((f.tilt+(flat-f.tilt)*smooth(k/.5))*(1-.25*Math.sin(Math.PI*k)**2*Math.min(1,f.up)));
   if(k>=1){chase.fly=null;chase.phase="ride";chase.t0=now;showChaseCard(t);ciSay("start",t)}}
 function startTour(){if(tour)return;closeStationPop();closeCard();closeAlerts();closeSearch();if(focusKey)setFocus(null);
-  tour={bag:[],last:null};if(ciOn)for(const s of["bus","pace"])voManifest(s).then(m=>m&&actx&&voPack("core",s));
+  tour={bag:[],last:null};if(ciOn)for(const s of["fly","bus","pace"])voManifest(s).then(m=>m&&actx&&voPack("core",s));
   if(chase&&chase.phase==="rest")chase=null;if(!chase)ROT.a=0;tourNext(performance.now());
   if(tour)tourUI();else showHint("No trains or buses to visit yet. Try again in a moment.",null,{force:true,tag:"tour"})}
 function tourUI(){document.body.classList.toggle("touring",!!tour);xpBtn.setAttribute("aria-pressed",String(!!tour));xpBtn.title=(tour?"Stop exploring":"Explore: fly from train to bus")+" (E)";xpBtn.setAttribute("aria-label",xpBtn.title)}
@@ -3419,7 +3426,7 @@ tourUI();
 const ciTog=$("ciTog");
 const VO={man:null,manP:null,bufs:{},loading:{},srcs:[],timers:[],hideT:0,gen:0};
 // the L's clips live in voice/cta, Metra's (recorded for MetraBot, same voice) in voice/metra; each has its own manifest
-const VOS={cta:VO,metra:{man:null,manP:null,bufs:{},loading:{}},bus:{bufs:{},loading:{}},pace:{bufs:{},loading:{}}};   // buses (Explore only) come from tools/build_bus_voice.py
+const VOS={cta:VO,metra:{man:null,manP:null,bufs:{},loading:{}},bus:{bufs:{},loading:{}},pace:{bufs:{},loading:{}},fly:{bufs:{},loading:{}}};   // buses (Explore only) come from tools/build_bus_voice.py
 const voSys=t=>t.bus?t.pace?"pace":"bus":t.L.sys,voLine=t=>t.bus?t.rt:t.L.key;
 function setCheckins(on){ciOn=on;try{localStorage.setItem(CI_KEY,on?"1":"0")}catch(_){}
   ciTog.setAttribute("aria-checked",String(on));if(on){startAudio();applySound();ciPreload()}else ciStop()}
@@ -3476,21 +3483,28 @@ let places=null,placesAsk=null;
 const loadPlaces=()=>placesAsk||=fetch("places.json").then(r=>r.ok?r.json():Promise.reject()).then(l=>{places=l.map(([name,rings])=>({name,rings:rings.map(r=>{const p=[r.slice(0,2)];for(let i=2;i<r.length;i+=2)p.push([p[p.length-1][0]+r[i],p[p.length-1][1]+r[i+1]]);return p})}))}).catch(()=>{placesAsk=null});
 function placeAt(p){if(!places)return"";const[la,lo]=ungeo(...p),x=lo*1e4,y=la*1e4;
   const hit=places.find(q=>{let on=false;for(const r of q.rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on});return hit?hit.name:""}
-/* Taking off, it says where to, by how far it is: "Staying in Pilsen,", "Just over to ...", "Let's fly over to ..." or, on a
-   long one, "From Rogers Park, over to Naperville,". Outside every town it just says what it's flying to. */
-const HOP=6,HAUL=25;                                                       // kilometres
-function flyLine(k,what,to,from,km,M){const v=Math.random()<.5?0:1,pl=n=>["pl_"+vslug(n)[0],vslug(n)],has=n=>n&&(!M||M.lines[pl(n)[0]]?.[pl(n)[1]]);
-  if(!has(to)||M&&!M.core["for_"+k])return null;
-  const end=["core","for_"+k],tx=`for ${/^[AEIO]/.test(what)?"an":"a"} ${what}.`;
-  if(to===from)return{p:[["core","go_same"],pl(to),end],tx:`Staying in ${to}, ${tx}`};
-  if(km<HOP)return{p:[["core","go_near_"+v],pl(to),end],tx:`${v?"A short hop to":"Just over to"} ${to}, ${tx}`};
-  if(!(km>HAUL))return{p:[["core","go_mid_"+v],pl(to),end],tx:`${v?"Next, over to":"Let's fly over to"} ${to}, ${tx}`};
-  return!v&&has(from)?{p:[["core","go_from"],pl(from),["core","go_far_0"],pl(to),end],tx:`From ${from}, over to ${to}, ${tx}`}
-    :{p:[["core","go_far_1"],pl(to),end],tx:`A longer flight this time, to ${to}, ${tx}`}}
-function busLines(kind,b){const sys=kind==="fly"&&!b.pace?"bus":voSys(b),M=VOS[sys].man,L=[],lk=b.rt;
-  if(kind==="fly"){const v=Math.random()<.5?0:1,k=b.bus?sys:!v&&b.L.sys==="metra"?"metra":b.L.key,what=b.bus?busOf(b)+" bus":k==="metra"?"Metra train":b.L.name+" train";
-    const f=chase&&chase.fly,far=f&&f.next;                                 // the first flight starts from the whole map: no distance to speak of
-    L.push(flyLine(k,what,placeAt(b.shown),far?placeAt(f.c):"",far?f.km:null,M)||{p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
+// do two places touch? "right next door" has to be true (within about 300 m: a ring is in ten-thousandths of a degree, 11 m or so)
+function nextDoor(a,b){const at=n=>places&&places.find(p=>p.name===n),A=at(a),B=at(b);if(!A||!B)return false;
+  const close=(P,Q)=>P.rings.some(r=>r.some(([x,y])=>Q.rings.some(q=>q.some(([c,d],i)=>{const[e,f]=q[(i+1)%q.length],ux=(e-c)*.75,uy=f-d,px=(x-c)*.75,py=y-d,t=Math.max(0,Math.min(1,(px*ux+py*uy)/(ux*ux+uy*uy||1)));return Math.hypot(px-t*ux,py-t*uy)<27}))));
+  return close(A,B)||close(B,A)}
+/* Taking off, it says where to, by how far and which way it is: "Right next door, in Bartlett.", "Just a short hop over to ...",
+   "Heading north, up to ...", "Heading way up north to Wilmette." Each is one recording, not spliced. A way nobody often flies
+   there isn't recorded (far_ways in tools/build_bus_voice.py), and outside every town it says only what it's flying to. */
+const HOP=10,HAUL=22,LONG=50;                                              // kilometres
+const FLY_SAY={first:"Let's start in",same:"Sticking around",next_0:"Right next door, in",next_1:"Next one over,",near:"Just a short hop over to",
+  mid_n:"Heading north, up to",mid_s:"Heading south, down to",mid_w:"Heading west, out to",mid_e:"Swinging east, over to",
+  far_n:"Heading way up north to",far_s:"Heading way down south to",far_w:"Going all the way out west to",far_e:"Going all the way back east to"};
+// d: which way, in map units (y runs south); null on the first flight, which has no distance to speak of
+function flyLines(k,what,to,from,d,M){const v=()=>Math.random()<.5?0:1,s=vslug(to),clip=x=>!M||M.lines[s]?.[x],an=/^[AEIO]/.test(what)?"an ":"a ",km=d?Math.hypot(...d)/GP.k:0;
+  const ew=d&&(d[0]>0?"e":"w"),ns=d&&(d[1]>0?"s":"n"),far=km<HAUL?"mid_":"far_",[x,y]=d?d.map(Math.abs):[0,0];
+  const ways=!d?["first"]:to===from?["same"]:nextDoor(to,from)?["next_"+v()]:km<HOP?["near"]:x>y?[far+ew,...(y>x*.4?[far+ns]:[])]:[far+ns,...(x>y*.4?[far+ew]:[])];   // on a slant, either way will do
+  const w=to&&ways.find(clip),i=v(),L=[];
+  if(!w){const i=v();return[{p:[["core",`fly_${k}_${i}`]],tx:`Let's ${i?"check out this ":"fly over to "+an}${what}.`}]}
+  if(km>LONG&&to!==from){const i=v();L.push({p:[["core","long_"+i]],tx:["This is a long one.","This one's a bit of a trip."][i]})}
+  L.push({p:[[s,w]],tx:`${FLY_SAY[w]} ${to}.`},{p:[["core",`see_${k}_${i}`]],tx:`${i?"We'll hop on":"Let's catch"} ${an}${what}.`});return L}
+function busLines(kind,b){const sys=kind==="fly"?"fly":voSys(b),M=VOS[sys].man,L=[],lk=b.rt;
+  if(kind==="fly"){const k=b.bus?voSys(b):b.L.sys==="metra"&&Math.random()<.5?"metra":b.L.key,what=b.bus?busOf(b)+" bus":k==="metra"?"Metra train":b.L.name+" train",f=chase&&chase.fly,on=f&&f.next;
+    L.push(...flyLines(k,what,placeAt(b.shown),on?placeAt(f.c):"",on?[b.shown[0]-f.c[0],b.shown[1]-f.c[1]]:null,M))}
   if(kind==="start"){const v=Math.random()<.5?0:1;
     L.push({p:[["core","op_"+v],[lk,"rt"]],tx:`${v?"Let's ride along with":"Checking in on"} ${busOf(b)} route ${b.rt}.`});
     if(b.dest)L.push({p:[[lk,"to_"+vslug(b.dest)]],tx:`It's headed to ${b.dest}.`});
@@ -3503,7 +3517,7 @@ function ciStop(){VO.gen++;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs
   if(duckG&&actx){const t=actx.currentTime;duckG.gain.cancelScheduledValues(t);duckG.gain.setTargetAtTime(1,t,.4)}}
 async function ciSay(kind,t){
   const fly=kind==="fly";if(!ciOn||!t||t.bus&&kind==="end")return;          // off a bus and home: nothing to add
-  const sys=fly&&!t.pace?"bus":voSys(t),V=VOS[sys];
+  const sys=fly?"fly":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
   await Promise.all([voManifest(sys),fly&&loadPlaces()]);if(gen!==VO.gen)return;
   const nextOf=l=>l.tx.startsWith("Next ")&&l.tx.slice(0,l.tx.lastIndexOf(","));   // "Next up, Howard", without the minutes
@@ -3519,7 +3533,7 @@ async function ciSay(kind,t){
   const a0=actx.currentTime+.12;let at=a0;
   duckG.gain.cancelScheduledValues(a0);duckG.gain.setTargetAtTime(.4,actx.currentTime,.25);
   for(const l of lines){for(const[pk,k]of l.p){const ix=pk==="core"?V.man.core[k]:V.man.lines[pk][k],src=actx.createBufferSource();
-      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-(k.startsWith("go_")?.12:.03)}   // "over to" runs straight into the place's name
+      src.buffer=V.bufs[pk];src.connect(voG);src.start(at,ix[0],ix[1]);VO.srcs.push(src);at+=ix[1]-.03}
     at+=.32}
   duckG.gain.setTargetAtTime(1,at,.6)}
 // in a background tab (sound on, check-ins on) rides and check-ins carry on: the ride clock ticks once a second
@@ -4514,7 +4528,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLine,placeAt,loadPlaces,get me(){return me},geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLines,placeAt,loadPlaces,get me(){return me},geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

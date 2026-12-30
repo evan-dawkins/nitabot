@@ -9,7 +9,7 @@ const stnName=rec=>rec.label;
 // line badge text: white when it reaches WCAG AA (4.5:1) on the line colour, else whichever of white / near-black reads better
 function lumOf(hex){const h=hex.replace("#",""),v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);
   return .2126*v[0]+.7152*v[1]+.0722*v[2]}
-function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":"#0B1620"}
+function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":d>=4.5?"#0B1620":"#000000"}
 const bullet=k=>`<span class="bullet" style="--lc:${LINES[k].color};background:${LINES[k].color};color:${inkOn(LINES[k].color)}">${LINES[k].code}</span>`;
 function feedHealthy(){return everLoaded&&Date.now()-lastOkAt<3*POLL}
 const ARR=new Map();let arrBusy=false;                                  // station id -> {at, etas} or {at, err}

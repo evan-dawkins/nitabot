@@ -133,6 +133,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .key span{display:inline-flex;align-items:center;gap:6px}
 #intro .key svg{width:24px;height:15px;flex:none;overflow:visible}
 #intro .about{font-size:13px;line-height:1.45;color:var(--muted);padding-top:11px;border-top:1px solid var(--edge);margin-bottom:14px}
+#intro .about a{color:var(--ink);text-underline-offset:2px} #intro details.more p{font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 9px} #intro details.more p a{color:var(--ink)}
 #intro .foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #intro .go{height:38px;padding:0 20px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700;cursor:pointer}
 #intro .go:hover{opacity:.9}
@@ -227,7 +228,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #sres li .sn{flex:1 1 auto;min-width:6em}
 #sres li .sb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;flex:0 1 auto}
 #sres li[aria-selected="true"],#sres li[role=option]:hover{background:var(--hover)}
-#sres .sh-hint{color:var(--muted);cursor:default;font-size:13.5px}
+#shint{margin:6px 8px 4px} #shint:empty{display:none} #shint{color:var(--muted);cursor:default;font-size:13.5px}
 #card:focus,#spop:focus{outline:none}
 #card:focus-visible,#spop:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 ::selection{background:color-mix(in srgb,var(--live) 35%,transparent)}
@@ -304,7 +305,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 .awarn{margin:10px 12px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .sg.ahl .stn,.sg.ahl .pill{stroke:var(--warn)!important;stroke-width:3.2!important}
 .aitem{display:block;padding:10px 14px;border-bottom:1px solid var(--edge);cursor:pointer}
-.aitem:last-child{border-bottom:0}
+.aitem:last-child{border-bottom:0} .aitem .ahead:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
 .aitem:hover{background:var(--hover)}
 .aitem{transition:background-color var(--t-fast)}
 .aitem .tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;color:var(--muted);margin-bottom:3px}

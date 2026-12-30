@@ -1,16 +1,17 @@
 """Records the bus half of the check-in voice, for Explore (same free voice, sound and pack format as build_voice.py).
 
   voice/bus/, voice/pace/     one folder for each agency
-    core.mp3                  "Checking in on", "Next stop,", "in about N minutes.", the late line, and Explore's take-off
-                              lines ("Let's check out this Blue Line train."), for trains too
-    pl_x.mp3                  the neighborhoods and towns Explore flies to (places.json), by first letter
+    core.mp3                  "Checking in on", "Next stop,", "in about N minutes." and the late line
     <route>.mp3               "the 9 Ashland bus." and "It's headed to X." for every place the timetable sends that route
     manifest.json             where each piece starts and how long it is
+  voice/fly/                  Explore taking off, for trains too
+    core.mp3                  "Let's catch a Metra train."
+    <place>.mp3               "Heading way up north to Wilmette.": every way of getting to a neighborhood or town (places.json)
 Pieces are named after what the live feed calls the place (vslug), so a place with a new name is left out, never guessed.
 CTA's stops (busstops.json) are named by their cross street, as the bus itself does: st_xx.mp3, by the first two letters.
 Pace's aren't recorded (over 5,000 street names).
 
-Run:  python3 tools/build_bus_voice.py <folder with kokoro-v1.0.onnx + voices-v1.0.bin> [bus|pace] [say] [only=core,st_]
+Run:  python3 tools/build_bus_voice.py <folder with kokoro-v1.0.onnx + voices-v1.0.bin> [bus|pace|fly] [say] [only=core,st_]
       "say" prints every sentence instead of recording it; "only" records just the packs that start that way, keeping the rest.
 """
 import collections, csv, glob, io, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
@@ -25,6 +26,8 @@ FEED = {"bus": "https://www.transitchicago.com/downloads/sch_data/google_transit
 SPEED = 0.88                                   # these four match build_voice.py
 SOFTEN = ("lowpass=f=7000,equalizer=f=6500:t=q:w=1.5:g=-5,equalizer=f=250:t=q:w=1:g=2,"
           "acompressor=threshold=-22dB:ratio=2.5:attack=15:release=200,volume=-3dB")
+WAY = {"midn": "Heading north, up to", "mids": "Heading south, down to", "midw": "Heading west, out to", "mide": "Swinging east, over to",
+       "farn": "Heading way up north to", "fars": "Heading way down south to", "farw": "Going all the way out west to", "fare": "Going all the way back east to"}
 LEAD, TAIL, GAP = 0.06, 0.10, 0.25
 WORDS = {"St": "Street", "Ave": "Avenue", "Rd": "Road", "Dr": "Drive", "Pl": "Place", "Blvd": "Boulevard", "Ln": "Lane", "Ct": "Court", "Pkwy": "Parkway",
          "Hwy": "Highway", "Rte": "Route", "Rt": "Route", "Ctr": "Center", "Bldg": "Building", "TC": "Transit Center", "Hgts": "Heights", "Apts": "Apartments",
@@ -73,20 +76,42 @@ def feed(sys_, *names):
     return [csv.DictReader(io.TextIOWrapper(z.open(n), "utf-8-sig")) for n in names]
 
 
+def far_ways():
+    """{place: the (mid or far, n/s/e/w) flights that often end there}: Wilmette is hardly ever reached by flying south"""
+    mid, n = {}, collections.defaultdict(collections.Counter)
+    for name, rings in json.load(open(os.path.join(ROOT, "places.json"))):
+        r = max(rings, key=len); xy = np.cumsum(np.array(r).reshape(-1, 2), axis=0) / 1e4
+        mid.setdefault(name, (xy.min(0) + xy.max(0)) / 2)
+    for a, p in mid.items():
+        for b, q in mid.items():
+            dx, dy = (q - p) * (82.9, 111.2)                                 # km
+            if np.hypot(dx, dy) >= 10:                                       # as HOP and HAUL in checkins.js
+                n[b][("far" if np.hypot(dx, dy) >= 22 else "mid", ("n" if dy > 0 else "s") if abs(dy) >= abs(dx) else ("e" if dx > 0 else "w"))] += 1
+    return {b: [k for k, v in sorted(c.items()) if v > .15 * sum(u for q, u in c.items() if q[0] == k[0])] for b, c in n.items()}
+
+
+def fly_packs():
+    """Explore's take-off lines: whole sentences, one file per place, so they never sound spliced. Then what it's off to see."""
+    lines = json.load(open(os.path.join(ROOT, "data", "network.json")))["lines"]
+    go = {"bus": "CTA bus", "pace": "Pace bus", "metra": "Metra train", **{k: f"{L['name']} train" for k, L in lines.items()}}
+    a = lambda t: f"{'an' if t[0] in 'AEIO' else 'a'} {t}"
+    out = {"core": [("long_0", "This is a long one."), ("long_1", "This one's a bit of a trip.")] + [x for k, t in go.items() for x in (
+        (f"see_{k}_0", f"Let's catch {a(t)}."), (f"see_{k}_1", f"We'll hop on {a(t)}."), (f"fly_{k}_0", f"Let's fly over to {a(t)}."), (f"fly_{k}_1", f"Let's check out this {t}."))]}
+    for name, ways in far_ways().items():
+        p = say(name)
+        out[vslug(name)] = [("first", f"Let's start in {p}."), ("same", f"Sticking around {p}."), ("next_0", f"Right next door, in {p}."), ("next_1", f"Next one over, {p}."), ("near", f"Just a short hop over to {p}."),
+                            *((f"{far}_{d}", WAY[far + d] + f" {p}.") for far, d in ways)]
+    return out
+
+
 def packs(sys_):
     """{pack: [(key, text)]}"""
+    if sys_ == "fly":
+        return fly_packs()
     agency = "CTA says it's running late." if sys_ == "bus" else "It's running late, by Pace's times."
     out = {"core": [("op_0", "Checking in on"), ("op_1", "Let's ride along with"), ("s_dly", agency), ("ns", "Next stop,"),
                     ("t_now", "coming up now."), ("t_1", "in about a minute."), *((f"t_{n}", f"in about {num2words(n)} minutes.") for n in range(2, 31))]}
-    # Explore's take-off, by how far it is: "Just over to" + "Lincoln Park," + "for a CTA bus.", or "From" X, "over to" Y,
-    out["core"] += [("go_same", "Staying in"), ("go_near_0", "Just over to"), ("go_near_1", "A short hop to"), ("go_mid_0", "Let's fly over to"), ("go_mid_1", "Next, over to"),
-                    ("go_from", "From"), ("go_far_0", "over to"), ("go_far_1", "A longer flight this time, to")]
-    for n in sorted({p[0] for p in json.load(open(os.path.join(ROOT, "places.json")))}):
-        out.setdefault("pl_" + vslug(n)[0], []).append((vslug(n), say(n) + ","))
-    go = {"bus": "CTA bus"} if sys_ == "bus" else {"pace": "Pace bus"}
-    if sys_ == "bus":                          # Explore takes off for trains too
-        lines = json.load(open(os.path.join(ROOT, "data", "network.json")))["lines"]
-        go |= {"metra": "Metra train", **{k: f"{L['name']} train" for k, L in lines.items()}}
+    if sys_ == "bus":
         for c in sorted({cross(s[1]) for s in json.load(open(os.path.join(ROOT, "busstops.json")))}):
             out.setdefault("st_" + vslug(c)[:2], []).append((vslug(c), say(re.sub(r"^(\d+)([NSEW]) ", r"\1 \2 ", c)) + ","))
         routes, trips, times = feed(sys_, "routes.txt", "trips.txt", "stop_times.txt")
@@ -99,7 +124,6 @@ def packs(sys_):
     else:                                      # the page takes a Pace bus's end stop from these same files
         names = {r["route_short_name"] or r["route_id"]: r["route_long_name"].strip() for r in feed(sys_, "routes.txt")[0]}
         to = {os.path.basename(f)[:-5]: {p["to"] for p in json.load(open(f))["paths"]} for f in glob.glob(os.path.join(ROOT, "pace", "*.json"))}
-    out["core"] += [x for k, t in go.items() for x in ((f"fly_{k}_0", f"Let's fly over to {'an' if t[0] in 'AEIO' else 'a'} {t}."), (f"fly_{k}_1", f"Let's check out this {t}."), (f"for_{k}", f"for {'an' if t[0] in 'AEIO' else 'a'} {t}."))]
     for rt, places in sorted(to.items()):
         name = names.get(rt, "")
         if sys_ == "pace":
@@ -121,9 +145,9 @@ def start(model):
     VOICE = k.get_voice_style("af_heart") * 0.7 + k.get_voice_style("af_nicole") * 0.3
 
 
-def render(text):                              # as build_voice.py: trimmed, every piece at the same loudness
+def render(text, speed=SPEED):                              # as build_voice.py: trimmed, every piece at the same loudness
     fix = needs_fix(text)
-    a, sr = k.create(phonemes(k, text) if fix else text, voice=VOICE, speed=SPEED, lang="en-us", is_phonemes=fix)
+    a, sr = k.create(phonemes(k, text) if fix else text, voice=VOICE, speed=speed, lang="en-us", is_phonemes=fix)
     nz = np.where(np.abs(a) > 0.008)[0]
     a = a[max(0, nz[0] - int(sr * .02)):nz[-1] + int(sr * .06)] if len(nz) else a
     return np.clip(a * min(4.0, 0.075 / (np.sqrt(np.mean(a ** 2)) or 1)), -.98, .98), sr
@@ -134,21 +158,21 @@ def pack(job):
     sys_, name, items = job
     parts, idx, t = [], {}, 0.0
     for key, text in items:
-        a, sr = render(text)
+        a, sr = render(text, 1.0 if sys_ == "fly" else SPEED)                  # a little brisker: it is on its way somewhere
         n = LEAD + len(a) / sr + TAIL
         idx[key] = [round(t, 3), round(n, 3)]
         parts += [np.zeros(int(sr * LEAD)), a, np.zeros(int(sr * (TAIL + GAP)))]
         t += n + GAP
     wav = os.path.join(tempfile.gettempdir(), f"busvoice-{sys_}-{name}.wav")
     sf.write(wav, np.concatenate(parts), sr)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", SOFTEN, "-ac", "1", "-ar", "24000", "-b:a", "48k",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", SOFTEN, "-ac", "1", "-ar", "24000", "-b:a", "32k" if sys_ == "fly" else "48k",
                     os.path.join(ROOT, "voice", sys_, f"{name}.mp3")], check=True)
     os.remove(wav)
     return name, idx
 
 
 if __name__ == "__main__":
-    model, only = sys.argv[1], [a for a in sys.argv[2:] if a in FEED] or list(FEED)
+    model, only = sys.argv[1], [a for a in sys.argv[2:] if a in (*FEED, "fly")] or [*FEED, "fly"]
     some = tuple(x for a in sys.argv if a.startswith("only=") for x in a[5:].split(","))
     for sys_ in only:
         P = {k: v for k, v in packs(sys_).items() if not some or k.startswith(some)}
