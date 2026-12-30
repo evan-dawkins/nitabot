@@ -23,6 +23,12 @@ pip install playwright && python3 -m playwright install chromium
 python3 tests/test_page.py
 ```
 
+Everything at once, several suites at a time (about 5 minutes):
+
+```
+python3 tests/run_all.py
+```
+
 For the long-running checks (background tabs, request budget, memory, keyboard, phone; about 3 minutes):
 
 ```
@@ -37,6 +43,7 @@ python3 tests/test_health_alerts.py  # Metra feed health (subtle mark, banner, r
 python3 tests/test_redesign.py       # drag never selects, crisp pings, transfers, state lines, welcome guide, favicon
 python3 tests/test_map_layers.py     # lake glints, satellite sharpness and reloading
 python3 tests/test_phone.py          # the phone's opening screen: saved stations, Find my station, fewer names, line buttons tucked away
+python3 tests/test_explore.py        # Explore: flights without jumps, who it picks, Exit and Esc, and that every line it can say is recorded
 python3 tests/test_newmap.py         # the map: lines up with the markers, 3D trains, backgrounds, rides, and what happens without a graphics card
 ```
 
@@ -110,6 +117,8 @@ One NITABot tab, visible all day: about 6,500 requests a day to the shared Worke
 ## Buses
 
 `src/layers/buses.js` shows every CTA and Pace bus on the new map. The simple map and Desk Glance have none.
+
+`src/core/explore.js` is Explore: it picks the next train or bus (Metra, 'L', CTA bus and Pace bus get equal turns, shuffled) and flies the camera there; the ride itself is `src/core/chase.js`. Buses have their own voice clips in `voice/bus` and `voice/pace`, recorded by `tools/build_bus_voice.py` from each agency's timetable. A CTA bus's next stop is named by its cross street, from `busstops.json`; a Pace bus gives only the minutes. Run it again when routes, end points or stops change; until then a place with no clip is left out of what the voice says.
 
 - **Data.** Buses come from CTA's Bus Tracker API through their own Cloudflare Worker, `nitabot-bus`. Its code is `workers/nitabot-bus.js`, pasted into Cloudflare by hand. The API key is the Worker's secret `CTA_BUS_KEY` and is never in this repo or the page. The trains' Worker isn't involved.
 - **Pace.** Pace's live feed is GTFS-realtime at `tmweb.pacebus.com`, with no key. It isn't documented by Pace, and Pace's site says live data isn't for download, so it could stop without notice. Pages can't read it directly, so the Worker does. Without a changing `?t=` its server hands out a copy from hours ago. `/all` answers for both agencies, and either can be null; `/next?trip=` gives a Pace bus's next stops, and `/next?pstop=` a stop's next buses (found by a fast search through the whole arrivals file, about 2 ms at four times a Sunday's size). The feed has only trip numbers and stop ids: `pace/<route>.json` (`tools/build_pace.py`, weekly) has the paths, stop names and end stops, and is downloaded when you look at one of that route's buses. A trip newer than those files shows its route number only. `pacestops.json` (about 210 KB compressed) is the stop list, in the same shape as `busstops.json` and downloaded with it.

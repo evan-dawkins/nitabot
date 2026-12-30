@@ -14,6 +14,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 
 - **Find your train.** Tap one to see where it's headed and its next stops.
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
+- **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you where it's flying, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
 - **Add the buses.** The bus button shows every CTA bus, and Pace's suburban buses in blue: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find a bus stop.** CTA's or Pace's. Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
 - **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.

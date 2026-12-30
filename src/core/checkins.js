@@ -1,15 +1,16 @@
 
 /* =====================================================================
    TRAIN CHECK-INS
-   During train of the moment (never a train you picked yourself), a soft voice checks in on the train,
+   During train of the moment and Explore (never a train you picked yourself), a soft voice checks in on the train,
    like a weather stream's camera check-ins: which train, how it's running, what's next. Every phrase was
    recorded ahead of time (tools/build_voice.py, a free open-source voice) and is stitched together here,
-   so nothing is generated live. Voice only, no caption. Toggle: sound menu → Train check-ins.
+   so nothing is generated live. Voice only, no caption. Toggle: View menu → Voice check-ins.
    ===================================================================== */
 const ciTog=$("ciTog");
 const VO={man:null,manP:null,bufs:{},loading:{},srcs:[],timers:[],hideT:0,gen:0};
 // the L's clips live in voice/cta, Metra's (recorded for MetraBot, same voice) in voice/metra; each has its own manifest
-const VOS={cta:VO,metra:{man:null,manP:null,bufs:{},loading:{}}};
+const VOS={cta:VO,metra:{man:null,manP:null,bufs:{},loading:{}},bus:{bufs:{},loading:{}},pace:{bufs:{},loading:{}}};   // buses (Explore only) come from tools/build_bus_voice.py
+const voSys=t=>t.bus?t.pace?"pace":"bus":t.L.sys,voLine=t=>t.bus?t.rt:t.L.key;
 function setCheckins(on){ciOn=on;try{localStorage.setItem(CI_KEY,on?"1":"0")}catch(_){}
   ciTog.setAttribute("aria-checked",String(on));if(on){startAudio();applySound();ciPreload()}else ciStop()}
 ciTog.setAttribute("aria-checked",String(ciOn));
@@ -22,9 +23,9 @@ function voPack(name,sys="cta"){const V=VOS[sys];if(V.bufs[name])return Promise.
     .catch(()=>{delete V.loading[name];return null})}
 function ciPreload(){if(ciOn&&actx)for(const sys of["cta","metra"])voManifest(sys).then(m=>{if(m)voPack("core",sys)})}
 // decoded clips are big (all 20 packs: hundreds of MB), so only the shared ones and this train's line are kept
-function ciPrep(t){const sys=t.L.sys;
-  for(const s in VOS)for(const k of Object.keys(VOS[s].loading))if(k!=="core"&&!(s===sys&&k===t.L.key)){delete VOS[s].loading[k];delete VOS[s].bufs[k]}
-  if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(t.L.key,sys)}})}
+function ciPrep(t){const sys=voSys(t),line=voLine(t);
+  for(const s in VOS)for(const k of Object.keys(VOS[s].loading))if(k!=="core"&&!(s===sys&&k===line)){delete VOS[s].loading[k];delete VOS[s].bufs[k]}
+  if(ciOn&&actx)voManifest(sys).then(m=>{if(m){voPack("core",sys);voPack(line,sys)}})}
 const ciPick=a=>a[Math.floor(Math.random()*a.length)];
 // what the check-in can honestly say about this train, from the same data as its card
 // the voice clips are named after the words they say: "Howard" -> howard, "95th/Dan Ryan" -> 95th_dan_ryan
@@ -57,14 +58,28 @@ function ciLines(kind,f){
     L.push({p:[["core","end_"+v]],tx:["That's the check-in. Back out to the full map.","That's all for this one. Back to the whole system.","Okay, that wraps it up. Back out to the map."][v]})}
   // a sentence whose clip wasn't recorded (a destination CTA names some new way) is left out, not the whole check-in
   return M?L.filter(l=>l.p.every(([pk,k])=>pk==="core"?M.core&&M.core[k]:M.lines&&M.lines[pk]&&M.lines[pk][k])):L}
+// a bus: its route, where it's headed, if it's late and its next stop, by the cross street as the bus itself says it (for
+// Pace, just the minutes). "fly" is Explore taking off for its next train or bus
+const crossOf=n=>n.split(" & ").pop().replace(/\s*\([^)]*\)?/g,"").trim();
+function busLines(kind,b){const sys=kind==="fly"&&!b.pace?"bus":voSys(b),M=VOS[sys].man,L=[],lk=b.rt;
+  if(kind==="fly"){const v=Math.random()<.5?0:1,k=b.bus?sys:!v&&b.L.sys==="metra"?"metra":b.L.key,what=b.bus?busOf(b)+" bus":k==="metra"?"Metra train":b.L.name+" train";
+    L.push({p:[["core",`fly_${k}_${v}`]],tx:`Let's ${v?"check out this":"fly over to "+(/^[AEIO]/.test(what)?"an":"a")} ${what}.`})}
+  if(kind==="start"){const v=Math.random()<.5?0:1;
+    L.push({p:[["core","op_"+v],[lk,"rt"]],tx:`${v?"Let's ride along with":"Checking in on"} ${busOf(b)} route ${b.rt}.`});
+    if(b.dest)L.push({p:[[lk,"to_"+vslug(b.dest)]],tx:`It's headed to ${b.dest}.`});
+    if(b.late)L.push({p:[["core","s_dly"]],tx:b.pace?"It's running late, by Pace's times.":"CTA says it's running late."})}
+  if(kind!=="fly"){const s=(stopsLeft(b).stops||[]).find(s=>busDue(s.t)),m=s&&Math.max(0,Math.round((s.t+busSkew-Date.now())/60000));
+    if(s){const c=vslug(crossOf(s.name)),pk="st_"+c.slice(0,2),named=!M||M.lines[pk]&&M.lines[pk][c];
+      L.push({p:[["core","ns"],...(named?[[pk,c]]:[]),["core",m?"t_"+m:"t_now"]],tx:`Next stop, ${named?crossOf(s.name)+", ":""}${m?`in about ${m===1?"a minute":m+" minutes"}`:"coming up now"}.`})}}
+  return M?L.filter(l=>l.p.every(([pk,k])=>pk==="core"?M.core&&M.core[k]:M.lines&&M.lines[pk]&&M.lines[pk][k])):L}
 function ciStop(){VO.gen++;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
   if(duckG&&actx){const t=actx.currentTime;duckG.gain.cancelScheduledValues(t);duckG.gain.setTargetAtTime(1,t,.4)}}
 async function ciSay(kind,t){
-  if(!ciOn||!t)return;
-  const sys=t.L.sys,V=VOS[sys];
+  const fly=kind==="fly";if(!ciOn||!t||t.bus&&kind==="end")return;          // off a bus and home: nothing to add
+  const sys=fly&&!t.pace?"bus":voSys(t),V=VOS[sys];
   const gen=++VO.gen;for(const x of VO.srcs)try{x.stop()}catch(_){}VO.srcs=[];for(const x of VO.timers)clearTimeout(x);VO.timers=[];
   await voManifest(sys);if(gen!==VO.gen)return;
-  const lines=sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t));if(!lines.length)return;
+  const lines=fly||t.bus?busLines(kind,t):sys==="metra"?mciLines(kind,mciFacts(t)):ciLines(kind,ciFacts(t));if(!lines.length)return;
   // can we speak it? every piece must be recorded and loaded, and audio must be allowed (after a first click)
   let voice=!!(V.man&&actx&&actx.state==="running");
   if(voice){const packs=[...new Set(lines.flatMap(l=>l.p.map(q=>q[0])))];
@@ -81,6 +96,6 @@ async function ciSay(kind,t){
 // without drawing, so you can listen while you work in another tab
 function bgVoice(){return ciOn&&!!actx&&actx.state==="running"}
 setInterval(()=>{if(!document.hidden||!bgVoice())return;const now=performance.now(),t=chase&&chase.t;
-  if(t&&!t.gone&&t.L){const p=poseAt(t.L.routes[t.ri],curS(t,now));t.shown=[p.x,p.y]}
+  if(t&&!t.gone&&t.L&&!t.bus&&!t.ats){const p=poseAt(t.L.routes[t.ri],curS(t,now));t.shown=[p.x,p.y]}
   chaseFrame(now,1)},1000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&!bgVoice())ciStop()});

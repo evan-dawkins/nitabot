@@ -163,9 +163,9 @@ def main():
 
         # rush hour: 1,500 buses, on a computer and with a phone's card
         random.seed(4); T.BUS["list"] = [bus(1)] + [bus(i, random.uniform(41.7, 42.05), random.uniform(-87.8, -87.6), str(random.randint(1, 206)), pid=random.randint(2, 300), hdg=random.randint(0, 359)) for i in range(2, 1501)]
-        pg, errs = N.open_at(br, port); E = pg.evaluate; cdp = pg.context.new_cdp_session(pg); cdp.send("Performance.enable")
+        pg, errs = N.open_at(br, port); E = pg.evaluate; cdp = pg.context.new_cdp_session(pg); cdp.send("Performance.enable", {"timeDomain": "threadTicks"})
 
-        def script_ms():                                                       # the page's own work per second, over 3 s
+        def script_ms():                                                       # the page's own processor time a frame, over 3 s: other tests running alongside don't count
             v = lambda: {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
             a = v(); f = E("new Promise(ok=>{let n=0,t=performance.now();const q=()=>{n++;performance.now()-t<3000?requestAnimationFrame(q):ok(n)};q()})"); b = v()
             return (b["ScriptDuration"] - a["ScriptDuration"]) * 1000 / f
@@ -183,7 +183,7 @@ def main():
         pg.tap("#spop .sl"); pg.wait_for_timeout(300); check("phone: the strip opens to every stop left", pg.locator("#spop .arr").count() == 8 and not errs, "; ".join(errs[:2])); pg.context.close()
         for w in (320, 390):
             pg, errs = N.open_at(br, port, viewport={"width": w, "height": 700}, is_mobile=True, has_touch=True)
-            q = pg.evaluate("[...document.querySelectorAll('.tools button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect().right)"); check(f"the title bar still fits at {w} px", len(q) == 5 and max(q) <= w and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), str(q)); pg.context.close()
+            q = pg.evaluate("[...document.querySelectorAll('.tools button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect().right)"); check(f"the title bar still fits at {w} px", len(q) == 6 and max(q) <= w and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), str(q)); pg.context.close()
 
         # the choice is kept; the simple map and Desk Glance have no buses
         pg, errs = N.open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_function("__cta.buses.length===1"); check("the choice is remembered", pg.get_attribute("#busBtn", "aria-pressed") == "true"); pg.context.close()
