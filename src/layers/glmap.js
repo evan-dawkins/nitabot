@@ -58,9 +58,12 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const band=()=>flat({uniforms:{m:uM,gap:uGap,w:{value:0},c:{value:new THREE.Color},o:{value:1}},
     vertexShader:"attribute vec2 n,v;uniform mat4 m;uniform float gap,w;void main(){gl_Position=m*vec4(position.xy+v*gap+n*w,0.,1.);}",
     fragmentShader:"uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c,o);}"});
+  const halo=()=>{const m=band();m.vertexShader=m.vertexShader.replace("uniform","varying float e;uniform").replace("void main(){","void main(){e=float(1-2*(gl_VertexID&1));");   // night mode's glow: brightest along the line, gone at its edge. The brighter of the two wins, so it never doubles up where a curve folds it over itself
+    m.fragmentShader="varying float e;uniform vec3 c;uniform float o;void main(){float f=1.-abs(e);gl_FragColor=vec4(c*o*f*f,1.);}";
+    m.blending=THREE.CustomBlending;m.blendEquation=THREE.MaxEquation;m.blendSrc=m.blendDst=THREE.OneFactor;return m};
   const scene=new THREE.Scene(),add=(geo,mat,order,Kind=THREE.Mesh)=>{geo.boundingSphere=new THREE.Sphere;const m=new Kind(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
   const tracks=ORDER.map((key,i)=>{const L=LINES[key],g=ribbon(L.routes.map(r=>({pts:r.anc,slot:r.slot}))),metra=L.sys==="metra",at=metra?100+i:10+i;
-    return{key,metra,at,k:1,edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
+    return{key,metra,at,k:1,g:0,glow:add(g,halo(),1),edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
   const airport=ATS?["edge","line"].map((q,i)=>add(ribbon(ATS.tracks.map(pts=>({pts}))),band(),200+i)):[];
 
   /* ---- trails: where each marker has really been drawn, never ahead of it (drawTrail picks the stretch) ---- */
@@ -130,9 +133,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function place(main){                                                         // sizes, fades and the camera, just before drawing
     uM.value.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX,OY,0)).multiply(new THREE.Matrix4().makeScale(U,U,U));
     const upp=vb.w/cw(),tw=twPx(),e=ctaK<0?0:ctaK*ctaK*(3-2*ctaK);uGap.value=bundleGap(upp);
-    for(const t of tracks){const want=focusKey&&focusKey!==t.key?.07:1;t.k=reduceMotion()||Math.abs(want-t.k)<.01?want:t.k+(want-t.k)*.12;
+    for(const t of tracks){const ease=(k,want)=>reduceMotion()||Math.abs(want-k)<.01?want:k+(want-k)*.12;t.k=ease(t.k,lineDim(t.key));t.g=ease(t.g,lineGlow(t.key));
       const o=t.k*(t.metra?1:1-e*(1-CTA_GHOST)),y=t.key==="y"&&theme==="light",set=(m,w)=>{m.visible=o>.004;m.material.uniforms.w.value=w*upp/2;m.material.uniforms.o.value=o};
-      set(t.edge,tw+(y?2.2:1.6));set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
+      set(t.edge,tw+(y?2.2:1.6));set(t.glow,tw*7+8);t.glow.material.uniforms.o.value=o*t.g*.55;t.glow.visible=o*t.g>.01;set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
       const up=focusKey===t.key?90:0;t.line.renderOrder=t.at+up;if(t.stripe)t.stripe.renderOrder=t.at+up+.5}
     airport.forEach((m,i)=>{m.visible=atsAlpha>.01;m.material.uniforms.w.value=(i?2.2:5)*upp/2;m.material.uniforms.o.value=atsAlpha});
     const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),MM,fade:1-e});
@@ -143,9 +146,10 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
      buildings and no town names (NITABot's own and the stations' are enough); street names stay upright and readable ---- */
   let streets=[],asking=false;const plain=on=>document.body.classList.toggle("nostreets",on);
   const NIGHT={background:"--bg",water:"--lake",waterway:"--lake",transportation:"#3A5062",building:"#223747",park:"#1D3A37",landcover:"#1B3336",landuse:"#1B2C38",boundary:"#4B6578",aeroway:"#2A4052"};
+  const LATE={...NIGHT,transportation:"#1D2D39",building:"#101D27",park:"#0E201F",landcover:"#0D1C1E",landuse:"#0D1921",boundary:"#2B3E4B",aeroway:"#172732"};   // night mode: streets step back
   function streetPaint(l,light){const p={...l.paint},hue=c=>c&&c.startsWith("--")?css(c):c,layer=l.type==="background"?"background":l["source-layer"];   // by day the style's own colours with NITABot's water, at night NITABot's own
-    if(l.type==="symbol"){if(!/shield/.test(l.id)){p["text-color"]=light?"#4A5866":"#B9C6D2";p["text-halo-color"]=light?"#FFFFFF":css("--bg");p["text-halo-width"]=1.4}return p}
-    const c=light?(/^water/.test(layer||"")?css("--lake"):null):hue(NIGHT[layer]);
+    if(l.type==="symbol"){if(!/shield/.test(l.id)){p["text-color"]=light?"#4A5866":nightOn?"#7F909E":"#B9C6D2";p["text-halo-color"]=light?"#FFFFFF":css("--bg");p["text-halo-width"]=1.4}return p}
+    const c=light?(/^water/.test(layer||"")?css("--lake"):null):hue((nightOn?LATE:NIGHT)[layer]);
     if(c)for(const k of["background-color","fill-color","fill-outline-color","line-color"])if(k in p||k===l.type+"-color")p[k]=/casing/.test(l.id)&&!light?css("--bg"):c;
     return p}
   async function getStreets(){if(streets.length||asking)return;asking=true;
@@ -170,7 +174,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     for(const l of["towns","townedge","city","grid"])show(l,mapBg==="street"&&!street&&document.body.classList.contains("nostreets"));show("sat",sat);for(const l of["lake","shore","states"])show(l,!street);
     for(const l of streets){show(l.id,street);if(street){const p=streetPaint(l,theme==="light");for(const k in p)P(l.id,k,p[k])}}
     const land=rgb(css("--city"));
-    for(const t of tracks){t.edge.material.uniforms.c.value=t.key==="y"&&theme==="light"?rgb("#9C8A00"):land;t.line.material.uniforms.c.value=rgb(LINES[t.key].color);if(t.stripe)t.stripe.material.uniforms.c.value=land}
+    for(const t of tracks){t.edge.material.uniforms.c.value=t.key==="y"&&theme==="light"?rgb("#9C8A00"):land;t.line.material.uniforms.c.value=t.glow.material.uniforms.c.value=rgb(LINES[t.key].color);if(t.stripe)t.stripe.material.uniforms.c.value=land}
     airport.forEach((m,i)=>m.material.uniforms.c.value=i?rgb(ATS_RED):land);drawn=""}
 
   const ready=new Promise(ok=>map.once("load",ok));await ready;
@@ -181,12 +185,12 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;
     const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,PITCH,cw(),ch(),focusKey,ctaK,atsAlpha].join();
-    if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==(focusKey&&focusKey!==t.key?.07:1))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
+    if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==lineDim(t.key)||t.g!==lineGlow(t.key))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
     if(key!==drawn)keepUp(now);
     if(key!==drawn)map.jumpTo({center:ll(ground()),zoom:mapZoom(),bearing:-ROT.a*180/Math.PI,pitch:PITCH*180/Math.PI});
     drawn=key;drawnAt=now;map.redraw()};
   map.getCanvas().addEventListener("webglcontextlost",()=>oldMap("the graphics card stopped"),{once:true});
-  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-night"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
   window.__gl={map,busGL,get people(){return crowd.n},get doors(){return crowd.doors},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};

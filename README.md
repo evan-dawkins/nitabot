@@ -18,6 +18,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 - **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find what's near you.** Open search and tap **Stations near me** for the closest stations and bus stops, with how far each one is in a straight line. Your browser asks first, and your location stays on your device.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
+- **Watch the night.** When most routes have stopped, by CTA's own timetable, the map goes dark: the lines still running glow, the rest fade, and the buses that are out show up. `N` turns it on or off whenever you like.
 - **Check a station.** Tap it for its next trains. Metra's downtown terminals show a full departure board, and ☆ saves up to 5 stations. On a phone, your saved stations sit along the bottom with their next trains each way.
 - **See what's wrong.** CTA and Metra alerts are sorted into delays, disruptions, elevators and planned work.
 - **Focus on one line** with the bar at the bottom.

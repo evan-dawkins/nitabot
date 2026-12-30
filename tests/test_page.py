@@ -150,6 +150,11 @@ def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def do_GET(self):                                                   # no nights here, so the tests see the same page at any hour (test_night.py brings its own)
+            if self.path.split("?")[0] == "/night.json":
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b"[]"); return
+            super().do_GET()
     h = functools.partial(Quiet, directory=ROOT)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
     threading.Thread(target=srv.serve_forever, daemon=True).start()

@@ -131,3 +131,7 @@ The voice names the neighborhood or town Explore is flying to (`placeAt` and `fl
 - **Stops.** `src/systems/cta/busstops.js`. `busstops.json` (about 160 KB compressed) lists every stop with its direction and routes. `tools/build_busstops.py` makes it from CTA's timetable, weekly, with the stations. The page downloads it only when you search or pick a stop. An open stop asks for its next buses every 30 seconds, a saved stop on a visible board every 60 (5 saved stops on a board left open all day: about 7,200 requests to the bus Worker). Saved stops are kept under `nitabot.busstops`, apart from the stations, because Desk Glance rewrites the stations' list.
 - **Drawing.** Three.js draws them all in a few calls, so 1,500 buses add about 2 ms of script a frame in the test browser. Close in, a bus follows its route's own path (`/pattern`), asked for once per route path.
 - **Tests.** `python3 tests/test_buses.py` for the page and `node tests/test_bus_worker.mjs` for the Worker, both against a pretend CTA.
+
+## Night mode
+
+`src/core/night.js`. The night begins when fewer than half of the day's CTA routes have anything on the road and ends when half are back (`night.json`, built weekly by `tools/build_night.py` from CTA's timetable, 60 days ahead). A line fades only once it has had no train on the live map for three minutes while its agency's feed is answering, so a late last train keeps its line lit and a silent feed puts nothing to sleep.

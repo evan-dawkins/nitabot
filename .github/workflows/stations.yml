@@ -1,5 +1,5 @@
 # Downloads CTA's official timetable, saves data/stations.json, and rebuilds the map (data/network.json, baked into index.html).
-# Also refreshes busstops.json, the list of bus stops.
+# Also refreshes busstops.json, the list of bus stops, and night.json, when night mode comes on.
 # Runs once a week, and on demand: Actions tab -> "Refresh CTA stations" -> Run workflow.
 name: Refresh CTA stations
 on:
@@ -7,7 +7,7 @@ on:
     - cron: "41 9 * * 1"        # Mondays, about 4:41 AM Chicago time in summer
   workflow_dispatch:
   push:
-    paths: ["tools/build_stations.py", "tools/build_layout.py", "tools/build_busstops.py", ".github/workflows/stations.yml"]
+    paths: ["tools/build_stations.py", "tools/build_layout.py", "tools/build_busstops.py", "tools/build_night.py", ".github/workflows/stations.yml"]
 permissions:
   contents: write
 jobs:
@@ -22,9 +22,11 @@ jobs:
       - run: python tools/build_layout.py         # stops here (nothing saved) if anything doesn't add up
       - run: python tools/build_busstops.py       # every bus stop; if it fails, the old list and the new stations both stand
         continue-on-error: true
+      - run: python tools/build_night.py          # when each night begins and ends; if it fails, the old list stands
+        continue-on-error: true
       - name: Save it if the stations changed
         run: |
-          git add busstops.json data/stations.json data/network.json index.html classic.html
+          git add night.json busstops.json data/stations.json data/network.json index.html classic.html
           if git diff --cached --quiet; then echo "Stations unchanged."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
