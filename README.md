@@ -14,7 +14,7 @@ I built it to leave running on a second screen, like a fish tank, and to be hand
 
 - **Find your train.** Tap one to see where it's headed and its next stops.
 - **Ride along.** Hit **Follow** on a train, or leave the map alone for a couple of minutes and it picks one for you. A voice checks in now and then.
-- **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you which neighborhood or town it's flying to, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
+- **Explore.** Press the compass button (or `E`) and the camera flies around the whole area: 30 seconds with a train or bus, picked at random, then on to the next. A voice tells you which neighborhood or town it's flying to and how far off it is, which one it is, where it's headed and its next stop. **Exit** or `Esc` stops it.
 - **Add the buses.** The bus button shows every CTA bus: dots from far out, route numbers closer in, 3D buses up close. Tap one for its next stops and its route, or follow it. Buses always show while you ride along.
 - **Find what's near you.** Open search and tap **Stations near me** for the closest stations and bus stops, with how far each one is in a straight line. Your browser asks first, and your location stays on your device.
 - **Find a bus stop.** Search its two streets, like "Damen Addison", or tap one of a bus's next stops. See its next buses, and save up to 5 stops next to your stations.
