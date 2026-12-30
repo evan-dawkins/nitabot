@@ -215,7 +215,7 @@ def main():
         calls = lambda a: "ahead:[{id:__cta.LINES.upn.routes[0].ids[8],at:%d},{id:__cta.LINES.upn.routes[0].ids[10],at:%d}]" % (a, a + 60000 + far)
         r = E(f"__drive('upn',0,[[{s0},{n - 31000},{{next:8,{calls(n + 24000)}}}],[{s1},{n - 1000},{{next:8,{calls(n + 24000)}}}]])")
         check("Metra: catching up, still a proper stop at its next stop, then on along its stop times", 15 <= r["at_stop"]["8"] < 90 and r["end"] > 8.3, f"{r['at_stop']['8']} s, then to {r['end']:.2f}")
-        check("Metra: no leaps, no backing up either", r["top"] < 41 and r["back"] > -.01 and r["jerk"] < 1.5, f"top {r['top']:.1f} m/s, back {r['back']:.2f}")
+        check("Metra: no leaps, no backing up either", r["top"] < 36 and r["back"] > -.01 and r["jerk"] < 1.5, f"top {r['top']:.1f} m/s, back {r['back']:.2f}")
         s2 = 9 - 300 / M[1]
         r = E(f"__drive('upn',0,[[{9 - 900 / M[1]},{n - 31000},{{next:10,{calls(n - 90000)}}}],[{s2},{n - 1000},{{next:10,{calls(n - 90000)}}}]])")
         check("Metra: an express goes straight through a station it skips", r["at_stop"]["9"] < 1 and r["end"] > 9.05, f"{r['at_stop']['9']} s, to {r['end']:.2f}")

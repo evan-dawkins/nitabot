@@ -56,7 +56,7 @@ function glidePlan(t){
    AHEAD_M), and not at all if CTA says it's delayed or it stands still between stations.
    The marker is driven there like a train (drive): it speeds up and brakes, and never backs up. */
 const AHEAD=120000,EASE=15,PASS={cta:5,metra:15},STEP=.5,PLAN=360;                          // ms a report is good for: the next one often lands 70-100 s after it. Then seconds: to close a gap, the shortest stop (made while catching up), and a step of the plan (PLAN steps)
-const TOP={cta:27,metra:40},ACC=1.2,LOST=1500,BEHIND=4000;                   // m/s, m/s2; a marker LOST metres too far on, or BEHIND metres short, is put right at once
+const TOP={cta:27,metra:35.3},ACC=1.2,LOST=1500,BEHIND=4000;                   // m/s (60 and 79 mph), m/s2; a marker LOST metres too far on, or BEHIND metres short, is put right at once
 const MPU=()=>1000/GP.k;                                                    // metres in a map unit
 function nextStopD(r,d,dir,id){let best=null,near=null;                       // how far along the route its next station is
   r.ds.forEach((x,k)=>{const f=(x-d)*dir;if(f<-.3)return;if(r.ids[k]===id&&(best==null||f<(best-d)*dir))best=x;if(f>.3&&(near==null||f<(near-d)*dir))near=x});
@@ -99,7 +99,8 @@ function drive(a,p,v,sys){const m=1/MPU(),out=[],acc=ACC*m,near=1*m;let hold=0;
     const to=aheadY(a,i*STEP*1000),pace=(aheadY(a,(i+1)*STEP*1000)-to)/STEP;
     if(hold>0){hold-=STEP;continue}
     if(v===0&&to<=p+near&&pace<=0)continue;
-    const stop=stops.length?stops[0]:1/0,want=Math.min(Math.max(pace*.4,pace+(to-p)/EASE,0),TOP[sys]*m,Math.sqrt(2*acc*Math.max(0,stop-p))+near);
+    // gain closes the gap; to a train that's standing it brakes and stops, rather than creeping in
+    const stop=stops.length?stops[0]:1/0,gain=(to-p)/EASE,want=Math.min(Math.max(pace*.4,pace+(pace<=0&&to>p?Math.max(gain,Math.sqrt(acc*(to-p))):gain),0),TOP[sys]*m,Math.sqrt(2*acc*Math.max(0,stop-p))+near);
     v=Math.max(v-2*acc*STEP,Math.min(v+acc*STEP,want));p+=v*STEP;
     if(p>=stop-near){p=stop;v=0;hold=PASS[sys];stops.shift()}}
   return out}
