@@ -118,6 +118,8 @@ One NITABot tab, visible all day: about 6,500 requests a day to the shared Worke
 
 `src/layers/buses.js` shows every CTA and Pace bus on the new map. The simple map and Desk Glance have none.
 
+`src/layers/people.js` draws the riders. They're made up, and only appear while a 3D train or bus stands at a stop: a train by its own plan (`stopLeft`), a bus by `busLegs`, which shares out the spare time between two reports among the stops on the way and still arrives when it would have.
+
 `src/core/explore.js` is Explore: it picks the next train or bus (Metra, 'L', CTA bus and Pace bus get equal turns, shuffled) and flies the camera there; the ride itself is `src/core/chase.js`. Buses have their own voice clips in `voice/bus` and `voice/pace`, recorded by `tools/build_bus_voice.py` from each agency's timetable. A CTA bus's next stop is named by its cross street, from `busstops.json`; a Pace bus gives only the minutes. Run it again when routes, end points or stops change; until then a place with no clip is left out of what the voice says.
 
 - **Data.** Buses come from CTA's Bus Tracker API through their own Cloudflare Worker, `nitabot-bus`. Its code is `workers/nitabot-bus.js`, pasted into Cloudflare by hand. The API key is the Worker's secret `CTA_BUS_KEY` and is never in this repo or the page. The trains' Worker isn't involved.

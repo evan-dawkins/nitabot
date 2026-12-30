@@ -14,7 +14,9 @@ function tourPick(){const by={};
   for(const t of[...trains,...buses])if(t!==tour.last&&chaseOk(t))(by[tourKind(t)]||=[]).push(t);
   if(!tour.bag.some(k=>by[k])){tour.bag=[...TOUR_KINDS];for(let i=tour.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tour.bag[i],tour.bag[j]]=[tour.bag[j],tour.bag[i]]}}
   const k=tour.bag.find(k=>by[k]);if(!k)return null;tour.bag.splice(tour.bag.indexOf(k),1);
-  const go=by[k].filter(onTheMove);return ciPick(go.length?go:by[k])}
+  const go=by[k].filter(onTheMove),soon=go.filter(stopsSoon);return ciPick(soon.length?soon:go.length?go:by[k])}
+// a train that pulls into a station during its ride (the flight there takes about 13 seconds): there are people to watch
+const stopsSoon=t=>{const a=t.ahead;if(!a)return false;const i=Math.floor((performance.now()-a.t0)/1000/STEP),p=a.at[i+14/STEP],q=a.at[i+36/STEP];return p!=null&&q!=null&&a.stops.some(x=>x>p&&x<=q)}
 // the ground at the middle of the screen, for a view turned by a around (cx, cy)
 function ground(v,a,cx,cy){const dx=v.x+v.w/2-cx,dy=v.y+v.h/2-cy,c=Math.cos(a),s=Math.sin(a);return[cx+dx*c+dy*s,cy-dx*s+dy*c]}
 function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}

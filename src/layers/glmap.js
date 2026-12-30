@@ -105,16 +105,19 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     const now=performance.now();for(const t of on){const less=t.fitHold==null||t.fitTo<=t.fitHold;if(less)t.fitUntil=now+15000;if(less||now>t.fitUntil)t.fitHold=t.fitTo}}
   const bigNow=upp=>Math.max(MM,CARPX*(.6+.4*Math.max(0,Math.min(1,(mapZoom()-13.6)/1.4)))*upp/14.6);   // metres -> map units, as drawn
   const busGL=busLayer(THREE,{add,flat,uM,ribbon,band,rgb,css,model});
-  function placeTrains(O,upp,near){warmNext();
+  const crowd=peopleLayer(THREE,scene,402);
+  function placeTrains(O,upp,near){warmNext();crowd.begin();
     const big=bigNow(upp);const now=performance.now();if(near>.01&&now-fitAt>=250){fitAt=now;fitTrains([...trains,...atsTrains].filter(t=>t.in3d&&t.pose),big)}
     const dt=now-placedAt;placedAt=now;
     for(const[t,m]of models)if(t.gone){scene.remove(m);models.delete(t)}
     for(const t of[...trains,...atsTrains]){const q=near>.01&&newTrains&&!t.hidden&&t.known&&!t.stale&&!t.held&&!(focusKey&&t.L.key!==focusKey)&&scr(t.shown);
       t.in3d=!!q&&q[0]>-300&&q[0]<cw()+300&&q[1]>-300&&q[1]<ch()+300;let m=models.get(t);
-      if(!t.in3d){t.fit=t.fitHold=null;if(m)m.visible=false;continue}
+      if(!t.in3d){t.fit=t.fitHold=t.pax=null;if(m)m.visible=false;continue}
       if(!m){models.set(t,m=model(t.L));scene.add(m)}m.visible=true;
       const to=t.fitHold;t.fit=t.fit==null||to==null||reduceMotion()?to:t.fit+(to-t.fit)*(1-Math.exp(-dt/(to<t.fit?1000:4000)));const s=Math.max(MM,big*(t.fit??1)),cars=t.cars=carsAt(t,s);
-      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)})}
+      m.children.forEach((c,i)=>{const q=cars[i];c.visible=!!q;if(!q)return;c.position.set(q.x-O[0],O[1]-q.y,0);c.rotation.z=Math.atan2(-q.uy,q.ux);c.scale.setScalar(s*near)});
+      if(!t.ats)crowd.add(t,t.L.sys,stopLeft(t,now),cars,s,near,O,now)}
+    crowd.end();
     if(now-underAt>=100){underAt=now;hideUnder(near)}}
   /* station markers sit in #map, on top of this canvas: one a 3D train is standing over steps aside until it has passed */
   let underAt=0;const under=new Set;
@@ -186,5 +189,5 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
-  window.__gl={map,busGL,tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
+  window.__gl={map,busGL,get people(){return crowd.n},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
 })().catch(e=>oldMap(e.message));

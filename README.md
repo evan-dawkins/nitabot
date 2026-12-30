@@ -52,6 +52,7 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 - A grey train or bus hasn't reported in a few minutes. It waits where it is until it does.
 - If Metra's data stops, a banner says so. The 'L' keeps working on its own.
 - 3D trains all have the same number of cars. That's for looks: the feeds don't say how long a train is.
+- The little people getting on and off are for looks too: the feeds don't count riders. Buses pause at the stops they pass when there's time between two reports, but the feed doesn't say which stops they really made.
 - The O'Hare airport train is simulated, because it has no live data, and it's labelled that way. You can follow one too.
 - Check [CTA](https://www.transitchicago.com/) and [Metra](https://metra.com/) before you travel.
 
