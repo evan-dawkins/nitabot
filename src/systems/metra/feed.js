@@ -33,7 +33,8 @@ function mReports(data){const out={},nowSec=Math.floor(serverNow()/1000);
       return{uid:String(v.vehicle_id),run:trainNo(v.veh_label),lat:v.latitude,lon:v.longitude,predicted_at:v.updated_at,
         dest:last?mStopName(last):"",dest_id:last||"",next_sta_id:nx?nx.id:"",next_sta:nx?mStopName(nx.id):"",
         arrives_at:nx&&(nx.arr||nx.dep)?(nx.arr||nx.dep)*1000:null,delay:nx&&nx.delay!=null?nx.delay:null,
-        delayed:!!(nx&&nx.delay>=360),approaching:false,scheduled:false,fault:false,trip_id:v.trip_id||"",metra:true}})}
+        delayed:!!(nx&&nx.delay>=360),approaching:false,scheduled:false,fault:false,trip_id:v.trip_id||"",metra:true,
+        ahead:nx?tr.stops.slice(tr.stops.indexOf(nx),tr.stops.indexOf(nx)+4).map(x=>({id:x.id,at:(x.arr||x.dep)*1000})):[]}})}
   return out}
 // predicted arrivals at every Metra station, in the same shape as CTA's (ARR), for station sheets and the board
 const M_DOWNTOWN=new Set(["OTC","CUS","LSS","MILLENNIUM"]);

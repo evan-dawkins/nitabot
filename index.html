@@ -1878,8 +1878,9 @@ function setFocus(key){
 
 /* =====================================================================
    TRAINS — real reported positions decide WHERE (CTA's come from its signal system, not GPS);
-   a report is already 15-45 s old when it arrives, so the marker moves on from it (setAhead, below): at most to the
-   next station, at most a minute, then it waits. A train with no sure direction only glides between reports.
+   a report is already 15-45 s old when it arrives, so the marker moves on from it (setAhead, below): the 'L' at most
+   to the next station, Metra along its own predicted stop times, and never longer than a report is good for. A train with
+   no sure direction only glides between reports.
    Direction comes only from two real fixes or the agency's own next station.
    ===================================================================== */
 const POLL=30000,STALE_AFTER=150000,DROP_AFTER=240000,FETCH_TIMEOUT=15000;
@@ -1926,15 +1927,18 @@ function glidePlan(t){
     if(i<pts.length-1||end){legs.push({s0:p1,s1:p1,t0:tt,dur:dw,stop:true});tt+=dw}}
   return t.plan=legs}
 /* A report is 15 to 45 s old when it gets here, so the marker doesn't wait at it: it moves on from there at a pace its own
-   data supports, to where the train should be by now. CTA: the pace that reaches its next station when CTA predicts.
-   Metra: the speed between its own last reports. Never past the next station, never on for more than AHEAD after the
-   report's own time, and not at all if CTA says it's delayed or it reported the same spot twice. */
-const AHEAD=60000,CATCH=5000,WAIT_M=150;                                     // the marker gets back in step over CATCH, or longer if it's far off; one that got up to WAIT_M too far waits instead of backing up
+   data supports, to where the train should be by now. CTA: the pace that reaches its next station when CTA predicts,
+   never past that station. Metra: the speed between its own last reports to its next stop, a wait there, then on to the
+   stops after it at the times Metra predicts (expresses skip the rest). Never for longer than a report is good for (AHEAD,
+   AHEAD_M), and not at all if CTA says it's delayed or it stands still between stations.
+   The marker is driven there like a train (drive): it speeds up and brakes, and never backs up. */
+const AHEAD=120000,EASE=15,PASS={cta:5,metra:15},STEP=.5,PLAN=360;                          // ms a report is good for: the next one often lands 70-100 s after it. Then seconds: to close a gap, the shortest stop (made while catching up), and a step of the plan (PLAN steps)
+const TOP={cta:27,metra:40},ACC=1.2,LOST=1500,BEHIND=4000;                   // m/s, m/s2; a marker LOST metres too far on, or BEHIND metres short, is put right at once
 const MPU=()=>1000/GP.k;                                                    // metres in a map unit
 function nextStopD(r,d,dir,id){let best=null,near=null;                       // how far along the route its next station is
   r.ds.forEach((x,k)=>{const f=(x-d)*dir;if(f<-.3)return;if(r.ids[k]===id&&(best==null||f<(best-d)*dir))best=x;if(f>.3&&(near==null||f<(near-d)*dir))near=x});
   return best??near}
-function setAhead(t,v,now){const r=t.L.routes[t.ri],d=trackD(r,t.segTo),dir=t.dirSign,fix=t.acc.fix,metra=t.L.sys==="metra";t.ahead=null;
+function setAhead(t,v,now,fresh){const was=t.ahead,r=t.L.routes[t.ri],d=trackD(r,t.segTo),dir=t.dirSign,fix=t.acc.fix,metra=t.L.sys==="metra";t.ahead=null;
   const h=(t.reps||[]).filter(q=>q.ri===t.ri&&fix-q.fix<180000&&(!dir||(d-q.d)*dir>=-.5));t.reps=[...h,{ri:t.ri,fix,d}].slice(-6);
   if(mode==="sim"||!dir)return;                                              // no direction: it glides between reports
   const stop=nextStopD(r,d,dir,v.next_sta_id),room=stop==null?0:Math.max(0,(stop-d)*dir),last=h[h.length-1];let pace=0;
@@ -1943,21 +1947,41 @@ function setAhead(t,v,now){const r=t.L.routes[t.ri],d=trackD(r,t.segTo),dir=t.di
     pace=metra?own:byTime??own;
     if(last&&Math.abs(d-last.d)*MPU()<30)pace=0;                               // the same spot twice: standing still
     pace=Math.min(pace,VMAX[t.L.sys]/MPU()/1000)}
-  t.ahead={d,dir,pace,room,age:Math.max(0,serverNow()-fix),off:0};
-  t.ahead.off=trackD(r,t.segFrom)-aheadD(t.ahead,0);t.ahead.catch=Math.max(CATCH,Math.abs(t.ahead.off)*MPU()/.1);
-  if(!metra&&t.ahead.off*dir<0){const a=t.ahead,at=aheadD(a,0);a.from=trackD(r,t.segFrom);
-    for(const x of r.ds)if((x-a.from)*dir>.6&&(at-x)*dir>.6&&(a.via==null||(x-a.via)*dir>0))a.via=x;      // it left this station while we waited for the report: a short stop there on the way (Metra's express trains skip stations, so not for Metra)
-    if(a.via!=null)a.t1=Math.max(3000,Math.abs(a.via-a.from)*MPU()/.1)}}   // about 100 m/s at most, on average
-const BRAKE=8000,PASS=5000;                                                  // slows into its next station over BRAKE; a stop made while catching up lasts PASS
-function aheadD(a,e){const x=Math.min(AHEAD,a.age+e),ta=a.pace?a.room/a.pace:1/0;
-  if(!a.pace)return a.d;if(x>=ta)return a.d+a.dir*a.room;if(ta>AHEAD)return a.d+a.dir*a.pace*x;
-  const b=Math.min(BRAKE,ta/2),v=a.room/(ta-b/2),l=ta-x;return a.d+a.dir*(a.room-(l<b?v*l*l/2/b:v*(l-b/2)))}   // same arrival time: a little faster, then braking
-function curS(t,now){const e=Math.max(0,now-t.segT0);t.dwell=false;
-  if(t.ahead){const a=t.ahead,r=t.L.routes[t.ri],to=aheadD(a,e),over=a.off*a.dir;
-    if(over>0&&over*MPU()<WAIT_M){const at=aheadD(a,0)+a.off;return sAtD(r,(at-to)*a.dir>0?at:to)}
-    let from=to+a.off,k=e/a.catch;
-    if(a.via!=null){if(e<a.t1)return sAtD(r,a.from+(a.via-a.from)*easeBoth(e/a.t1));if(e<a.t1+PASS)return sAtD(r,a.via);from=a.via;k=(e-a.t1-PASS)/a.catch}
-    return sAtD(r,to+(from-to)*(1-easeBoth(Math.min(1,k))))}
+  // the way ahead as [ms after the report, how far along the route in its own direction]: to the next stop, and for Metra on through its next few
+  const y=d*dir,m=1/MPU(),way=[[0,y]],stops=[];let ta=pace?room/pace:1/0,at=y;
+  if(!metra){for(const x of r.ds)if(x*dir<y+room+.3)stops.push(x*dir);way.push(pace?[ta,y+room]:[1e9,y])}
+  else{const list=(v.ahead||[]).map(q=>{const k=r.ids.indexOf(q.id);return k<0?null:{y:r.ds[k]*dir,at:q.at-fix}}).filter(q=>q&&q.y>y-150*m);
+    const run=x=>(x/m)/RUN*1000+30000;let go=0;                                // ms between two stops, with getting going and braking
+    for(const q of list){stops.push(q.y);
+      if(at===y){if(q.y<=y+30*m){way.push([DWELL_M/2,q.y]);go=DWELL_M/2;at=q.y;continue}
+        if(!pace){if(!r.ds.some(x=>Math.abs(x*dir-y)<200*m))break;                 // standing between stations: it waits for news
+          go=Math.max(0,q.at-run(q.y-y));way.push([go,y]);ta=go+run(q.y-y)}
+        way.push([ta,q.y])}
+      else{const leave=Math.max(go,q.at-run(q.y-at));way.push([leave,at]);ta=leave+run(q.y-at);way.push([ta,q.y])}
+      at=q.y;go=ta+DWELL_M}
+    if(way.length<2||!list.length)way.push(pace?[ta,y+room]:[1e9,y])}
+  const age=Math.max(0,serverNow()-fix),a=t.ahead={dir,pace,way,age,for:metra?AHEAD_M:AHEAD,t0:now};
+  a.stops=[...new Set([...(was&&was.dir===dir&&was.ri===t.ri&&metra?was.stops:[]),...stops])];a.ri=t.ri;   // a stop Metra has dropped from its list, that the marker hasn't reached yet, still counts
+  const from=fresh?aheadY(a,0)*dir:trackD(r,t.segFrom);
+  a.at=drive(a,from*dir,fresh?pace*1000:was&&was.dir===dir?speedOf(was,now):0,t.L.sys)}
+const DWELL_M=60000,RUN=22,AHEAD_M=150000;                                   // Metra: ms at a stop, m/s between stops; it goes on until it would turn grey (STALE_AFTER)
+function aheadY(a,e){const x=Math.min(a.for,a.age+e),w=a.way;let i=1;while(i<w.length-1&&w[i][0]<x)i++;   // where the train should be
+  const p=w[i-1],q=w[i];return p[1]+(q[1]-p[1])*Math.max(0,Math.min(1,(x-p[0])/((q[0]-p[0])||1)))}
+const planD=(a,now)=>{const x=Math.max(0,Math.min(PLAN-1.001,(now-a.t0)/1000/STEP)),i=Math.floor(x);return(a.at[i]+(a.at[i+1]-a.at[i])*(x-i))*a.dir};
+const speedOf=(a,now)=>Math.max(0,(planD(a,now)-planD(a,now-250))*a.dir*4);  // map units a second
+function drive(a,p,v,sys){const m=1/MPU(),out=[],acc=ACC*m,near=1*m;let hold=0;
+  const gap=aheadY(a,0)-p;if(gap>BEHIND*m||gap<-LOST*m)p=aheadY(a,0);
+  const stops=a.stops.filter(x=>x>p+20*m).sort((x,z)=>x-z);
+  for(let i=0;i<PLAN;i++){out.push(p);
+    const to=aheadY(a,i*STEP*1000),pace=(aheadY(a,(i+1)*STEP*1000)-to)/STEP;
+    if(hold>0){hold-=STEP;continue}
+    if(v===0&&to<=p+near&&pace<=0)continue;
+    const stop=stops.length?stops[0]:1/0,want=Math.min(Math.max(pace*.4,pace+(to-p)/EASE,0),TOP[sys]*m,Math.sqrt(2*acc*Math.max(0,stop-p))+near);
+    v=Math.max(v-2*acc*STEP,Math.min(v+acc*STEP,want));p+=v*STEP;
+    if(p>=stop-near){p=stop;v=0;hold=PASS[sys];stops.shift()}}
+  return out}
+function curS(t,now){const e=now-t.segT0;t.dwell=false;
+  if(t.ahead)return sAtD(t.L.routes[t.ri],planD(t.ahead,now));
   if(e>=t.segDur||Math.abs(t.segTo-t.segFrom)<1e-4)return t.segTo;if(e<=0)return t.segFrom;
   for(const l of glidePlan(t)){if(e<l.t0+l.dur||l===t.plan[t.plan.length-1]){if(l.stop){t.dwell=true;return l.s0}
       const u=l.dur>0?Math.max(0,Math.min(1,(e-l.t0)/l.dur)):1;return l.s0+(l.s1-l.s0)*l.f(u)}}
@@ -2089,7 +2113,7 @@ function ingest(data,keys=CTA_ORDER){
             setTimeout(()=>{for(const q of[vis.g,vis.trail.g])q.classList.remove("grow")},700)}))}
         t={id,L,ri:loc.ri,segFrom:loc.s,segTo:loc.s,segT0:now,segDur:1,lastObsS:loc.s,dirSign:hint,
            updated:fix,lastSeen:Date.now(),stale:false,shown:[p.x,p.y],ang:0,a11y:"",raw:obs,acc:obs,pend:null,held:false,...vis};
-        t.run=runLabel(v);t.cta=v;POSDIAG.accepted++;setAhead(t,v,now);if(t.ahead)t.ahead.off=0;              // a new train starts where it should be by now
+        t.run=runLabel(v);t.cta=v;POSDIAG.accepted++;setAhead(t,v,now,true);              // a new train starts where it should be by now
         bindTrain(t);applyTrainClass(t);trains.push(t);live.set(id,t);
         continue}
       t.run=runLabel(v);t.lastSeen=Date.now();t.raw=obs;
@@ -2748,7 +2772,8 @@ function mReports(data){const out={},nowSec=Math.floor(serverNow()/1000);
       return{uid:String(v.vehicle_id),run:trainNo(v.veh_label),lat:v.latitude,lon:v.longitude,predicted_at:v.updated_at,
         dest:last?mStopName(last):"",dest_id:last||"",next_sta_id:nx?nx.id:"",next_sta:nx?mStopName(nx.id):"",
         arrives_at:nx&&(nx.arr||nx.dep)?(nx.arr||nx.dep)*1000:null,delay:nx&&nx.delay!=null?nx.delay:null,
-        delayed:!!(nx&&nx.delay>=360),approaching:false,scheduled:false,fault:false,trip_id:v.trip_id||"",metra:true}})}
+        delayed:!!(nx&&nx.delay>=360),approaching:false,scheduled:false,fault:false,trip_id:v.trip_id||"",metra:true,
+        ahead:nx?tr.stops.slice(tr.stops.indexOf(nx),tr.stops.indexOf(nx)+4).map(x=>({id:x.id,at:(x.arr||x.dep)*1000})):[]}})}
   return out}
 // predicted arrivals at every Metra station, in the same shape as CTA's (ARR), for station sheets and the board
 const M_DOWNTOWN=new Set(["OTC","CUS","LSS","MILLENNIUM"]);

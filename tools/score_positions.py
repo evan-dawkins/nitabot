@@ -112,6 +112,29 @@ def pauses(looks, mine):
     return out
 
 
+def motion(looks, mine, reps):
+    """how the drawn trains move from one second to the next. Laps of the Loop and branch switches don't count"""
+    still = busy = hours = 0; leaps, slides = [], []
+    for id_ in {k for _, l in looks for k in l if k.split(":")[0] in mine}:
+        tr = [(t, l[id_]) for t, l in looks[120:] if id_ in l and not l[id_][2]]; rs = reps.get(id_, []); ts = [r[0] for r in rs]; fwd = bwd = 0; hours += len(tr) * STEP / 3.6e6
+        for i, ((t0, a), (t1, b)) in enumerate(zip(tr, tr[1:])):
+            if t1 - t0 > 1.5 * STEP or a[8] != b[8] or a[5] <= 0 or abs(a[5] - b[5]) > 3:
+                continue
+            v = feet(a, b) * 1000 / STEP; way = tr[min(len(tr) - 1, i + 150)][1][5] - tr[max(0, i - 150)][1][5]; k = bisect.bisect_left(ts, t1)
+            real = feet(rs[k - 1][2], rs[k][2]) * 1000 / (ts[k] - ts[k - 1]) if 0 < k < len(ts) else 0
+            if real > 30:                                                    # its reports say it was under way
+                busy += 1; still += v < 3
+            if v > max(150, 2 * real):
+                fwd += v
+            else:
+                leaps += [fwd] if fwd > 1000 else []; fwd = 0
+            if v > 3 and (b[5] - a[5]) * way < 0:
+                bwd += v
+            else:
+                slides += [bwd] if bwd > 100 else []; bwd = 0
+    print(f"  standing still while its reports say it's under way: {100 * still / max(1, busy):.0f}% of the time; per train and hour: {len(leaps) / hours:.1f} leaps over 1,000 ft, {len(slides) / hours:.1f} slides back over 100 ft")
+
+
 def main(path, page="index.html"):
     rec = load(path); keys, looks, seen, errs = replay(rec, page); T = [t for t, _ in looks]; reps, skipped = reports(rec, keys)
     print(f"{path}: {(T[-1] - T[0]) / 60000:.0f} minutes, {page}, page errors {errs[:2]}; {skipped} reports left out: at the next station, but a later one was still short of it")
@@ -145,6 +168,7 @@ def main(path, page="index.html"):
         drawn = [set(k for k in l[1] if k.split(":")[0] in mine and not l[1][k][2]) for l in looks[120:]]
         stops = pauses(looks, mine); long = sum(x >= 5 for x in stops)
         print(f"  stations gone through: {len(stops)}; stopped there for 5 s or more: {100 * long / max(1, len(stops)):.0f}%"); row("  how long those stops were", [x for x in stops if x >= 5], "s ")
+        motion(looks, mine, reps)
         print(f"  not on the map at that moment: {missing} of {n}; waiting on an odd report: {held}; trains drawn at once: {statistics.median([len(d) for d in drawn] or [0]):.0f}")
 
 

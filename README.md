@@ -44,7 +44,7 @@ The `?` button opens the guide, with the map key and the rest of the shortcuts.
 
 ## Good to know
 
-- Positions update about every 30 seconds, and each report is already a little old when it arrives. So a train keeps moving from its last report, at the pace its own data supports: never past its next station, and never for more than a minute. Then it waits for the next report. Buses only glide between real reports.
+- Positions update about every 30 seconds, and each report is already a little old when it arrives. So a train keeps moving from its last report, speeding up and braking like a real one. An 'L' train goes no farther than its next station. A Metra train follows Metra's own predicted stop times and pauses at its stops. With no new report for two and a half minutes, it stops and turns grey. Buses only glide between real reports.
 - A small amber dot on a train means CTA or Metra says it's running late. Tap the train to see more.
 - A grey train or bus hasn't reported in a few minutes.
 - If Metra's data stops, a banner says so. The 'L' keeps working on its own.
