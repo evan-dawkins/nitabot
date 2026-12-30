@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 check, results = N.check, N.results
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # the camera every frame: time, the ground in the middle of the screen, how wide the view is, its turn, phase, flying, who
-LOG = """()=>{window.__log=[];const f=()=>{const c=__cta.cam,x=__cta.chase,h=c.w*innerHeight/innerWidth,dx=c.x+c.w/2-c.cx,dy=c.y+h/2-c.cy,C=Math.cos(c.a),S=Math.sin(c.a);
-  __log.push([performance.now(),c.cx+dx*C+dy*S,c.cy-dx*S+dy*C,c.w,c.a,x?x.phase:'',!!(x&&x.fly),x&&x.t?x.t.id:'']);requestAnimationFrame(f)};f()}"""
+LOG = """()=>{window.__log=[];const f=now=>{const c=__cta.cam,x=__cta.chase,h=c.w*innerHeight/innerWidth,dx=c.x+c.w/2-c.cx,dy=c.y+h/2-c.cy,C=Math.cos(c.a),S=Math.sin(c.a);
+  __log.push([now,c.cx+dx*C+dy*S,c.cy-dx*S+dy*C,c.w,c.a,x?x.phase:'',!!(x&&x.fly),x&&x.t?x.t.id:'']);requestAnimationFrame(f)};requestAnimationFrame(f)}"""
 SKIP = "ms=>{__cta.chase.t0-=ms}"
 KIND = "(t=>t.bus?t.pace?'pace':'bus':t.L.sys)"
 
