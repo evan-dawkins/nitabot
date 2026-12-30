@@ -120,6 +120,8 @@ def main():
         E("document.getElementById('abtn').click()"); pg.wait_for_timeout(400)
         first = E("[...document.querySelectorAll('#alist .aitem')].slice(0,2).map(i=>i.dataset.id)")
         check("major alerts listed first", set(first) == {"cta:C2", "metra:M4"}, str(first))
+        E("document.querySelector('#alist .ahead').focus()"); pg.keyboard.press("Enter"); r = E("[document.activeElement.className,document.activeElement.getAttribute('aria-expanded'),document.querySelector('#alist .aitem .more').inert,document.querySelectorAll('#alist [role=button] a,#alist [role=button] button').length]")
+        pg.keyboard.press("Enter"); check("an alert opens and closes from the keyboard, which keeps its place", r == ["ahead", "true", False, 0] and E("[document.activeElement.className,document.activeElement.getAttribute('aria-expanded'),document.querySelector('#alist .aitem .more').inert]") == ["ahead", "false", True], str(r))
         def filt(sys=None, cat=None):
             if sys: E(f"document.querySelector('#afilt [data-sys={sys}]').click()")
             if cat: E(f"document.querySelector('#afilt [data-cat={cat}]').click()")

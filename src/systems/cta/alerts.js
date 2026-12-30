@@ -123,14 +123,15 @@ function renderAlerts(){
     const lines=a.keys.length?a.keys.map(k=>bullet(k)).join(""):`<span class="aall">${a.sys==="metra"?"Metra":"CTA"}${a.stns.length?"":" · all lines"}</span>`;
     const when=a.start&&a.start>serverNow()/1000?fmtFrom(a.start):a.end?fmtUntil(a.end):"";
     const mapb=a.stns.length||a.keys.length?`<button class="amap" data-id="${esc(a.id)}">Show on map</button>`:"";
-    const more=`<div class="more"><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
-    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}">`
-      +`<div><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
-      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div>${more}</div></div>`}).join("");
+    const more=`<div class="more"${openAlerts.has(a.id)?"":" inert"}><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
+    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}">`
+      +`<div><div class="ahead" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}"><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
+      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div></div>${more}</div></div>`}).join("");
 }
 function toggleAlertItem(it){const id=it.dataset.id;
   if(openAlerts.has(id))openAlerts.delete(id);else openAlerts.add(id);
-  it.classList.toggle("open");it.setAttribute("aria-expanded",String(openAlerts.has(id)));alertSig="";renderAlerts()}
+  const had=it.contains(document.activeElement);it.classList.toggle("open");alertSig="";renderAlerts();
+  if(had){const h=[...$("alist").querySelectorAll(".aitem")].find(x=>x.dataset.id===id);if(h)h.querySelector(".ahead").focus({preventScroll:true})}}   // the list is drawn afresh: keep the keyboard's place
 // an alert on the map: its stations if it names any (an elevator alert finds its station), else its line(s)
 function showAlertOnMap(a){
   if(a.stns.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of a.stns){x0=Math.min(x0,r.xy[0]);y0=Math.min(y0,r.xy[1]);x1=Math.max(x1,r.xy[0]);y1=Math.max(y1,r.xy[1])}

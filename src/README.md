@@ -39,6 +39,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | `systems/metra/feed.js` | Metra's feed: GPS positions, trip predictions, alerts; turns Metra trains into the shared train shape |
 | `systems/metra/board.js` | Departure boards for Ogilvie, Union Station, LaSalle St and Millennium (from `schedule.json`) |
 | `core/favorites.js` | Favorite stations, station sheet, mood ticker |
+| `core/nearme.js` | "Stations near me" in the search panel, and the dot where you are |
 | `core/chase.js` | Train of the moment |
 | `core/checkins.js` | Voice check-ins and the L's sentences (clips in `voice/cta/`) |
 | `systems/metra/checkins.js` | Metra's check-in sentences (clips in `voice/metra/`, from MetraBot) |

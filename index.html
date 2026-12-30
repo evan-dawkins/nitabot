@@ -162,6 +162,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #intro .key span{display:inline-flex;align-items:center;gap:6px}
 #intro .key svg{width:24px;height:15px;flex:none;overflow:visible}
 #intro .about{font-size:13px;line-height:1.45;color:var(--muted);padding-top:11px;border-top:1px solid var(--edge);margin-bottom:14px}
+#intro .about a{color:var(--ink);text-underline-offset:2px} #intro details.more p{font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 9px} #intro details.more p a{color:var(--ink)}
 #intro .foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #intro .go{height:38px;padding:0 20px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700;cursor:pointer}
 #intro .go:hover{opacity:.9}
@@ -248,12 +249,15 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 #sq{width:100%;height:38px;padding:0 11px;border-radius:8px;border:1px solid var(--edge);background:var(--panel2);color:var(--ink);font:inherit;font-size:15px}
 #sq:focus{outline:2px solid var(--ink);outline-offset:1px}
 #sq::placeholder{color:var(--muted)}
+#nearmsg{margin:8px 8px 2px;font-size:13.5px;color:var(--muted)} #nearmsg:empty{display:none}
+#sres .nearrow svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round} #sres .nearrow small{display:block;font-size:12px;color:var(--muted)}
+#me{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#1A73E8;border:3px solid #fff;box-shadow:0 0 0 7px rgba(26,115,232,.25),0 1px 5px rgba(0,0,0,.5);pointer-events:none}
 #sres{list-style:none;margin:6px 0 0;padding:0;max-height:min(50vh,340px);overflow-y:auto}
 #sres li{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;font-size:14px;cursor:pointer}
 #sres li .sn{flex:1 1 auto;min-width:6em}
 #sres li .sb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;flex:0 1 auto}
 #sres li[aria-selected="true"],#sres li[role=option]:hover{background:var(--hover)}
-#sres .sh-hint{color:var(--muted);cursor:default;font-size:13.5px}
+#shint{margin:6px 8px 4px} #shint:empty{display:none} #shint{color:var(--muted);cursor:default;font-size:13.5px}
 #card:focus,#spop:focus{outline:none}
 #card:focus-visible,#spop:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 ::selection{background:color-mix(in srgb,var(--live) 35%,transparent)}
@@ -330,7 +334,7 @@ body.idle #helpBtn,body.idle .ibtn{transition:color var(--t-fast),background-col
 .awarn{margin:10px 12px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .sg.ahl .stn,.sg.ahl .pill{stroke:var(--warn)!important;stroke-width:3.2!important}
 .aitem{display:block;padding:10px 14px;border-bottom:1px solid var(--edge);cursor:pointer}
-.aitem:last-child{border-bottom:0}
+.aitem:last-child{border-bottom:0} .aitem .ahead:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
 .aitem:hover{background:var(--hover)}
 .aitem{transition:background-color var(--t-fast)}
 .aitem .tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;color:var(--muted);margin-bottom:3px}
@@ -878,8 +882,8 @@ body.chasing .xmerry{display:none}
 </head>
 <body>
 
-<div class="top">
-  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b>NITABot</b><span>Unofficial Chicagoland transit map</span>
+<header class="top">
+  <div class="mark"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12212E"/><path d="M4 50H14L50 14H60" fill="none" stroke="#EF4B3C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4V60" fill="none" stroke="#3E9BF2" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="#fff" stroke="#12212E" stroke-width="4"/></svg><b role="heading" aria-level="1">NITABot</b><span>Unofficial Chicagoland transit map</span>
     <div class="tools">
       <button id="searchBtn" class="ibtn" aria-label="Find a station or bus stop" title="Find a station or bus stop (/)" aria-haspopup="dialog" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.5 12.5l4.6 4.6"/></svg></button>
       <button id="xpBtn" class="ibtn" aria-pressed="false" aria-label="Explore: fly from train to bus (E)" title="Explore: fly from train to bus (E)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M13.2 6.8l-1.9 4.5-4.5 1.9 1.9-4.5z"/></svg></button>
@@ -899,9 +903,9 @@ body.chasing .xmerry{display:none}
     <span class="vh"><b id="count">–</b> trains reporting</span>
     <span class="asof" id="asof" role="status" aria-live="off" title="When NITABot last received fresh data from each feed (Chicago time)"></span>
   </div>
-</div>
+</header>
 
-<div class="console" id="console" role="group" aria-label="Focus a line">
+<div class="console" id="console" role="region" aria-label="Focus a line">
   <span class="focusnote" id="focusnote"></span>
 </div>
 <div class="zoom">
@@ -910,12 +914,13 @@ body.chasing .xmerry{display:none}
   <button id="fit" class="fit" title="Back to Chicago (0)" aria-label="Back to Chicago"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
 </div>
 
-<div id="stage">
+<main id="stage">
   <svg id="map" role="group" aria-label="Map of the CTA L and Metra with live train positions. Arrow keys move between stations and trains; Tab leaves the map."></svg>
   <svg id="labels" aria-hidden="true"></svg>
-</div>
+  <div id="me" role="img" aria-label="You are here" hidden></div>
+</main>
 <div id="horizon"></div>
-<div id="satcred" hidden>Imagery: USDA, USGS The National Map</div>
+<div id="satcred" role="contentinfo" aria-label="Map credits" hidden>Imagery: USDA, USGS The National Map</div>
 <div id="card" class="pnl" role="dialog" aria-label="Train details" tabindex="-1"></div>
 <div id="spop" class="pnl" role="dialog" aria-label="Station" tabindex="-1"></div>
 <section id="board" aria-label="Your stations"></section>
@@ -943,7 +948,9 @@ body.chasing .xmerry{display:none}
 <button id="xpExit" title="Stop exploring (Esc)">Exit</button>
 <div id="search" class="pnl" role="dialog" aria-label="Find a station or bus stop">
   <input id="sq" type="search" placeholder="Find a station or bus stop" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sres" aria-autocomplete="list" aria-label="Station or bus stop name">
+  <p id="nearmsg" role="status"></p>
   <ul id="sres" role="listbox" aria-label="Stations and bus stops"></ul>
+  <p id="shint" role="status"></p>
 </div>
 <div id="tip"></div>
 <div id="introVeil"></div>
@@ -978,6 +985,11 @@ body.chasing .xmerry{display:none}
   </details>
   <p class="about">NITABot is an unofficial personal project made for fun and is not affiliated with NITA. It isn&rsquo;t affiliated with the CTA or Metra either: train positions and times come from CTA&rsquo;s public Train Tracker data and Metra&rsquo;s public GTFS feeds.</p>
   <p class="about">Buses come from CTA&rsquo;s public Bus Tracker data.</p>
+  <p class="about">Positions and times are estimates and can be wrong or late. Check <a href="https://www.transitchicago.com/" target="_blank" rel="noopener">CTA</a> or <a href="https://metra.com/" target="_blank" rel="noopener">Metra</a> before you travel. <a href="privacy.html">Privacy and terms</a></p>
+  <details class="more"><summary>Map credits</summary>
+  <p>Street map: OpenStreetMap contributors, OpenMapTiles and OpenFreeMap. Satellite: USDA and USGS. Lake, shore and town borders: US Census Bureau. Neighborhoods: City of Chicago.</p>
+  <p>This site provides applications using data that has been modified for use from its original source, www.cityofchicago.org, the official website of the City of Chicago. The City of Chicago makes no claims as to the content, accuracy, timeliness, or completeness of any of the data provided at this site. The data provided at this site is subject to change at any time. It is understood that the data provided at this site is being used at one&rsquo;s own risk.</p>
+  </details>
   <div class="foot">
     <button class="go">Got it</button>
   </div>
@@ -1852,7 +1864,7 @@ function syncLineBar(){consoleEl.classList.toggle("min",linesMin);
   const cur=focusKey?`<i style="background:${LINES[focusKey].color}"></i>${LINES[focusKey].code}`:"All lines";
   ctog.innerHTML=`<span class="cur">${cur}</span><span aria-hidden="true">${linesMin?"▸":"◂"}</span>`;
   ctog.setAttribute("aria-expanded",String(!linesMin));
-  ctog.setAttribute("aria-label",linesMin?"Show all the line buttons":"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
+  ctog.setAttribute("aria-label",linesMin?`${focusKey?LINES[focusKey].code:"All lines"}: show all the line buttons`:"Fold the line buttons away");ctog.title=linesMin?"Show lines":"Hide lines";labelsDirty=true;moreHint()}
 const moreHint=()=>{const m=consoleEl.scrollWidth-consoleEl.clientWidth-consoleEl.scrollLeft>6;consoleEl.classList.toggle("more",m&&isNarrow())};
 consoleEl.addEventListener("scroll",moreHint,{passive:true});addEventListener("resize",moreHint);setTimeout(moreHint,300);   // phone: fade the right edge while more lines are off-screen
 let foldT=0;
@@ -2339,14 +2351,15 @@ function renderAlerts(){
     const lines=a.keys.length?a.keys.map(k=>bullet(k)).join(""):`<span class="aall">${a.sys==="metra"?"Metra":"CTA"}${a.stns.length?"":" · all lines"}</span>`;
     const when=a.start&&a.start>serverNow()/1000?fmtFrom(a.start):a.end?fmtUntil(a.end):"";
     const mapb=a.stns.length||a.keys.length?`<button class="amap" data-id="${esc(a.id)}">Show on map</button>`:"";
-    const more=`<div class="more"><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
-    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}">`
-      +`<div><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
-      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div>${more}</div></div>`}).join("");
+    const more=`<div class="more"${openAlerts.has(a.id)?"":" inert"}><div>${a.where?`<p class="awhere"><b>Stations:</b> ${esc(a.where)}</p>`:""}${a.desc&&a.desc!==a.header?esc(a.desc):""}${a.url?`<p><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Full notice on ${a.sys==="metra"?"metra.com":"transitchicago.com"} ↗</a></p>`:""}${mapb}</div></div>`;
+    return`<div class="aitem${openAlerts.has(a.id)?" open":""}${a.serious?" major":""}" data-id="${esc(a.id)}">`
+      +`<div><div class="ahead" role="button" tabindex="0" aria-expanded="${openAlerts.has(a.id)}"><div class="tags"><span class="asys ${a.sys}">${SYS_NAME[a.sys]}</span><span class="acat c-${a.cat}">${esc(ACAT_NAME[a.cat])}</span>${a.serious?'<span class="amaj">Major</span>':""}${when?`<span>${esc(when)}</span>`:""}<span class="chev" aria-hidden="true">▾</span></div>`
+      +`<div class="h">${esc(a.header||a.desc.split("\n")[0])}</div><div class="alines">${lines}${a.where&&!openAlerts.has(a.id)?`<span class="awh">${esc(a.where)}</span>`:""}</div></div>${more}</div></div>`}).join("");
 }
 function toggleAlertItem(it){const id=it.dataset.id;
   if(openAlerts.has(id))openAlerts.delete(id);else openAlerts.add(id);
-  it.classList.toggle("open");it.setAttribute("aria-expanded",String(openAlerts.has(id)));alertSig="";renderAlerts()}
+  const had=it.contains(document.activeElement);it.classList.toggle("open");alertSig="";renderAlerts();
+  if(had){const h=[...$("alist").querySelectorAll(".aitem")].find(x=>x.dataset.id===id);if(h)h.querySelector(".ahead").focus({preventScroll:true})}}   // the list is drawn afresh: keep the keyboard's place
 // an alert on the map: its stations if it names any (an elevator alert finds its station), else its line(s)
 function showAlertOnMap(a){
   if(a.stns.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of a.stns){x0=Math.min(x0,r.xy[0]);y0=Math.min(y0,r.xy[1]);x1=Math.max(x1,r.xy[0]);y1=Math.max(y1,r.xy[1])}
@@ -2629,7 +2642,7 @@ const stnName=rec=>rec.label;
 // line badge text: white when it reaches WCAG AA (4.5:1) on the line colour, else whichever of white / near-black reads better
 function lumOf(hex){const h=hex.replace("#",""),v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);
   return .2126*v[0]+.7152*v[1]+.0722*v[2]}
-function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":"#0B1620"}
+function inkOn(hex){const L=lumOf(hex),w=1.05/(L+.05),d=(L+.05)/(lumOf("#0B1620")+.05);return w>=4.5||w>=d?"#FFFFFF":d>=4.5?"#0B1620":"#000000"}
 const bullet=k=>`<span class="bullet" style="--lc:${LINES[k].color};background:${LINES[k].color};color:${inkOn(LINES[k].color)}">${LINES[k].code}</span>`;
 function feedHealthy(){return everLoaded&&Date.now()-lastOkAt<3*POLL}
 const ARR=new Map();let arrBusy=false;                                  // station id -> {at, etas} or {at, err}
@@ -2956,30 +2969,31 @@ spop.addEventListener("pointerdown",e=>e.stopPropagation());
 for(const q of document.querySelectorAll(".pnl"))q.addEventListener("transitionend",e=>{if(e.target===q&&(e.propertyName==="scale"||e.propertyName==="translate"))labelsDirty=true});   // re-place labels once a panel settles
 
 /* ---- find a station: / or the magnifier. Matches the start of a name first, then anywhere in it ---- */
-const search=$("search"),sInput=$("sq"),sList=$("sres"),searchBtn=$("searchBtn");
+const search=$("search"),sInput=$("sq"),sList=$("sres"),sHint=$("shint"),searchBtn=$("searchBtn");
 const normQ=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 let sHits=[],sIdx=0,searchBack=null;
-function runSearch(){const q=normQ(sInput.value);sIdx=0;
-  if(!q){sHits=[];sList.innerHTML=`<li class="sh-hint">Type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}</li>`;sInput.removeAttribute("aria-activedescendant");return}
+function runSearch(){const q=normQ(sInput.value);sIdx=0;if(q)nearReset();
+  if(!q&&!nearOn){sHits=[NEAR];sList.innerHTML=`<li role="option" id="sr0" class="nearrow" data-i="0" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.4"/><path d="M10 1.8v2.8M10 15.4v2.8M1.8 10h2.8M15.4 10h2.8M10 10h.01"/></svg><span class="sn">Stations near me<small>Your location stays on this device</small></span></li>`;
+    sHint.innerHTML=`Or type a station, like Belmont${glOn?", or a bus stop&rsquo;s streets, like Damen Addison":" or Ogilvie"}`;sInput.setAttribute("aria-activedescendant","sr0");return}
   const sc=r=>{const a=normQ(r.label),f=normQ(r.full);return a.startsWith(q)?0:f.startsWith(q)?1:(" "+f).includes(" "+q)?2:f.includes(q)?3:9};
-  sHits=STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
-  const trains=sHits.length,found=glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...found.slice(0,8).map(s=>stopRec(s.row)));
+  const[near,nearBus]=nearOn?nearHits():[];
+  sHits=near||STATIONS.map(r=>[sc(r),r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label)).slice(0,8).map(x=>x[1]);
+  const trains=sHits.length,found=!near&&glOn?findStops(sInput.value):[],more=found.length-8;sHits.push(...nearBus||found.slice(0,8).map(s=>stopRec(s.row)));
   const busNote=!glOn||bstops?"":bstopsErr?"Bus stops didn&rsquo;t load. Close this and try again.":"Getting bus stops…";
   sList.innerHTML=(sHits.length?sHits.map((r,i)=>(i===trains?`<li class="sh-kick kick2" role="presentation">Bus stops</li>`:"")+`<li role="option" id="sr${i}" data-i="${i}" aria-selected="${i===0}">`
-      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(rtBadge).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join("")
-    :busNote?"":`<li class="sh-hint">No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.</li>`)
-    +(more>0?`<li class="sh-hint">${more} more bus stops match. Add the cross street.</li>`:"")+(busNote?`<li class="sh-hint">${busNote}</li>`:"");
+      +`<span class="sn">${esc(r.full)}${r.stop?`<small>${r.dir}</small>`:""}${near?`<small>${fmtMi(milesTo(r.xy))} away</small>`:""}</span><span class="sb">${r.stop?r.rts.slice(0,5).map(rtBadge).join("")+(r.rts.length>5?`<small>+${r.rts.length-5}</small>`:""):ORDER.filter(k=>r.lines.has(k)).map(bullet).join("")}</span></li>`).join(""):"");
+  sHint.innerHTML=(sHits.length||busNote?"":`No station${glOn?" or bus stop":""} matches “${esc(sInput.value.trim())}”. Try part of the name, like “Fuller” or “Union”.`)+(more>0?`${more} more bus stops match. Add the cross street.`:"")+(busNote?" "+busNote:"");
   if(sHits.length)sInput.setAttribute("aria-activedescendant","sr0");else sInput.removeAttribute("aria-activedescendant")}
 function markSearch(){[...sList.querySelectorAll("[role=option]")].forEach((li,i)=>li.setAttribute("aria-selected",String(i===sIdx)));
   sInput.setAttribute("aria-activedescendant","sr"+sIdx);const li=$("sr"+sIdx);if(li)li.scrollIntoView({block:"nearest"})}
-function pickSearch(i){const r=sHits[i];if(!r)return;closeSearch(false);closeAlerts();if(selected)closeCard();stopFollowing();
+function pickSearch(i){const r=sHits[i];if(!r)return;if(r.near){findNear();return}closeSearch(false);closeAlerts();if(selected)closeCard();stopFollowing();
   flyTo(viewOf(r,FIT_W*.22));
   setTimeout(()=>{if(spopRec!==r){openStationPop(r);spopBack=searchBtn}},reduceMotion()?0:680)}
 function openSearch(){searchBack=document.activeElement;closeAlerts();closeSndMenu();
   if(isNarrow()){search.style.left="8px";search.style.right="8px";search.style.top=(document.querySelector(".top").getBoundingClientRect().bottom+6)+"px"}
   else{const b=searchBtn.getBoundingClientRect();search.style.right="";search.style.left=Math.max(8,b.left-6)+"px";search.style.top=(b.bottom+8)+"px"}
-  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";runSearch();if(glOn&&!bstops)loadStops().then(()=>{if(search.classList.contains("on"))runSearch()});sInput.focus({preventScroll:true})}
-function closeSearch(refocus){if(!search.classList.contains("on"))return;search.classList.remove("on");searchBtn.setAttribute("aria-expanded","false");
+  search.classList.add("on");searchBtn.setAttribute("aria-expanded","true");sInput.value="";nearReset();runSearch();if(glOn&&!bstops)loadStops().then(()=>{if(search.classList.contains("on"))runSearch()});sInput.focus({preventScroll:true})}
+function closeSearch(refocus){if(!search.classList.contains("on"))return;search.classList.remove("on");nearAsk++;searchBtn.setAttribute("aria-expanded","false");
   if(refocus!==false&&searchBack&&searchBack.focus)searchBack.focus({preventScroll:true})}
 searchBtn.onclick=e=>{e.stopPropagation();search.classList.contains("on")?closeSearch():openSearch()};
 sInput.addEventListener("input",runSearch);
@@ -3155,6 +3169,32 @@ function moodFrame(dt){
   moodTxt.style.transform=`translateX(${tickX.toFixed(1)}px)`}
 const hoverStop=matchMedia("(hover:hover)");
 new ResizeObserver(()=>document.documentElement.style.setProperty("--toph",Math.round(document.querySelector(".top").getBoundingClientRect().height)+"px")).observe(document.querySelector(".top"));
+/* =====================================================================
+   NEAR ME
+   The first row of the search panel: the stations and bus stops closest to you, and a dot on the map where you are. The
+   browser asks permission, once you tap it and never before. Where you are stays in this page: it isn't saved or sent anywhere.
+   ===================================================================== */
+const NEAR={near:true},FAR_MI=50,meDot=$("me"),nearMsg=$("nearmsg");
+let me=null,nearOn=false,nearAsk=0;                                         // me: {xy, off: how far out it may be, in miles}
+const milesTo=xy=>Math.hypot(xy[0]-me.xy[0],xy[1]-me.xy[1])/GP.k/1.609344;
+const fmtMi=m=>m<.1?Math.max(50,Math.round(m*5280/50)*50)+" ft":m<10?m.toFixed(1)+" mi":Math.round(m)+" mi";
+const closest=(l,xy,n)=>l.map(r=>[milesTo(xy(r)),r]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(x=>x[1]);
+function nearHits(){return[closest(STATIONS,r=>r.xy,5),glOn&&bstops?closest(bstops,s=>s.xy||=geo(s.row[3],s.row[4]),3).map(s=>stopRec(s.row)):[]]}
+function sayNear(msg){nearMsg.textContent=msg}
+function nearReset(){nearOn=false;nearAsk++;sayNear("")}
+const NEAR_ERR={1:"Your browser isn’t sharing your location. Allow it for this site in your browser’s settings, or type a station.",
+  2:"Your device couldn’t work out where you are. Try again, or type a station.",3:"Finding you took too long. Try again, or type a station."};
+function findNear(){if(!navigator.geolocation){sayNear(NEAR_ERR[2]);return}
+  const ask=++nearAsk;sayNear("Finding you…");if(!matchMedia("(pointer:coarse)").matches)sInput.focus({preventScroll:true});   // arrows and Enter go on working; on a phone the keyboard stays down
+  navigator.geolocation.getCurrentPosition(({coords:c})=>{if(ask!==nearAsk)return;                             // closed, or typing by now: nobody is waiting for it
+    me={xy:geo(c.latitude,c.longitude),off:c.accuracy/1609.344};
+    const far=milesTo(closest(STATIONS,r=>r.xy,1)[0].xy);
+    if(!(far<=FAR_MI)){me=null;sayNear(`The nearest station is about ${Math.round(far).toLocaleString("en-US")} miles from you. NITABot covers Chicago and its suburbs.`);return}
+    nearOn=true;sInput.value="";sayNear(me.off>.5?`Your device only knows where you are to about ${fmtMi(me.off)}, so this may be off.`:"");runSearch()},
+  e=>{if(ask===nearAsk)sayNear(NEAR_ERR[e.code]||NEAR_ERR[2])},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+function placeMe(){const q=me&&scr(me.xy),on=!!q&&q[0]>-20&&q[1]>-20&&q[0]<cw()+20&&q[1]<ch()+20&&q[2]>0;
+  if(meDot.hidden===on)meDot.hidden=!on;if(!on)return;
+  const tf=`translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`;if(tf!==meDot.style.transform)meDot.style.transform=tf}
 
 /* =====================================================================
    TRAIN OF THE MOMENT (screensaver)
@@ -4432,7 +4472,7 @@ function frame(now){
           t.nose.setAttribute("transform",`${rs} translate(${far.toFixed(1)} 0)`)}}}                                                    // on the sign's edge, whichever way it points
     {const o=t.in3d?(1-near3d()).toFixed(2):"";if(o!==t.signO)t.badge.style.opacity=t.signO=o}                 // close in, the 3D train takes over from its sign (still there to tap)
   }
-  waterFrame(now);busFrame(now,dt);atsFrame();placeRideCap(now,dt);satFrame();
+  waterFrame(now);busFrame(now,dt);atsFrame();placeRideCap(now,dt);placeMe();satFrame();
   const key=vb.x.toFixed(2)+","+vb.y.toFixed(2)+","+vb.w.toFixed(2)+","+ROT.a.toFixed(4)+PITCH.toFixed(4);
   if(key!==lastVB){lastVB=key;labelsDirty=true;
     {const w=twPx().toFixed(2)+"px";if(w!==lastTw)document.documentElement.style.setProperty("--tw",lastTw=w)}
@@ -4445,7 +4485,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLine,placeAt,loadPlaces,geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLine,placeAt,loadPlaces,get me(){return me},geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);
