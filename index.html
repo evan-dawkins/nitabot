@@ -98,6 +98,10 @@ window.__leaving=true;document.documentElement.style.visibility="hidden";locatio
   color-scheme:light;
 }
 
+/* night mode (core/night.js): the dark theme, darker, so the lines still running stand out */
+:root[data-night]:not([data-theme="light"]){--bg:#0B141B;--lake:#071623;--shore:#25465D;--city:#0F1C26;--town:#0A131A;--townedge:#182833;--grid:rgba(150,180,205,.035);--stateline:#33475A;--statelbl:#31475A;--lakelbl:#28557A;--wave:#4B7391}
+.asleep{opacity:.22} text.asleep{opacity:.38} .asleep{transition:opacity 1.5s}
+
 :root[data-theme="light"] .train .glow{opacity:.1}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;
@@ -939,6 +943,7 @@ body.chasing .xmerry{display:none}
   <button role="menuitemcheckbox" data-v="buses" aria-checked="false"><span class="ck" aria-hidden="true"></span><span>Buses</span><kbd>B</kbd></button>
   <button role="menuitem" data-v="sat"><span class="ck" aria-hidden="true"></span><span>Map: street</span><kbd>S</kbd></button>
   <button role="menuitemcheckbox" data-v="dark" aria-checked="false"><span class="ck" aria-hidden="true"></span><span>Dark mode</span><kbd>T</kbd></button>
+  <button role="menuitemcheckbox" data-v="night" aria-checked="false" title="Comes on by itself when most routes have stopped"><span class="ck" aria-hidden="true"></span><span>Night mode</span><kbd>N</kbd></button>
 </div>
 <div id="apanel" class="pnl" role="dialog" aria-label="Service alerts"><div class="ahd"><b>Service alerts</b><span id="ascope"></span><button id="aclose" aria-label="Close alerts">×</button></div><div id="afilt"></div><div class="alist" id="alist"></div></div>
 <div id="notice" class="pnl" role="status"></div>
@@ -980,7 +985,7 @@ body.chasing .xmerry{display:none}
   <details class="more ks"><summary><span>Keyboard shortcuts</span></summary>
   <div class="keys" aria-label="Keyboard shortcuts">
     <span><kbd>/</kbd>Find a station or stop</span><span><kbd>?</kbd>This guide</span><span><kbd>T</kbd>Light or dark</span><span><kbd>S</kbd>Street or satellite map</span>
-    <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>B</kbd>Buses</span><span><kbd>E</kbd>Explore: fly around</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
+    <span><kbd>C</kbd>3D trains or arrows</span><span><kbd>M</kbd>Sound on or off</span><span><kbd>B</kbd>Buses</span><span><kbd>N</kbd>Night mode</span><span><kbd>E</kbd>Explore: fly around</span><span><kbd>+</kbd><kbd>&minus;</kbd>Zoom</span><span><kbd>0</kbd>Whole map</span>
     <span><kbd>&larr;</kbd><kbd>&rarr;</kbd>Stations and trains on the map</span><span><kbd>Esc</kbd>Close</span>
   </div>
   </details>
@@ -1402,6 +1407,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
   if((e.key==="b"||e.key==="B")&&glOn)busBtn.click();
+  if(e.key==="n"||e.key==="N")nightToggle();
   if(e.key==="e"||e.key==="E")xpBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
 /* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
@@ -1514,10 +1520,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark"};
+function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark",night:nightOn};
   for(const k in on)sndMenu.querySelector(`[data-v="${k}"]`).setAttribute("aria-checked",String(on[k]))}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
-  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
+  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn,night:{click:nightToggle}})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
 sndMenu.addEventListener("keydown",e=>{const items=[...sndMenu.querySelectorAll("button")],i=items.indexOf(document.activeElement);
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus()}
@@ -3863,7 +3869,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,text
    A bus's card is the station card (spop), as the airport train's is. Never counted as trains, in the ticker or read out.
    ===================================================================== */
 const BUS_POLL=30000,BUS_KEY="nitabot.buses",BUS_LEN=12.2;
-let busOn=(()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}})();
+const busKept=()=>{try{return localStorage.getItem(BUS_KEY)==="1"}catch(_){return false}};let busOn=busKept();
 let buses=[],busGrow=1,busAlpha=0,busTry=0,busFails=0,busAsking=false,busTold="",busNews=0;
 const busDown={CTA:0,Pace:0},busOf=b=>b.pace?"Pace":"CTA";
 const busById=new Map(),busPaths=new Map(),busNext=new Map(),busBtn=$("busBtn");
@@ -4212,9 +4218,12 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   const band=()=>flat({uniforms:{m:uM,gap:uGap,w:{value:0},c:{value:new THREE.Color},o:{value:1}},
     vertexShader:"attribute vec2 n,v;uniform mat4 m;uniform float gap,w;void main(){gl_Position=m*vec4(position.xy+v*gap+n*w,0.,1.);}",
     fragmentShader:"uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c,o);}"});
+  const halo=()=>{const m=band();m.vertexShader=m.vertexShader.replace("uniform","varying float e;uniform").replace("void main(){","void main(){e=float(1-2*(gl_VertexID&1));");   // night mode's glow: brightest along the line, gone at its edge. The brighter of the two wins, so it never doubles up where a curve folds it over itself
+    m.fragmentShader="varying float e;uniform vec3 c;uniform float o;void main(){float f=1.-abs(e);gl_FragColor=vec4(c*o*f*f,1.);}";
+    m.blending=THREE.CustomBlending;m.blendEquation=THREE.MaxEquation;m.blendSrc=m.blendDst=THREE.OneFactor;return m};
   const scene=new THREE.Scene(),add=(geo,mat,order,Kind=THREE.Mesh)=>{geo.boundingSphere=new THREE.Sphere;const m=new Kind(geo,mat);m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
   const tracks=ORDER.map((key,i)=>{const L=LINES[key],g=ribbon(L.routes.map(r=>({pts:r.anc,slot:r.slot}))),metra=L.sys==="metra",at=metra?100+i:10+i;
-    return{key,metra,at,k:1,edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
+    return{key,metra,at,k:1,g:0,glow:add(g,halo(),1),edge:add(g,band(),0),line:add(g,band(),at),stripe:metra?add(g,band(),at+.5):null}});
   const airport=ATS?["edge","line"].map((q,i)=>add(ribbon(ATS.tracks.map(pts=>({pts}))),band(),200+i)):[];
 
   /* ---- trails: where each marker has really been drawn, never ahead of it (drawTrail picks the stretch) ---- */
@@ -4284,9 +4293,9 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   function place(main){                                                         // sizes, fades and the camera, just before drawing
     uM.value.fromArray(main).multiply(new THREE.Matrix4().makeTranslation(OX,OY,0)).multiply(new THREE.Matrix4().makeScale(U,U,U));
     const upp=vb.w/cw(),tw=twPx(),e=ctaK<0?0:ctaK*ctaK*(3-2*ctaK);uGap.value=bundleGap(upp);
-    for(const t of tracks){const want=focusKey&&focusKey!==t.key?.07:1;t.k=reduceMotion()||Math.abs(want-t.k)<.01?want:t.k+(want-t.k)*.12;
+    for(const t of tracks){const ease=(k,want)=>reduceMotion()||Math.abs(want-k)<.01?want:k+(want-k)*.12;t.k=ease(t.k,lineDim(t.key));t.g=ease(t.g,lineGlow(t.key));
       const o=t.k*(t.metra?1:1-e*(1-CTA_GHOST)),y=t.key==="y"&&theme==="light",set=(m,w)=>{m.visible=o>.004;m.material.uniforms.w.value=w*upp/2;m.material.uniforms.o.value=o};
-      set(t.edge,tw+(y?2.2:1.6));set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
+      set(t.edge,tw+(y?2.2:1.6));set(t.glow,tw*7+8);t.glow.material.uniforms.o.value=o*t.g*.55;t.glow.visible=o*t.g>.01;set(t.line,tw*(t.metra?.92:1));if(t.stripe)set(t.stripe,tw*.34);
       const up=focusKey===t.key?90:0;t.line.renderOrder=t.at+up;if(t.stripe)t.stripe.renderOrder=t.at+up+.5}
     airport.forEach((m,i)=>{m.visible=atsAlpha>.01;m.material.uniforms.w.value=(i?2.2:5)*upp/2;m.material.uniforms.o.value=atsAlpha});
     const near=near3d(),O=ground();drawTrails(upp,1-e,near);placeTrains(O,upp,near);busGL.place({O,upp,big:bigNow(upp),MM,fade:1-e});
@@ -4297,9 +4306,10 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
      buildings and no town names (NITABot's own and the stations' are enough); street names stay upright and readable ---- */
   let streets=[],asking=false;const plain=on=>document.body.classList.toggle("nostreets",on);
   const NIGHT={background:"--bg",water:"--lake",waterway:"--lake",transportation:"#3A5062",building:"#223747",park:"#1D3A37",landcover:"#1B3336",landuse:"#1B2C38",boundary:"#4B6578",aeroway:"#2A4052"};
+  const LATE={...NIGHT,transportation:"#1D2D39",building:"#101D27",park:"#0E201F",landcover:"#0D1C1E",landuse:"#0D1921",boundary:"#2B3E4B",aeroway:"#172732"};   // night mode: streets step back
   function streetPaint(l,light){const p={...l.paint},hue=c=>c&&c.startsWith("--")?css(c):c,layer=l.type==="background"?"background":l["source-layer"];   // by day the style's own colours with NITABot's water, at night NITABot's own
-    if(l.type==="symbol"){if(!/shield/.test(l.id)){p["text-color"]=light?"#4A5866":"#B9C6D2";p["text-halo-color"]=light?"#FFFFFF":css("--bg");p["text-halo-width"]=1.4}return p}
-    const c=light?(/^water/.test(layer||"")?css("--lake"):null):hue(NIGHT[layer]);
+    if(l.type==="symbol"){if(!/shield/.test(l.id)){p["text-color"]=light?"#4A5866":nightOn?"#7F909E":"#B9C6D2";p["text-halo-color"]=light?"#FFFFFF":css("--bg");p["text-halo-width"]=1.4}return p}
+    const c=light?(/^water/.test(layer||"")?css("--lake"):null):hue((nightOn?LATE:NIGHT)[layer]);
     if(c)for(const k of["background-color","fill-color","fill-outline-color","line-color"])if(k in p||k===l.type+"-color")p[k]=/casing/.test(l.id)&&!light?css("--bg"):c;
     return p}
   async function getStreets(){if(streets.length||asking)return;asking=true;
@@ -4324,7 +4334,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     for(const l of["towns","townedge","city","grid"])show(l,mapBg==="street"&&!street&&document.body.classList.contains("nostreets"));show("sat",sat);for(const l of["lake","shore","states"])show(l,!street);
     for(const l of streets){show(l.id,street);if(street){const p=streetPaint(l,theme==="light");for(const k in p)P(l.id,k,p[k])}}
     const land=rgb(css("--city"));
-    for(const t of tracks){t.edge.material.uniforms.c.value=t.key==="y"&&theme==="light"?rgb("#9C8A00"):land;t.line.material.uniforms.c.value=rgb(LINES[t.key].color);if(t.stripe)t.stripe.material.uniforms.c.value=land}
+    for(const t of tracks){t.edge.material.uniforms.c.value=t.key==="y"&&theme==="light"?rgb("#9C8A00"):land;t.line.material.uniforms.c.value=t.glow.material.uniforms.c.value=rgb(LINES[t.key].color);if(t.stripe)t.stripe.material.uniforms.c.value=land}
     airport.forEach((m,i)=>m.material.uniforms.c.value=i?rgb(ATS_RED):land);drawn=""}
 
   const ready=new Promise(ok=>map.once("load",ok));await ready;
@@ -4335,12 +4345,12 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
     slow=Math.max(0,slow+(gap>36?1:-1));if(slow>45&&r>1){slow=0;map.setPixelRatio(Math.max(1,r-.5))}}
   glFrame=now=>{if(!glOn)return;
     const key=[vb.x,vb.y,vb.w,ROT.a,ROT.cx,ROT.cy,PITCH,cw(),ch(),focusKey,ctaK,atsAlpha].join();
-    if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==(focusKey&&focusKey!==t.key?.07:1))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
+    if(key===drawn&&now-drawnAt<(tracks.some(t=>t.k!==lineDim(t.key)||t.g!==lineGlow(t.key))?0:near3d()>.01?30:66))return;   // a still map: only the trains creep along, so 15 times a second is plenty, 33 close in
     if(key!==drawn)keepUp(now);
     if(key!==drawn)map.jumpTo({center:ll(ground()),zoom:mapZoom(),bearing:-ROT.a*180/Math.PI,pitch:PITCH*180/Math.PI});
     drawn=key;drawnAt=now;map.redraw()};
   map.getCanvas().addEventListener("webglcontextlost",()=>oldMap("the graphics card stopped"),{once:true});
-  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-night"]});
   if(chase)finishChase();                                                      // a ride that began on the old map: start clean
   mapChanged();glOn=true;document.body.classList.add("gl");
   window.__gl={map,busGL,get people(){return crowd.n},get doors(){return crowd.doors},tracks,models,touch:(a,b)=>clash(a.cars,b.cars),scr,ungeo,centre:c=>{const O=ground();return[c.position.x+O[0],O[1]-c.position.y]}};
@@ -4441,6 +4451,40 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
   // the whole cost the rest of the year: one date check at the top of each minute (Chicago's midnight is always one of those)
   (function tick(){setXmas(isXmas());setTimeout(tick,60050-Date.now()%60000)})();
 }
+
+/* =====================================================================
+   NIGHT MODE
+   While most routes have stopped for the night, the map goes dark, the lines still running glow and the ones that
+   stopped fade. When the night begins and ends comes from CTA's timetable (night.json, tools/build_night.py). Which lines
+   are asleep comes from the live trains: none on the map for three minutes, while that agency's feed is answering.
+   N, or the View menu, turns it on or off by hand, until the next time the timetable would.
+   ===================================================================== */
+let nights=[],nightOn=false,nightAuto=false,nightMine=null,nightWas="",nightSig="";
+const asleep=new Set,lineSeen={};
+const wallNow=()=>{const p=chiParts(serverNow());return p.year+p.month+p.day+p.hour+p.minute};
+const lineDim=key=>focusKey?(focusKey===key?1:.07):nightOn&&asleep.has(key)?.18:1;
+const lineGlow=key=>nightOn&&!asleep.has(key)&&(!focusKey||focusKey===key)&&document.documentElement.dataset.theme==="dark"?1:0;
+function loadNights(){fetch("night.json",{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(n=>{nights=n;nightTick()}).catch(()=>{})}   // without it, only by hand
+function setNight(on){nightOn=on;const root=document.documentElement,was=root.dataset.theme;
+  root.toggleAttribute("data-night",on);
+  if(on){nightWas=was;if(was!=="dark")setTheme("dark");busOn=true}         // the Owl buses are half of what's out
+  else{if(nightWas==="light"&&was==="dark")setTheme("light");busOn=busKept()}
+  busUI();nightSig="";nightLines();syncViewMenu()}
+function nightLines(){const mark=(g,v)=>g&&g.classList.toggle("asleep",v),off=keys=>nightOn&&keys.every(k=>asleep.has(k));
+  for(const[id,L]of labelEls){const rec=STN.get(id);if(rec)mark(L.t,off([...rec.lines]))}   // names come and go as the map moves
+  const now=Date.now(),ok={cta:feedHealthy(),metra:mEverLoaded&&now-mLastOk<3*METRA_POLL};
+  for(const t of trains)if(!t.gone)lineSeen[t.L.key]=now;
+  for(const k of ORDER)if(ok[isMetra(k)?"metra":"cta"])now-(lineSeen[k]||0)>180000?asleep.add(k):asleep.delete(k);
+  const sig=nightOn+[...asleep].join();if(sig===nightSig)return;nightSig=sig;setTimeout(nightLines,50);
+  for(const k of ORDER){mark(lineEls[k].track,off([k]));mark(lineEls[k].cases,off([k]))}
+  for(const rec of STATIONS)mark(rec.g,off([...rec.lines]));
+  for(const x of XLINKS)mark(x.g,off([...x.a.lines])||off([...x.b.lines]))}
+function nightTick(){const w=wallNow(),auto=nights.some(([a,b])=>w>=a&&w<b);
+  if(auto!==nightAuto){nightAuto=auto;nightMine=null}
+  const on=nightMine??auto;if(on!==nightOn){setNight(on);if(on&&nightMine==null)showHint("Night mode: lines glow while they&rsquo;re running and fade once they stop. Turn it off in the View menu.",null,{key:"night",ms:8000})}
+  else if(nightOn)nightLines()}
+function nightToggle(){nightMine=!nightOn;nightTick()}
+setInterval(nightTick,2000);loadNights();setInterval(loadNights,6*3600e3);
 applySat();
 /* =====================================================================
    MAIN LOOP
@@ -4529,7 +4573,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(GEO_ISSUES.length)console.warn("Map ordering issues:",GEO_ISSUES);
-window.__cta={get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLines,placeAt,loadPlaces,get me(){return me},geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
+window.__cta={nightToggle,nightTick,asleep,lineSeen,get nightOn(){return nightOn},get tour(){return tour},get cam(){return{...vb,a:ROT.a,cx:ROT.cx,cy:ROT.cy,pitch:PITCH}},startTour,tourPick,stopLeft,scr,busLines,flyLines,placeAt,loadPlaces,get me(){return me},geo,GP,cum,busAng,tickerItems,get buses(){return buses},busPaths,busAt,get busAlpha(){return busAlpha},ciSay,ciFacts,ciLines,mciFacts,mciLines,VOS,liveStats,pollMetra,get mTrips(){return mTrips},get VO(){return VO},setCheckins,get ciOn(){return ciOn},FAV,openStationPop,closeStationPop,renderBoard,get welcomeOpen(){return welcomeOpen},get hintTag(){return hintNow&&hintNow.tag},showAha,get introOpen(){return introOpen},get actx(){return actx},get sndOn(){return sndOn},get sndMode(){return sndMode},setSndMode,get RADAR_C(){return RADAR_C},get chase(){return chase},startRide:()=>startRide(performance.now()),get ROT(){return ROT},takeAlerts,get alerts(){return alerts},startSim,stopSim,get mode(){return mode},poll,LINES,STN,STATIONS,GEO_ISSUES,layoutLabels,ingest,get trains(){return trains},get vb(){return vb},set vb(v){vb=v},renderLabels,setFocus,selectTrain,fitAll,ARR,arrivalsTick,get FIT_W(){return FIT_W},updateMarkers,closeCard,locate,sAtD,get ctaFade(){return ctaK},glidePlan,curS,posDiag,posState,
   llAt:(key,ri,s,off=0)=>{const r=LINES[key].routes[ri],d=trackD(r,s),p=along(r.anc,r.ac,d),a=angAt(r,segAt(r.ac,d));return ungeo(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off)},
   trackD,sharedPrefix,idleFor:ms=>{lastInput=Date.now()-ms;tickIdle()},get chaseCap(){return!!(chase&&chase.cap)},ARR,inkOn,MH,metraHealth,pollAlerts,get spopRec(){return spopRec},get focusKey(){return focusKey},get STALE_AFTER(){return STALE_AFTER},get HIDE_UNRESOLVED(){return HIDE_UNRESOLVED}};
 applyStyle();tickHeader();poll();pollAlerts();pollMetra();loadTimetable();setInterval(loadTimetable,6*3600e3);requestAnimationFrame(frame);

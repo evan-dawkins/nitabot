@@ -124,6 +124,7 @@ addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest('input:not(
   if(e.key==="t"||e.key==="T")themeBtn.click();
   if(e.key==="c"||e.key==="C")styleBtn.click();
   if((e.key==="b"||e.key==="B")&&glOn)busBtn.click();
+  if(e.key==="n"||e.key==="N")nightToggle();
   if(e.key==="e"||e.key==="E")xpBtn.click();
   if(e.key==="m"||e.key==="M")setSndMode(sndMode==="off"?sndLast:"off");});
 /* ---- the new trains (signs, and 3D trains close in) or arrows; the choice is kept in this browser ---- */
@@ -236,10 +237,10 @@ function openSndMenu(){const r=sndBtn.getBoundingClientRect();
 function closeSndMenu(){if(!sndMenu.classList.contains("on"))return;sndMenu.classList.remove("on");sndBtn.setAttribute("aria-expanded","false")}
 sndBtn.onclick=e=>{e.stopPropagation();sndMenu.classList.contains("on")?closeSndMenu():openSndMenu()};
 sndMenu.addEventListener("pointerdown",e=>e.stopPropagation());
-function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark"};
+function syncViewMenu(){const on={trains:newTrains,buses:busOn,dark:document.documentElement.dataset.theme==="dark",night:nightOn};
   for(const k in on)sndMenu.querySelector(`[data-v="${k}"]`).setAttribute("aria-checked",String(on[k]))}
 sndMenu.addEventListener("click",e=>{if(e.target.closest("#ciTog")){e.stopPropagation();setCheckins(!ciOn);return}
-  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
+  const v=e.target.closest("[data-v]");if(v){e.stopPropagation();({trains:styleBtn,buses:busBtn,sat:$("satBtn"),dark:themeBtn,night:{click:nightToggle}})[v.dataset.v].click();syncViewMenu();setTimeout(syncViewMenu,80);setTimeout(syncViewMenu,500);return}
   const q=e.target.closest("[data-m]");if(!q)return;e.stopPropagation();setSndMode(q.dataset.m);closeSndMenu();sndBtn.focus({preventScroll:true})});
 sndMenu.addEventListener("keydown",e=>{const items=[...sndMenu.querySelectorAll("button")],i=items.indexOf(document.activeElement);
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus()}

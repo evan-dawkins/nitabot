@@ -69,6 +69,10 @@
   color-scheme:light;
 }
 
+/* night mode (core/night.js): the dark theme, darker, so the lines still running stand out */
+:root[data-night]:not([data-theme="light"]){--bg:#0B141B;--lake:#071623;--shore:#25465D;--city:#0F1C26;--town:#0A131A;--townedge:#182833;--grid:rgba(150,180,205,.035);--stateline:#33475A;--statelbl:#31475A;--lakelbl:#28557A;--wave:#4B7391}
+.asleep{opacity:.22} text.asleep{opacity:.38} .asleep{transition:opacity 1.5s}
+
 :root[data-theme="light"] .train .glow{opacity:.1}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;

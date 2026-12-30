@@ -48,6 +48,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 | `layers/glmap.js` | The map itself: MapLibre and three.js, from `vendor/`, under the stations and trains |
 | `layers/trains3d.js` | The new trains' 3D cars, built from boxes: an 'L' train and a Metra train |
 | `holiday/christmas.js` | Christmas theme, December 24 and 25 in Chicago: snow, lights, hats (`?xmas=1` / `?xmas=0` to preview) |
+| `core/night.js` | Night mode: when it's night (`night.json`), and which lines are asleep |
 | `core/main.js` | Main loop and start-up |
 | `shell/end.html` | Closes the page |
 
