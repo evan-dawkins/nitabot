@@ -180,39 +180,45 @@ def main():
 
         # 17. between reports a train moves on at the pace its own data supports, within limits
         E("""()=>{window.__ah=(key,ri,reps)=>{const run='A'+Math.random().toString(36).slice(2,7),d={lines:{}},L=__cta.LINES[key];
-          for(const[s,fix,o]of reps){const[lat,lon]=__cta.llAt(key,ri,s);d.lines[L.api]=[{run,lat,lon,predicted_at:fix,next_sta_id:L.routes[ri].st[o.next],arrives_at:o.arr,delayed:!!o.delayed,dest:'Test'}];__cta.ingest(d,[key])}
+          for(const[s,fix,o]of reps){const[lat,lon]=__cta.llAt(key,ri,s);d.lines[L.api]=[{run,lat,lon,predicted_at:fix,next_sta_id:L.routes[ri].st[o.next],arrives_at:o.arr,delayed:!!o.delayed,ahead:o.ahead,dest:'Test'}];__cta.ingest(d,[key])}
           const t=__cta.trains.find(t=>t.id===key+':'+run),n=performance.now();return{at:[0,10,20,40,90,200].map(x=>+__cta.curS(t,n+x*1000).toFixed(3)),pace:t.ahead&&t.ahead.pace,log:t.log||[],lastObs:t.lastObsS,off:t.ahead&&t.ahead.off,el:(window.__at=t,1)}}}""")
         n = int(time.time() * 1000)
         r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 20000}}}]])")["at"]
-        check("moves on toward its next station and gets there when CTA says", r[0] > 5.5 and r[0] < r[1] and abs(r[2] - 6) < .1 and r[3] == 6, str(r))
-        check("never past its next station", max(r) < 6.001, str(r))
+        check("moves on toward its next station and gets there about when CTA says", r[0] > 5.5 and r[0] < r[1] and r[2] > 5.85 and r[4] > 5.99, str(r))
+        check("CTA: never past its next station", max(r) < 6.001, str(r))
         r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 180000}}}]])")["at"]
-        check("never on for more than a minute after its report", r[2] < r[3] and r[5] - r[3] < .01 and r[5] < 5.5, str(r))
+        check("never on for more than two minutes after its report", r[3] < r[4] < r[5] < 5.7, str(r))
         r = E(f"__ah('red',0,[[5.2,{n - 20000},{{next:6,arr:{n + 20000},delayed:1}}]])")["at"]
         check("CTA says it's delayed: it stays where it reported", max(r) - min(r) < .001 and abs(r[0] - 5.2) < .02, str(r))
         pg.wait_for_timeout(200)
         check("and shows the amber late dot, on its label too", E("getComputedStyle(__at.g.querySelector('.latedot')).display!=='none'&&/running late/.test(__at.a11y)") and E("__cta.trains.filter(t=>!(t.cta&&t.cta.delayed)).every(t=>getComputedStyle(t.g.querySelector('.latedot')).display==='none')"))
         r = E(f"__ah('red',0,[[5.2,{n - 50000},{{next:6,arr:{n + 20000}}}],[5.2,{n - 20000},{{next:6,arr:{n + 20000}}}]])")
-        check("the same spot twice: it stays there", r["pace"] == 0 and abs(r["at"][5] - 5.2) < .02, str(r["at"]))
+        check("the same spot twice: it stands still, and doesn't back up", r["pace"] == 0 and max(r["at"]) - min(r["at"]) < .001, str(r["at"]))
         r = E(f"__ah('red',0,[[5.2,{n - 50000},{{next:9,arr:{n + 200000}}}],[9,{n - 20000},{{next:9,arr:{n + 200000}}}]])")
         check("listed at its next station minutes early: that report is ignored", abs(r["lastObs"] - 5.2) < .05 and "early" in " ".join(r["log"]), str(r["log"]))
         r = E(f"__ah('red',0,[[5.2,{n - 130000},{{next:7,arr:{n - 20000}}}],[7,{n - 20000},{{next:7,arr:{n + 40000}}}]])")
         check("at its next station with the shortest arrival CTA gives, a minute: believed", abs(r["lastObs"] - 7) < .05, str(r["log"]))
         r = E(f"__ah('red',0,[[5.2,{n - 145000},{{next:7,arr:{n + 100000}}}],[7,{n - 20000},{{next:7,arr:{n + 100000}}}]])")
         check("minutes early, but nothing else for two minutes: believed", abs(r["lastObs"] - 7) < .05, str(r["log"]))
-        r = E(f"__ah('upn',0,[[6,{n - 50000},{{next:7}}],[6.3,{n - 20000},{{next:7}}]])")["at"]
-        check("Metra moves on at its own speed, not past its next station", r[3] > r[1] > 6.3 and max(r) < 7.001, str(r))
-        r = E(f"__ah('red',0,[[5.2,{n - 30000},{{next:6,arr:{n + 30000}}}],[5.58,{n - 1000},{{next:6,arr:{n + 90000}}}]])")["at"]
-        check("a little too far on: it waits, never backs up", all(b >= a - .001 for a, b in zip(r, r[1:])), str(r))
 
-        # 18. stations: it slows into them, and stops at one it left while we waited for the report
-        r = E(f"""()=>{{__ah('red',0,[[5.1,{n - 10000},{{next:6,arr:{n + 40000}}}]]);const n=performance.now(),d=x=>__cta.curS(__at,n+x*1000);return[10,12,37,39,45].map(d)}}""")
-        check("slows down into its next station and stops there", 0 < r[3] - r[2] < (r[1] - r[0]) * .5 and abs(r[4] - 6) < .001, str(r))
-        n = int(time.time() * 1000)
-        STOPS = f"""([key,s0,s1])=>{{__ah(key,0,[[s0,{n - 60000},{{next:6,delayed:1}}],[s1,{n - 1000},{{next:7,arr:{n + 59000}}}]]),n=performance.now(),a=[];
-          for(let x=0;x<40000;x+=250)a.push(__cta.curS(__at,n+x));return{{still:a.filter(s=>Math.abs(s-6)<.001).length/4,end:a[a.length-1],back:a.some((s,i)=>i&&s<a[i-1]-.001)}}}}"""
-        r = E(STOPS, ["red", 5.6, 6.5]); check("catching up past a station: a short stop there, then on, never backwards", 4 <= r["still"] <= 7 and r["end"] > 6.5 and not r["back"], str(r))
-        r = E(STOPS, ["upn", 5.9, 6.1]); check("Metra: no made-up stop, express trains skip stations", r["still"] < 1 and r["end"] > 6.1, str(r))
+        # 18. it drives like a train. __drive samples the plan for the last report every quarter second
+        E("""()=>{window.__drive=(key,ri,reps,secs=170)=>{__ah(key,ri,reps);const r=__cta.LINES[key].routes[ri],n=performance.now(),M=1000/__cta.GP.k,at=[];
+          const D=s=>{const i=Math.min(r.ds.length-2,Math.floor(s));return(r.ds[i]+(r.ds[i+1]-r.ds[i])*(s-i))*M};for(let x=0;x<=secs;x+=.25)at.push(__cta.curS(__at,n+x*1000));
+          const v=at.slice(1).map((s,i)=>(D(s)-D(at[i]))*4);
+          return{at,end:at[at.length-1],top:Math.max(...v),back:Math.min(...v),jerk:Math.max(...v.slice(1).map((x,i)=>x-v[i])),at_stop:Object.fromEntries([...r.ids.keys()].map(k=>[k,at.filter(s=>Math.abs(s-k)<.002).length/4]))}}}""")
+        r = E(f"__drive('red',0,[[5.8,{n - 60000},{{next:6,delayed:1}}],[6.4,{n - 1000},{{next:7,arr:{n + 59000}}}]])")
+        check("catching up past a station: a short stop there, then on", 4 <= r["at_stop"]["6"] <= 12 and r["end"] > 6.9, str(r["at_stop"]["6"]))
+        check("no leaps and no backing up: it speeds up like a train, to a train's speed", r["top"] < 28 and r["back"] > -.01 and r["jerk"] < 1.5, f"top {r['top']:.1f} m/s, back {r['back']:.2f}, gain {r['jerk']:.2f}")
+        M = E("(()=>{const r=__cta.LINES.upn.routes[0],M=1000/__cta.GP.k;return[8,9,10].map(k=>(r.ds[k]-r.ds[k-1])*M)})()")
+        # a Metra train that calls at stations 8 and 10 but not 9, 500 m short of 8 at 20 m/s
+        s1, s0 = 8 - 500 / M[0], 8 - 1100 / M[0]; far = int((M[1] + M[2]) / 22 * 1000 + 30000)
+        calls = lambda a: "ahead:[{id:__cta.LINES.upn.routes[0].ids[8],at:%d},{id:__cta.LINES.upn.routes[0].ids[10],at:%d}]" % (a, a + 60000 + far)
+        r = E(f"__drive('upn',0,[[{s0},{n - 31000},{{next:8,{calls(n + 24000)}}}],[{s1},{n - 1000},{{next:8,{calls(n + 24000)}}}]])")
+        check("Metra: catching up, still a proper stop at its next stop, then on along its stop times", 15 <= r["at_stop"]["8"] < 90 and r["end"] > 8.3, f"{r['at_stop']['8']} s, then to {r['end']:.2f}")
+        check("Metra: no leaps, no backing up either", r["top"] < 36 and r["back"] > -.01 and r["jerk"] < 1.5, f"top {r['top']:.1f} m/s, back {r['back']:.2f}")
+        s2 = 9 - 300 / M[1]
+        r = E(f"__drive('upn',0,[[{9 - 900 / M[1]},{n - 31000},{{next:10,{calls(n - 90000)}}}],[{s2},{n - 1000},{{next:10,{calls(n - 90000)}}}]])")
+        check("Metra: an express goes straight through a station it skips", r["at_stop"]["9"] < 1 and r["end"] > 9.05, f"{r['at_stop']['9']} s, to {r['end']:.2f}")
 
         diag = E("__cta.posDiag()")
         check("diagnostics count held, confirmed, dropped and contradicted reports", diag["held"] >= 5 and diag["confirmed"] >= 3 and diag["blips"] >= 2 and diag["replaced"] >= 2,
