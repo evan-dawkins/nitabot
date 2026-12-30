@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 check, results = N.check, N.results
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # the camera every frame: time, the ground in the middle of the screen, how wide the view is, its turn, phase, flying, who
-LOG = """()=>{window.__log=[];const f=()=>{const c=__cta.cam,x=__cta.chase,h=c.w*innerHeight/innerWidth,dx=c.x+c.w/2-c.cx,dy=c.y+h/2-c.cy,C=Math.cos(c.a),S=Math.sin(c.a);
-  __log.push([performance.now(),c.cx+dx*C+dy*S,c.cy-dx*S+dy*C,c.w,c.a,x?x.phase:'',!!(x&&x.fly),x&&x.t?x.t.id:'']);requestAnimationFrame(f)};f()}"""
+LOG = """()=>{window.__log=[];const f=now=>{const c=__cta.cam,x=__cta.chase,h=c.w*innerHeight/innerWidth,dx=c.x+c.w/2-c.cx,dy=c.y+h/2-c.cy,C=Math.cos(c.a),S=Math.sin(c.a);
+  __log.push([now,c.cx+dx*C+dy*S,c.cy-dx*S+dy*C,c.w,c.a,x?x.phase:'',!!(x&&x.fly),x&&x.t?x.t.id:'']);requestAnimationFrame(f)};requestAnimationFrame(f)}"""
 SKIP = "ms=>{__cta.chase.t0-=ms}"
 KIND = "(t=>t.bus?'bus':t.L.sys)"
 
@@ -77,7 +77,7 @@ def main():
         E("()=>{__cta.tour.bag=['bus'];__cta.chase.phase='ride';__cta.chase.fly=null;__cta.chase.t0-=40000}"); pg.wait_for_function("__cta.chase.fly&&__cta.chase.t.bus", timeout=5000); check("the card goes away as it flies on", not E(CARD))
         pg.wait_for_function("__cta.chase.phase==='ride'", timeout=20000); pg.wait_for_timeout(2500); w = E("__cta.vb.w/__cta.GP.k"); px = []
         for _ in range(8): px.append(E("__cta.chase.t.px")); pg.wait_for_timeout(200)
-        r = E(POINT); check("the card points at a bus too", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"] and r["clear"], str(r))
+        r = E(POINT); check("the card lists the next two stops", E("document.querySelectorAll('#ridecap .rc-s').length") == 2, pg.inner_text("#ridecap").replace("\n", " | ")); check("the card points at a bus too", r["dx"] < 4 and 10 < r["up"] < 90 and r["on"] and r["clear"], str(r))
         check("a bus gets a closer ride than a train, drawn big, and holds its size", w < .8 and min(px) > 30 and max(px) - min(px) < .5, f"{w:.2f} km across, {2 * min(px):.0f} px long")
         # riders, at a bus stop and at a station: the plan is set by hand so the stop comes at once
         T.BUS["down"] = True                                                   # no news of it meanwhile
@@ -95,7 +95,12 @@ def main():
           a.t0=performance.now();a.at=a.at.map((_,i)=>i<20?p:p+(i-19)*.05);__cta.chase.t=t;__cta.chase.dir=undefined;__cta.chase.t0=performance.now();const o={left:__cta.stopLeft(t,performance.now()),seen:0};
           for(let i=0;i<80;i++){await w(100);o.seen=Math.max(o.seen,__gl.people)}await w(2400);o.moving=__cta.stopLeft(t,performance.now());o.after=__gl.people;return o}""")
         check("the same at a station, and nobody's left once the train is off", 9000 < r["left"] <= 10000 and r["seen"] >= 3 and r["moving"] == 0 and r["after"] == 0, str(r))
-        pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); pg.wait_for_function("!__cta.chase", timeout=6000)
+        # after many flights the turns have added up: going home takes the short way round
+        r = E("""async()=>{const f=()=>new Promise(requestAnimationFrame),s=()=>Math.sin(__cta.ROT.a);__cta.chase.a+=6*Math.PI;await f();await f();const before=__cta.ROT.a,look=s();document.getElementById('xpExit').click();
+          await f();let was=__cta.ROT.a,sum=0;const jump=Math.abs(s()-look);for(const T=performance.now();__cta.chase&&performance.now()-T<9000;){await f();sum+=Math.abs(__cta.ROT.a-was);was=__cta.ROT.a}return{before,sum,jump}}""")
+        check("Exit after many rides: at most half a turn on the way out, with no jump", r["before"] > 9 and r["sum"] <= 3.3 and r["jump"] < .1, str(r))
+        E("__cta.startTour()"); pg.wait_for_function("__cta.chase&&__cta.chase.fly", timeout=3000)
+        pg.keyboard.press("Escape"); pg.wait_for_function("!__cta.tour", timeout=1000); check("Esc works mid-flight too, with no card up", True); pg.wait_for_function("!__cta.chase", timeout=6000)
         check("Esc ends it, back to the whole flat map", E("Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0&&__gl.map.getPitch()<1") and not E("document.body.classList.contains('touring')"))
         pg.keyboard.press("e"); pg.wait_for_timeout(2500); check("E starts it again", E("!!__cta.tour&&!!__cta.chase.fly"))
         pg.click("#xpExit"); pg.wait_for_function("!__cta.chase", timeout=6000); check("Exit works mid-flight", E("!__cta.tour&&Math.abs(__cta.vb.w-__cta.fitAll().w)<1&&__cta.ROT.a===0"))
