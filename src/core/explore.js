@@ -24,7 +24,7 @@ function tourNext(now){const t=tourPick();if(!t){endChase(now,false);return}
   if(chase)hideChaseCard();
   const next=!!tour.last;tour.last=t;camAnim=null;following=null;ciPrep(t);if(!t.bus)nextStops(t,3);
   chase={phase:"in",t0:now,start:-1e9,t,home:chase&&chase.home||fitAll(),from:{...vb},a:0,tilt:0,goTilt:!still&&canTilt()};
-  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,km,next,w1:v.w,
+  const v=rideVB(t,0),km=Math.hypot(t.shown[0]-c[0],t.shown[1]-c[1])/GP.k,f=chase.fly={c,w,a,tilt,next,w1:v.w,
     ms:still?0:Math.min(FLY.MAX,Math.max(FLY.MIN,7000+2200*Math.log(1+km)))};
   // it faces where it's going, then turns in behind the train
   f.d1=km>FLY.TURN?angDiff(a,-Math.PI/2-Math.atan2(t.shown[1]-c[1],t.shown[0]-c[0])):0;f.mid=a+f.d1;
@@ -42,7 +42,7 @@ function flyFrame(now,dt){const f=chase.fly,t=chase.t,k=f.ms?Math.max(0,Math.min
   const flat=chase.goTilt?1:0;setTilt((f.tilt+(flat-f.tilt)*smooth(k/.5))*(1-.25*Math.sin(Math.PI*k)**2*Math.min(1,f.up)));
   if(k>=1){chase.fly=null;chase.phase="ride";chase.t0=now;showChaseCard(t);ciSay("start",t)}}
 function startTour(){if(tour)return;closeStationPop();closeCard();closeAlerts();closeSearch();if(focusKey)setFocus(null);
-  tour={bag:[],last:null};if(ciOn)voManifest("bus").then(m=>m&&actx&&voPack("core","bus"));
+  tour={bag:[],last:null};if(ciOn)for(const s of["fly","bus"])voManifest(s).then(m=>m&&actx&&voPack("core",s));
   if(chase&&chase.phase==="rest")chase=null;if(!chase)ROT.a=0;tourNext(performance.now());
   if(tour)tourUI();else showHint("No trains or buses to visit yet. Try again in a moment.",null,{force:true,tag:"tour"})}
 function tourUI(){document.body.classList.toggle("touring",!!tour);xpBtn.setAttribute("aria-pressed",String(!!tour));xpBtn.title=(tour?"Stop exploring":"Explore: fly from train to bus")+" (E)";xpBtn.setAttribute("aria-label",xpBtn.title)}
