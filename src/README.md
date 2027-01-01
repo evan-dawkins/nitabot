@@ -2,7 +2,7 @@
 
 `index.html` at the top of the repo is **generated**. Don't edit it by hand: the next build overwrites it. Edit the files here instead.
 
-`classic.html` is generated too: it is `classic/page.html`, the whole page as it was on December 24, 2026 (flat SVG map and arrows), with fresh map data. Desk Glance shows it (`index.html?dashboard` goes there), and so does any browser without WebGL 2. It is frozen on purpose, so changes to the main page can't reach Desk Glance; don't change it unless Desk Glance needs it.
+`classic.html` is generated too: it is `classic/page.html`, the whole page as it was on December 24, 2026 (flat SVG map and arrows), with fresh map data. Browsers without WebGL 2 get it. It is frozen on purpose.
 
 ## Build
 
@@ -22,7 +22,7 @@ Phase A split CTABot's published page into these files without changing a byte: 
 
 | File | What it holds today |
 | --- | --- |
-| `shell/head.html` | Page head: title, meta tags, icons, fonts; sends `?dashboard` and browsers without WebGL 2 to `classic.html` |
+| `shell/head.html` | Page head: title, meta tags, icons, fonts; sends browsers without WebGL 2 to `classic.html` |
 | `shell/styles.css` | All styles (still inside the page's `<style>` tag) |
 | `holiday/christmas.css` | Christmas theme styles |
 | `shell/body.html` | Page markup: header, panels, welcome guide, cards |

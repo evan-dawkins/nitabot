@@ -2,7 +2,7 @@
    CHRISTMAS (December 24 and 25, Chicago time, every year)
    Snow (in 3D on a ride), header lights, Santa hats and a greeting on the lake. Looks only, and self-contained: it reads `trains` (to hang
    a hat in each marker) and adds or removes its own elements. To drop the theme, delete src/holiday/ and its two lines in PARTS.
-   ?xmas=1 forces it on and ?xmas=0 off. Desk Glance shows classic.html, frozen without it.
+   ?xmas=1 forces it on and ?xmas=0 off.
    ===================================================================== */
 {
   const force=new URLSearchParams(location.search).get("xmas");

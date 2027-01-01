@@ -1,4 +1,4 @@
-"""Christmas theme: on for December 24 and 25 in Chicago, every year, and never in ?dashboard.
+"""Christmas theme: on for December 24 and 25 in Chicago, every year.
 
 The browser's clock is faked just before and after each edge, in 2026 and in 2031, with the visitor in another time zone.
 Run from the repo root:   python3 tests/test_christmas.py
@@ -57,9 +57,9 @@ def main():
                 check(f"{y} {name}: no errors", not errs, "; ".join(errs[:3]))
                 ctx.close()
 
-        # forced on and off, and never on the dashboard
+        # forced on and off
         july, xmas = chicago(2026, 7, 4, 12), chicago(2026, 12, 25, 12)
-        for q, at, want in (("?xmas=1", july, True), ("?xmas=0", xmas, False), ("?dashboard", xmas, False), ("?dashboard&xmas=1", xmas, False)):
+        for q, at, want in (("?xmas=1", july, True), ("?xmas=0", xmas, False)):
             ctx, pg, errs = open_at(br, port, q, at)
             pg.clock.fast_forward(61000)
             check(f"{q}: {'on' if want else 'off'}", on(pg) == [want] * 4 and pg.evaluate("document.querySelectorAll('.xhat').length>0") == want)
