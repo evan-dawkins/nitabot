@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Desk Glance (?dashboard), and browsers without WebGL 2, get classic.html: the older, simpler map */
-(()=>{let gl=null;if(!new URLSearchParams(location.search).has("dashboard"))try{gl=document.createElement("canvas").getContext("webgl2")}catch(_){}
+/* Browsers without WebGL 2 get classic.html: the older, simpler map */
+(()=>{let gl=null;try{gl=document.createElement("canvas").getContext("webgl2")}catch(_){}
 if(gl){const x=gl.getExtension("WEBGL_lose_context");if(x)x.loseContext();return}
 window.__leaving=true;document.documentElement.style.visibility="hidden";location.replace("classic.html"+location.search+location.hash)})();
 </script>
@@ -2710,7 +2710,7 @@ function aboutTimes(t){return`<details class="about"><summary><svg viewBox="0 0 
    Find one by name (or tap one of a bus's next stops), see its next buses, save it to Your stations.
    busstops.json (tools/build_busstops.py) is every stop with its direction and routes; it is only downloaded
    when you search or pick a stop. Next buses come from the bus Worker (/next?stop=). Saved stops have a list of
-   their own: Desk Glance rewrites the stations' list and would drop them. A stop is one side of the street,
+   their own: classic.html rewrites the stations' list and would drop them. A stop is one side of the street,
    like the sign on its pole, and opens in the station card (spop).
    ===================================================================== */
 const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BSTOP_KEY="nitabot.busstops",BSTOP_MAX=5;
@@ -4336,7 +4336,7 @@ function oldMap(why){glOn=false;PITCH=0;document.body.classList.remove("gl");con
    CHRISTMAS (December 24 and 25, Chicago time, every year)
    Snow (in 3D on a ride), header lights, Santa hats and a greeting on the lake. Looks only, and self-contained: it reads `trains` (to hang
    a hat in each marker) and adds or removes its own elements. To drop the theme, delete src/holiday/ and its two lines in PARTS.
-   ?xmas=1 forces it on and ?xmas=0 off. Desk Glance shows classic.html, frozen without it.
+   ?xmas=1 forces it on and ?xmas=0 off.
    ===================================================================== */
 {
   const force=new URLSearchParams(location.search).get("xmas");

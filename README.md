@@ -68,4 +68,4 @@ NITABot is an unofficial personal project made for fun and is not affiliated wit
 
 Map data: Chicago Transit Authority; Metra; US Census Bureau; City of Chicago (neighborhoods); OpenStreetMap contributors, via OpenMapTiles and OpenFreeMap (street map); USDA and USGS (satellite imagery). How the site handles your data, and the terms for using it: [privacy and terms](privacy.html). The screenshots show the real page with sample trains.
 
-Made by Evan Dawkins. The [technical notes](docs/2026-10-25-technical-notes.md) explain how it works.
+Made by Evan Dawkins.

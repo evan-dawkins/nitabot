@@ -3,7 +3,7 @@
    Find one by name (or tap one of a bus's next stops), see its next buses, save it to Your stations.
    busstops.json (tools/build_busstops.py) is every stop with its direction and routes; it is only downloaded
    when you search or pick a stop. Next buses come from the bus Worker (/next?stop=). Saved stops have a list of
-   their own: Desk Glance rewrites the stations' list and would drop them. A stop is one side of the street,
+   their own: classic.html rewrites the stations' list and would drop them. A stop is one side of the street,
    like the sign on its pole, and opens in the station card (spop).
    ===================================================================== */
 const BUS_URL="https://nitabot-bus.edawk10.workers.dev",BSTOP_KEY="nitabot.busstops",BSTOP_MAX=5;

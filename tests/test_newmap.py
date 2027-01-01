@@ -205,11 +205,10 @@ def main():
         except Exception: ok = False
         check("and the streets come once it answers again", ok); pg2.context.close()
 
-        # who gets what: no WebGL 2 and Desk Glance's ?dashboard get the frozen page, a saved Cute trains choice becomes the new trains
+        # who gets what: no WebGL 2 gets the frozen page, a saved Cute trains choice becomes the new trains
         NOGL = "const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k){return/webgl/.test(k)?null:g.apply(this,arguments)}"
-        for name, q, js in (("no WebGL", "?xmas=0", NOGL), ("?dashboard", "?dashboard&xmas=1", "")):
-            pg2, e2 = open_at(br, port, q, setup=lambda pg: pg.add_init_script(js), wait="true")
-            check(f"{name}: goes to classic.html, address options kept", pg2.url.endswith("/classic.html" + q) and not pg2.evaluate("!!document.querySelector('.badge,.xhat')") and not e2, pg2.url + "; ".join(e2[:2])); pg2.context.close()
+        pg2, e2 = open_at(br, port, "?xmas=0", setup=lambda pg: pg.add_init_script(NOGL), wait="true")
+        check("no WebGL: goes to classic.html, address options kept", pg2.url.endswith("/classic.html?xmas=0") and not pg2.evaluate("!!document.querySelector('.badge,.xhat')") and not e2, pg2.url + "; ".join(e2[:2])); pg2.context.close()
         pg2, e2 = open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.cuteTrains','1');localStorage.setItem('nitabot.satellite','1')"))
         check("a saved Cute trains choice becomes the new trains, saved satellite stays", pg2.evaluate("document.body.classList.contains('signs')&&document.body.classList.contains('satmode')&&__gl.map.getLayoutProperty('sat','visibility')==='visible'")); pg2.context.close()
 

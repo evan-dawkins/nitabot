@@ -53,7 +53,7 @@ def stops(br, port):
     row = lambda i: '["%d","Stop %d","N",41.9,-87.68,"50"]' % (i, i)
     pg, errs = N.open_at(br, port, setup=keep("[" + row(8946) + ',5,["x"],null]')); pg.wait_for_selector("#board .arr"); check("saved stops come back, damaged ones are dropped", pg.locator("#board .fav").count() == 1 and "Stop 8946" in pg.inner_text("#board") and not errs, "; ".join(errs[:2]))
     n = asked("/next"); pg.click("#board .col"); pg.wait_for_timeout(700); pg.evaluate("Date.now=(o=>()=>o()+61000)(Date.now)"); pg.wait_for_timeout(2500); check("a tucked-away board doesn't ask for bus times", asked("/next") == n)
-    was = pg.evaluate("localStorage.getItem('nitabot.busstops')"); pg.goto(pg.url.split("index.html")[0] + "classic.html"); pg.wait_for_timeout(1500); check("Desk Glance's page leaves saved stops alone", was and pg.evaluate("localStorage.getItem('nitabot.busstops')") == was); pg.context.close()
+    was = pg.evaluate("localStorage.getItem('nitabot.busstops')"); pg.goto(pg.url.split("index.html")[0] + "classic.html"); pg.wait_for_timeout(1500); check("the simple map leaves saved stops alone", was and pg.evaluate("localStorage.getItem('nitabot.busstops')") == was); pg.context.close()
     pg, errs = N.open_at(br, port, setup=keep("[" + ",".join(row(i) for i in range(1, 6)) + "]")); pg.keyboard.press("/"); pg.fill("#sq", "damen addison"); pg.wait_for_selector("#sres [role=option]"); pg.keyboard.press("Enter"); pg.wait_for_selector("#spop .star")
     check("five stops is the limit, and it says so", pg.locator("#spop .star").is_disabled() and "up to 5 bus stops" in pg.inner_text("#spop")); pg.context.close()
 
@@ -145,10 +145,10 @@ def main():
             pg, errs = N.open_at(br, port, viewport={"width": w, "height": 700}, is_mobile=True, has_touch=True)
             q = pg.evaluate("[...document.querySelectorAll('.tools button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect().right)"); check(f"the title bar still fits at {w} px", len(q) == 6 and max(q) <= w and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), str(q)); pg.context.close()
 
-        # the choice is kept; the simple map and Desk Glance have no buses
+        # the choice is kept; the simple map has no buses
         pg, errs = N.open_at(br, port, setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_function("__cta.buses.length===1"); check("the choice is remembered", pg.get_attribute("#busBtn", "aria-pressed") == "true"); pg.context.close()
         n = asks(); pg, errs = N.open_at(br, port, wait="true", page="classic.html", setup=lambda pg: pg.add_init_script("localStorage.setItem('nitabot.buses','1')")); pg.wait_for_timeout(1500)
-        check("Desk Glance's page never asks for buses", asks() == n and pg.locator("#busBtn").count() == 0); pg.context.close()
+        check("the simple map never asks for buses", asks() == n and pg.locator("#busBtn").count() == 0); pg.context.close()
         stops(br, port); br.close()
     ok = sum(1 for _, o in results if o)
     print(f"{ok} of {len(results)} bus checks passed (mock Worker, software graphics; live feed and real phones not tested)")
